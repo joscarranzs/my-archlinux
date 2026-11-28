@@ -1,33 +1,30 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Notifications
 import ".."
 import "."
 
-// One toast, built on the shared card: the sender's own icon in the tile, the app
-// name as the title, the arrival time as the chip, and the message under it.
+// One toast, built on the shared card: the app name as the title, the arrival
+// time as the chip, and the message under it. No icon, no logo, no tile.
+//
+// The identity mark is gone on purpose. The sender hands over an icon string and
+// the desktop has no reliable way to turn it into a file: Qt6 loads no platform
+// theme here, `Quickshell.iconPath()` answers for any string at all, and the
+// helper that searched the themes still came back empty often enough that the
+// toasts read as a plate of broken images. A card whose identity is a word does
+// not need a face: the app name is the identity and it is always there.
 //
 // The card is read the way a panel card is read -- identity first, then the
 // message -- so the two rungs of the message are two rungs apart. The headline
 // takes the title voice (17) because the message is what the toast exists to say,
 // and the body drops to the caption voice (12) under it: at 14 and 11 the two
-// lines read as one paragraph with the app name shouting over both. The identity
-// takes the card's own tile and mark rungs, undecorated: 36 px of plate around a
-// 22 px mark, which is the rung a logo stays a logo at.
+// lines read as one paragraph with the app name shouting over both.
 //
-// The mark is the *sender's* icon, and getting one is not a string lookup: Qt's
-// own theme resolution cannot report a miss (see `appIconPath`), so the question
-// goes to a helper that looks for the file and answers with a path or with
-// nothing. Nothing is a real answer here -- it is what puts the urgency glyph in
-// the tile instead of a broken-image placeholder.
-//
-// The type is carried twice, and neither is a wash: the card's edge takes the
-// urgency (danger for critical, the plaque's gilt for normal, the system hairline
-// for low) and its mark takes the urgency colour when the sender names no icon of
-// its own. Critical and error messages also carry a copy button: the text is gone
-// in five seconds, so the error has to be capturable while it is on screen.
+// The type is carried by the card's edge: danger for critical, the plaque's gilt
+// for normal, the system hairline for low. Critical and error/warning messages
+// also carry a copy button: the text is gone in five seconds, so the error has to
+// be capturable while it is on screen.
 //
 // The edge is the plaque's recipe -- look.borders.width, one pixel -- with the role
 // swapped by type: one material, three values, never a second frame.
@@ -47,45 +44,18 @@ Item {
     readonly property int lifetimeMs: root.appearance.notificationsTimeoutMs
 
     readonly property int urgency: root.notification ? root.notification.urgency : NotificationUrgency.Normal
-    readonly property string urgencyIcon: root.urgency === NotificationUrgency.Critical ? "priority_high" : "notifications"
     readonly property color urgencyColor: root.urgency === NotificationUrgency.Critical ? root.appearance.danger
         : (root.urgency === NotificationUrgency.Normal ? root.appearance.accentInk : root.appearance.textMuted)
 
-    // An application can send an error at Normal urgency. Match the text as well so
-    // "something broke" is copyable even when the sender forgot to shout.
+    // An application can send a warning at Normal urgency. Match the text as well
+    // so "something broke" is copyable even when the sender forgot to shout.
     readonly property bool errorText: {
         if (!root.notification)
             return false;
         var text = String(root.notification.summary) + " " + String(root.notification.body);
-        return /\b(error|failed|failure|exception|panic|traceback|fatal|fallo|falló)\b/i.test(text);
+        return /\b(error|failed|failure|exception|panic|traceback|fatal|warn|warning|deprecated|fallo|falló|aviso|atención)\b/i.test(text);
     }
     readonly property bool showCopy: root.urgency === NotificationUrgency.Critical || root.errorText
-
-    // Who sent it: the application's own icon, as a file this desktop can draw.
-    //
-    // The string the sender hands over is not a path, and Qt's theme lookup cannot
-    // report a miss -- `Quickshell.iconPath()` always answers `image://icon/<name>`,
-    // with or without a fallback, so an unresolvable name paints the image
-    // provider's broken placeholder and QML has no way to tell that from a real
-    // icon. The question therefore goes to the one thing that can answer it: a
-    // helper that looks for the file itself -- as a path, as a name in every
-    // installed theme, and as the `Icon=` of the `.desktop` entry the app name
-    // names -- and prints nothing when there is none. Empty is the answer that lets
-    // the card fall back to its glyph, so a missing icon degrades to the urgency
-    // mark instead of to a broken image.
-    property string appIconPath: ""
-
-    // Which notification the current answer belongs to. The stack reuses a popup
-    // for a later arrival as soon as an earlier one leaves, so an answer that lands
-    // after the popup has moved on is dropped rather than worn by the wrong toast.
-    property var iconResolvedFor: null
-
-    // There is an answer in flight. The card holds its plate empty while this is
-    // true: without it the tile paints the urgency glyph at full strength and swaps
-    // it for the icon ~125 ms later, which a grim burst caught (the entrance is
-    // over by then, so the first frame is not a faded ghost). It is cleared by the
-    // helper's answer, or by the deadline below when the helper never answers.
-    property bool iconPending: false
 
     // The type of the notification, carried by the card's edge: a critical toast is
     // framed in danger, a normal one keeps the plaque's gilt, and a low one is a
@@ -119,12 +89,11 @@ Item {
     width: root.appearance.notificationsWidth
     height: card.implicitHeight
 
-    // The toast is a card now, with the two things a toast keeps of its own: the
+    // The toast is a card, with the two things a toast keeps of its own: the
     // plaque's gilt edge (it arrives over the desktop, it is not a block sitting on
-    // a well) and the urgency colour on its mark. Tile and mark take the card's own
-    // rungs -- `fieldHeight` plate, `iconSizeMd` mark -- because a toast's identity
-    // *is* the app that sent it, and the rung the launcher draws a tile at is what
-    // makes a logo read as a logo.
+    // a well) and the urgency colour on its chip. No glyph and no image are set on
+    // the card, so its header is the identity that always exists -- the app name --
+    // and no empty plate is reserved for a mark that is not drawn.
     PanelCard {
         id: card
 
@@ -135,15 +104,10 @@ Item {
 
         anchors.fill: parent
         appearance: root.appearance
+        // The identity: the app that sent it, in words. A sender with no name gets
+        // no title row at all rather than an empty plate.
         title: root.notification ? root.notification.appName : ""
-        // The app's icon, with the urgency glyph as the fallback the card shows only
-        // while the image is not on screen: an icon file that exists but fails to
-        // decode leaves a toast with no face at all, which is what this prevents.
-        glyph: root.urgencyIcon
-        imageSource: root.appIconPath
-        markPending: root.iconPending
         titleSize: root.appearance.fontSizeSmall
-        markColor: root.urgencyColor
         chipText: root.typeLabel !== "" ? root.typeLabel + " · " + root.clockLabel : root.clockLabel
         chipColor: root.urgencyColor
         chipDot: root.urgency === NotificationUrgency.Critical
@@ -186,7 +150,7 @@ Item {
             font.pixelSize: root.appearance.fontSizeCaption
         }
 
-        // Copy target for critical and error messages. It is a row of its own, so a
+        // Copy target for critical and warning messages. It is a row of its own, so a
         // click here copies instead of dismissing the toast, and the message is gone
         // in five seconds either way.
         //
@@ -256,38 +220,12 @@ Item {
     onNotificationChanged: {
         if (root.notification)
             root.clockLabel = Qt.formatTime(new Date(), "HH:mm");
-        root.resolveIcon();
         if (!root.notification || root.entered)
             return;
         root.entered = true;
         root.x = root.width;
         root.opacity = 0;
         enter.start();
-    }
-
-    // The icon is asked for once per notification, not once per popup: the stack
-    // re-binds a live popup to a later arrival, and a popup that re-resolved on
-    // every change would spawn a helper for every toast already on screen.
-    function resolveIcon() {
-        root.appIconPath = "";
-        root.iconResolvedFor = root.notification;
-        iconDeadline.stop();
-        if (!root.notification) {
-            root.iconPending = false;
-            return;
-        }
-        var icon = String(root.notification.appIcon);
-        var appName = String(root.notification.appName);
-        if (icon === "" && appName === "") {
-            // Nothing to ask: no icon string and no application name to look one up
-            // by, so the glyph is the answer and there is nothing to wait for.
-            root.iconPending = false;
-            return;
-        }
-        root.iconPending = true;
-        iconDeadline.restart();
-        iconResolver.forNotification = root.notification;
-        iconResolver.running = true;
     }
 
     function close() {
@@ -305,40 +243,6 @@ Item {
         Quickshell.clipboardText = [summary, body].filter(part => part.length > 0).join("\n");
         root.copied = true;
         copyFeedback.restart();
-    }
-
-    // The one process this panel runs, and it runs on arrival only. It answers with
-    // an absolute path on its own line, or with nothing at all.
-    Process {
-        id: iconResolver
-
-        property var forNotification: null
-
-        command: [
-            "/usr/bin/python3",
-            Quickshell.env("HOME") + "/.scripts/session/notify-icon.py",
-            "--icon", root.notification ? String(root.notification.appIcon) : "",
-            "--app-name", root.notification ? String(root.notification.appName) : "",
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (root.iconResolvedFor !== iconResolver.forNotification)
-                    return;
-                root.appIconPath = text.trim();
-                root.iconPending = false;
-                iconDeadline.stop();
-            }
-        }
-    }
-
-    // The helper is a process, and a process can stall. Past this the plate stops
-    // waiting and wears the glyph: a toast with no mark at all is worse than one
-    // whose mark arrived late.
-    Timer {
-        id: iconDeadline
-
-        interval: 300
-        onTriggered: root.iconPending = false
     }
 
     // One shot, no hover pause: the toast dies at five seconds no matter where the

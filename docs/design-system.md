@@ -542,10 +542,14 @@ found a third when the notifications harness arrived: the toast's app mark came
 from `Quickshell.iconPath()`, which answers for *any* string, so an icon no theme
 ships painted the image provider's broken placeholder instead of falling back to
 the urgency glyph — and no test could see it, because nothing about "resolved"
-and "missing" differs in the URL the panel was handed. The mark is resolved by
-`scripts/session/notify-icon.py` now, and the harness reads the tile by name
-(`mark-image`) because "an image or a glyph" is the one thing that cannot be read
-from outside the card.
+and "missing" differs in the URL the panel was handed. A helper
+(`scripts/session/notify-icon.py`) searched the themes and the `.desktop` entries
+after that, and the toasts still came back with a plate and nothing in it often
+enough that the mark was dropped: **a toast is app name, message and time, and no
+mark at all** (2026-11-28). The harness asserts that absence by name — no
+`mark-image` is drawn and no tile is reserved for one — because an empty plate is
+exactly the failure a string-only check cannot see. The helper stays in the tree,
+unit-tested, for the day a real icon source exists; nothing calls it.
 
 Pixel checks that cannot lie, on a capture of the running desktop:
 
