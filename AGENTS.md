@@ -60,18 +60,6 @@ more than $19.50.
 - Check `/usage` once a session passes ~50 turns, or when the monthly quota
   looks like it is draining faster than the work justifies.
 
-## Handoffs
-
-- Work does not end in a chat message. A session that stops mid-task writes
-  `docs/handoff-<YYYY-MM-DD>.md` from `docs/handoff-TEMPLATE.md` and commits it.
-  A handoff pasted into the chat dies with the chat, and the paste arrives
-  truncated exactly where the pending items were.
-- Every number in it comes from a command run at the close, with the command
-  named next to the value, so the next session re-runs the block instead of
-  quoting a stale file.
-- Section 6 is never empty: "nada" is an answer, an empty section is
-  indistinguishable from a truncated file.
-
 ## Visual work
 
 - Reuse the recipe that already exists in another surface instead of tuning a
