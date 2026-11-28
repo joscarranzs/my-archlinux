@@ -60,6 +60,13 @@ more than $19.50.
 - Check `/usage` once a session passes ~50 turns, or when the monthly quota
   looks like it is draining faster than the work justifies.
 
+## Session context
+
+- First action of a session: `context resume --last 1`.
+- Last action before stopping: `context close --summary "..."`.
+- Capture every reported number with `context capture`. The database lives in
+  `~/.hermes/session-state.db` and is never committed to a repo.
+
 ## Visual work
 
 - Reuse the recipe that already exists in another surface instead of tuning a

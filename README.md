@@ -61,6 +61,12 @@ python3 scripts/skills/validate-user-skills.py \
 
 See `README.md` on the `skills` branch for the editing workflow.
 
+## Session context
+
+`scripts/session/context.py`, exposed as `context` in `~/.local/bin`, stores
+verified session state in `~/.hermes/session-state.db`. The `session-context`
+skill on the `skills` branch defines the start, capture and close workflow.
+
 Catalog-installed plugins (`advanced-delegation`) are **not** tracked here: their
 provenance and update records live in `~/.hermes/plugins/.install-metadata.json`.
 Reinstall them with `hermes plugins install advanced-delegation`. The Hermes hub
