@@ -3,17 +3,14 @@ import Quickshell
 import Quickshell.Services.Notifications
 import "@URL@/bar/components"
 
-// The toast's own states, forced offscreen: the sender's icon resolved to a real
-// file, the sender's icon that resolves to nothing at all, and the two things a
-// toast says about itself -- the urgency on its edge and the copy target.
+// The toast's own states, forced offscreen: what a toast says and the ink it says
+// it in -- the three rungs of its text, the urgency on its edge, and the copy
+// target that only a critical or a warning message carries.
 //
-// The unresolved case is why this file exists. `Quickshell.iconPath()` answers for
-// *any* string, so an icon no theme ships used to paint the image provider's broken
-// placeholder instead of falling back to the urgency glyph, and nothing failed:
-// QML cannot tell a resolved icon from a missing one. The harness drives the real
-// helper through the real popup, so the state that regressed is the state under
-// test here, and the tile is read by name (`mark-image`) because "an image or a
-// glyph" is the one thing that cannot be seen from outside the card.
+// The identity mark is gone on purpose, so this harness asserts its absence by
+// name (`mark-image`) as well as the absence of the plate that would hold it: a
+// tile with nothing in it is the failure mode that a string-only check cannot see,
+// and it is exactly what the toast looked like when the theme lookup missed.
 //
 // The material states come last and come apart in time: the shared recipe animates
 // the fill over `motionControlDuration`, so a hover read in the same tick as the
@@ -23,11 +20,6 @@ ShellRoot {
 
     property int pass: 0
     property int fail: 0
-
-    // A real PNG that ships with the repository: the resolved case has to prove the
-    // tile *renders* an image, not merely that a string came back, and every other
-    // icon on a machine depends on what happens to be installed.
-    readonly property string assetIcon: ("" + "@URL@").replace("file://", "") + "/tokens/assets/nous.png"
 
     function check(name, condition, detail) {
         if (condition) {
@@ -81,17 +73,21 @@ ShellRoot {
             anchors.centerIn: parent
             spacing: 12
 
-            // The sender names an icon that exists.
+            // A plain message: no copy target, and no mark even though the sender
+            // names an icon that really exists on this machine.
             NotificationPopup {
-                id: resolved
-                notification: root.stub({ appIcon: root.assetIcon })
+                id: plain
+                notification: root.stub({ appIcon: "firefox" })
             }
 
-            // The sender names one that does not: no theme ships it, and no
-            // `.desktop` entry answers to that name either.
+            // A warning sent at Normal urgency, which is what most senders do: the
+            // word in the text is what makes it copyable, not the urgency.
             NotificationPopup {
-                id: unresolved
-                notification: root.stub({ appIcon: "zzz-bogus", appName: "No Such App" })
+                id: warning
+                notification: root.stub({
+                    summary: "Deprecation warning",
+                    body: "the old flag stops working next release",
+                })
             }
 
             // A critical message with an error in its text: the edge goes danger and
@@ -100,7 +96,6 @@ ShellRoot {
                 id: critical
                 notification: root.stub({
                     urgency: NotificationUrgency.Critical,
-                    appIcon: "zzz-bogus",
                     summary: "Deploy failed",
                     body: "traceback: connection refused",
                 })
@@ -108,45 +103,34 @@ ShellRoot {
         }
     }
 
-    // 1. Everything that does not need the shared recipe settled. The icon is
-    //    resolved by a helper process, so the first look waits for it: 60 ms of
-    //    Python plus the offscreen load, with room to spare.
+    // 1. Everything that does not need the shared recipe settled.
     Timer {
-        interval: 1500
+        interval: 400
         running: true
         onTriggered: {
-            const appearance = resolved.appearance;
+            const appearance = plain.appearance;
 
-            // --- the sender's icon, resolved -------------------------------------
-            root.check("a sender's icon that exists resolves to that file",
-                resolved.appIconPath === root.assetIcon, resolved.appIconPath);
-
-            const resolvedMark = root.one(resolved, "mark-image");
-            root.check("the tile renders the sender's icon",
-                resolvedMark !== undefined && resolvedMark.ready === true,
-                resolvedMark === undefined ? "no mark-image"
-                    : resolvedMark.source + " status=" + resolvedMark.status);
-            root.check("the urgency glyph stays hidden while the icon is on screen",
-                root.byText(resolved, "notifications", [])[0].visible === false);
-
-            // --- the sender's icon, missing -------------------------------------
-            root.check("an icon no theme ships resolves to nothing",
-                unresolved.appIconPath === "", "[" + unresolved.appIconPath + "]");
-
-            const missingMark = root.one(unresolved, "mark-image");
-            // `source` is a url, not a string: an empty one is not `=== ""` in QML.
-            root.check("a missing icon leaves the tile with nothing to draw",
-                missingMark !== undefined && String(missingMark.source) === ""
-                && missingMark.ready === false,
-                missingMark === undefined ? "no mark-image"
-                    : "[" + missingMark.source + "] status=" + missingMark.status
-                        + " ready=" + missingMark.ready);
-            root.check("a missing icon falls back to the urgency glyph",
-                root.byText(unresolved, "notifications", [])[0].visible === true);
+            // --- no mark, no plate ----------------------------------------------
+            // The card still declares the image -- it is the shared card -- so the
+            // state to assert is "drawn nowhere", not "not there".
+            const noMark = root.one(plain, "mark-image");
+            root.check("a toast draws no image and reserves no plate for one",
+                noMark !== undefined && noMark.visible === false && noMark.ready === false
+                && String(noMark.source) === "" && noMark.parent.visible === false,
+                noMark === undefined ? "no mark-image"
+                    : "visible=" + noMark.visible + " ready=" + noMark.ready
+                        + " source=[" + noMark.source + "] plate=" + noMark.parent.visible);
+            root.check("the card header draws no empty tile",
+                root.byText(plain, "notifications", []).length === 0
+                && root.byText(plain, "priority_high", []).length === 0,
+                "an urgency glyph is still drawn");
+            root.check("the app icon the sender names is never resolved",
+                plain.appIconPath === undefined,
+                String(plain.appIconPath));
 
             // --- the message in two voices --------------------------------------
-            const headline = root.byText(resolved, "Summary line", [])[0];
-            const body = root.byText(resolved, "Body line", [])[0];
+            const headline = root.byText(plain, "Summary line", [])[0];
+            const body = root.byText(plain, "Body line", [])[0];
             root.check("the headline takes the title rung",
                 headline !== undefined && headline.font.pixelSize === appearance.fontSizeTitle,
                 headline === undefined ? "no headline" : headline.font.pixelSize);
@@ -162,27 +146,15 @@ ShellRoot {
                 && body.opacity === 1,
                 body === undefined ? "no body" : body.color);
 
-            const appName = root.byText(resolved, "KITTY", [])[0];
+            const appName = root.byText(plain, "KITTY", [])[0];
             root.check("the app name keeps the eyebrow rung",
                 appName !== undefined && appName.font.pixelSize === appearance.fontSizeSmall,
                 appName === undefined ? "no app name" : appName.font.pixelSize);
 
-            // --- the identity is the card's own rung ----------------------------
-            root.check("the tile takes the card's plate rung",
-                resolvedMark !== undefined && resolvedMark.parent.width === appearance.fieldHeight,
-                resolvedMark === undefined ? "no mark-image" : resolvedMark.parent.width);
-            root.check("the mark takes the card's mark rung",
-                resolvedMark !== undefined
-                && resolvedMark.sourceSize.width === appearance.iconSizeMd,
-                resolvedMark === undefined ? "no mark-image" : resolvedMark.sourceSize.width);
-            root.check("the tile is round, from the house shape ladder",
-                resolvedMark !== undefined && resolvedMark.parent.radius === appearance.shapeMedium,
-                resolvedMark === undefined ? "no mark-image" : resolvedMark.parent.radius);
-
             // --- the urgency on the edge ----------------------------------------
             root.check("a normal toast keeps the plaque's gilt edge",
-                Qt.colorEqual(root.one(resolved, "toast-card").border.color, appearance.gilt),
-                root.one(resolved, "toast-card").border.color);
+                Qt.colorEqual(root.one(plain, "toast-card").border.color, appearance.gilt),
+                root.one(plain, "toast-card").border.color);
             root.check("a critical toast is framed in danger",
                 Qt.colorEqual(root.one(critical, "toast-card").border.color, appearance.danger),
                 root.one(critical, "toast-card").border.color);
@@ -197,11 +169,15 @@ ShellRoot {
 
             // --- the copy target, at rest ----------------------------------------
             root.check("a normal message offers nothing to copy",
-                root.one(resolved, "copy-row").visible === false,
-                root.one(resolved, "copy-row").visible);
+                root.one(plain, "copy-row").visible === false,
+                root.one(plain, "copy-row").visible);
+
+            root.check("a warning at normal urgency offers a copy target",
+                root.one(warning, "copy-row").visible === true,
+                root.one(warning, "copy-row").visible);
 
             const copy = root.one(critical, "copy-button");
-            root.check("an error message offers a copy target",
+            root.check("a critical message offers a copy target",
                 root.one(critical, "copy-row").visible === true && copy !== undefined,
                 root.one(critical, "copy-row").visible);
 
@@ -224,7 +200,7 @@ ShellRoot {
 
     // 2. Hover, once the shared recipe has had its `motionControlDuration` to run.
     Timer {
-        interval: 1800
+        interval: 700
         running: true
         onTriggered: {
             const appearance = critical.appearance;
@@ -241,7 +217,7 @@ ShellRoot {
 
     // 3. Press, and the verdict.
     Timer {
-        interval: 2100
+        interval: 1000
         running: true
         onTriggered: {
             const copy = root.one(critical, "copy-button");

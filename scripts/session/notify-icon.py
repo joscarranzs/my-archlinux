@@ -17,7 +17,13 @@ string. Quickshell passes it straight to Qt, which resolves that string against
 
 This helper answers the question QML cannot ask: is there a file behind this
 string, and where is it. It prints that absolute path, or nothing at all when
-there is none -- which is what makes the toast's glyph fallback reachable.
+there is none.
+
+Nothing calls it at the moment. The toast draws no mark at all since 2026-11-28:
+even resolved, a sender's icon arrives for some applications and not others, and a
+plate that is sometimes full and sometimes empty read worse than a card whose
+identity is the app name. The resolver stays here, unit-tested, for the day the
+toast grows a face again.
 
     notify-icon.py --icon <app_icon> [--app-name <app_name>]
 
