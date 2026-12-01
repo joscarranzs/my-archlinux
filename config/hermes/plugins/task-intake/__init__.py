@@ -275,11 +275,19 @@ def _file(args: dict[str, Any]) -> str:
             lines += [f"  {row['id']} ({s:.2f}) {row['status']} \"{row['title']}\"" for s, row in candidates]
             return "\n".join(lines)
 
-    from hermes_cli import kanban_db as kb
-    from hermes_cli import kanban_db_connect as kbc
-
     assignee = str(args.get("assignee") or "").strip() or None
     priority = int(args.get("priority") or 0)
+    if priority > 0:
+        from hermes_cli import kanban_db_connect as kbc
+        with kbc.connect_closing() as _conn:
+            existing = _conn.execute(
+                "SELECT id FROM tasks WHERE priority = ? AND status NOT IN ('done','archived')",
+                (priority,),
+            ).fetchone()
+        if existing:
+            return f"ERROR priority P{priority} already in use by {existing['id']}; pick another or reprioritize first"
+    from hermes_cli import kanban_db as kb
+    from hermes_cli import kanban_db_connect as kbc
     with kbc.connect_closing() as conn:
         _ensure_category(conn)
         task_id = kb.create_task(

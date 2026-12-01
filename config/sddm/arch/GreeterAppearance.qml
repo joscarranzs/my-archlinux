@@ -62,12 +62,12 @@ QtObject {
 
 	// Sizes
 	readonly property int fontSizeClock: 84
-	readonly property int fontSizeTitle: 17
-	readonly property int fontSizeBody: 14
-	readonly property int fontSizeSmall: 11
-	readonly property int fontSizeCaption: 12
-	readonly property int iconSizeMd: 22
-	readonly property int iconSizeLg: 28
+	readonly property int fontSizeTitle: 18
+	readonly property int fontSizeBody: 15
+	readonly property int fontSizeSmall: 12
+	readonly property int fontSizeCaption: 13
+	readonly property int iconSizeMd: 23
+	readonly property int iconSizeLg: 29
 
 	// Shape
 	readonly property int shapeSmall: 4

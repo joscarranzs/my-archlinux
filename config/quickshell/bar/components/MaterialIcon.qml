@@ -19,7 +19,7 @@ Text {
 
     property string icon: ""
     property color iconColor: "#2a2222"
-    property int iconSize: 22
+    property int iconSize: 23
 
     // Off by default: a caller with a fixed cell (the toast glyph) keeps the
     // font's own draw. The bar's status row opts in.

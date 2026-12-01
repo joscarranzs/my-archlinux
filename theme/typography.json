@@ -11,21 +11,21 @@
     "icons": 600
   },
   "sizes": {
-    "micro": 10,
-    "small": 11,
-    "caption": 12,
-    "body": 14,
-    "title": 17,
-    "display": 26,
+    "micro": 11,
+    "small": 12,
+    "caption": 13,
+    "body": 15,
+    "title": 18,
+    "display": 24,
     "clock": 84,
     "sddm": 24,
     "terminal": 10,
-    "iconXs": 14,
-    "iconSm": 18,
-    "iconMd": 22,
-    "iconLg": 28,
-    "iconXl": 40,
-    "iconTile": 48
+    "iconXs": 15,
+    "iconSm": 19,
+    "iconMd": 23,
+    "iconLg": 29,
+    "iconXl": 41,
+    "iconTile": 49
   },
   "letterSpacing": {
     "label": 1.4,

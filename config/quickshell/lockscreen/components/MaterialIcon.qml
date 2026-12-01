@@ -7,7 +7,7 @@ import QtQuick
 Text {
 	property string icon: ""
 	property color iconColor: "#2a2222"
-	property int iconSize: 22
+	property int iconSize: 23
 
 	text: icon
 	color: iconColor
