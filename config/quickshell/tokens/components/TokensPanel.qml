@@ -148,8 +148,30 @@ Rectangle {
         return key;
     }
 
-    width: appearance.tokensWidth
-    height: layout.implicitHeight + appearance.contentPad * 2
+    // Room the plaque has: the layer surface's own size, injected by the shell.
+    // The compositor scale shrinks the logical screen, and a plaque whose height
+    // is its content then runs off the bottom edge; 0 means unmeasured (preview,
+    // harness) and the token sizes stand.
+    property real availableWidth: 0
+    property real availableHeight: 0
+    readonly property real viewportMargin: appearance.spacingXl
+    readonly property real frameWidth: availableWidth > 0
+        ? Math.max(appearance.contentPad * 4, availableWidth - viewportMargin * 2)
+        : appearance.tokensWidth
+    readonly property real frameHeight: availableHeight > 0
+        ? Math.max(appearance.contentPad * 4, availableHeight - viewportMargin * 2)
+        : layout.implicitHeight + appearance.contentPad * 2
+
+    // The footer band hangs below the layout's own bottom edge (a negative
+    // Layout margin, so the rule can reach the plaque's inner edge). A scroller
+    // that stopped at implicitHeight would cut exactly that band off, so it is
+    // given the bleed: the same 23 px, and at rest content and height are equal.
+    readonly property real footerBleed: appearance.contentPad - appearance.borderWidth
+
+    width: Math.min(appearance.tokensWidth, frameWidth)
+    height: Math.min(layout.implicitHeight + appearance.contentPad * 2, frameHeight)
+    // The scroller below is what clips; the plaque never paints past its frame.
+    clip: true
     // The plaque is the well, the cards are raised on it: grouping reads as
     // elevation, so the outer fill steps down a rung instead of framing three
     // cards in the same tone they sit on.
@@ -191,375 +213,390 @@ Rectangle {
         anchors.fill: parent
     }
 
-    ColumnLayout {
-        id: layout
+    // The cards scroll when the scale has taken the height away. With room to
+    // spare the scroller is exactly as tall as its content, so this changes
+    // nothing at rest: the same pixels, one indirection deeper.
+    Flickable {
+        id: scroller
 
         x: appearance.contentPad
         y: appearance.contentPad
         width: panel.width - appearance.contentPad * 2
-        // The gap between cards is wider than the gap inside one: that is what
-        // makes three blocks read as three blocks and not as a taller list.
-        spacing: appearance.cardGap
+        height: Math.min(layout.implicitHeight + panel.footerBleed,
+                         Math.max(0, panel.height - appearance.contentPad))
+        contentWidth: width
+        contentHeight: layout.implicitHeight + panel.footerBleed
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        // Header: what this is, and how fresh the numbers are.
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: appearance.headerHeight
+        ColumnLayout {
+            id: layout
 
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "AI USAGE"
-                color: panel.appearance.text
-                font.family: panel.appearance.displayFont
-                font.weight: panel.appearance.fontWeightDisplay
-                font.variableAxes: panel.appearance.fontVariableAxesDisplay
-                font.pixelSize: panel.appearance.fontSizeTitle
-                font.bold: true
-                font.letterSpacing: panel.appearance.letterSpacingLabel
-            }
+            width: scroller.width
+            // The gap between cards is wider than the gap inside one: that is what
+            // makes three blocks read as three blocks and not as a taller list.
+            spacing: appearance.cardGap
 
-            Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: panel.waiting ? "reading…" : ((panel.stale ? "STALE · " : "") + panel.clock(panel.feed.data.generated_at))
-                color: panel.stale ? panel.appearance.danger : panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeCaption
-                font.letterSpacing: panel.appearance.letterSpacingCaption
-                font.capitalization: Font.AllUppercase
-            }
-        }
-
-        // 1. Nous Portal: what the prepaid wallet still holds, and how much of it
-        //    has already been spent. One figure carries the card; the bar and the
-        //    sentence underneath are the same fact, told twice on purpose -- a
-        //    dollar amount and a fraction answer different questions.
-        PanelCard {
-            Layout.fillWidth: true
-            appearance: panel.appearance
-            title: "Nous Portal"
-            imageSource: Qt.resolvedUrl("../assets/nous.png")
-            // Line art: it needs the whole box to keep its silhouette readable.
-            markSize: panel.appearance.iconSizeLg
-            chipText: panel.waiting ? "" : (panel.nous.stale ? "stale" : "prepaid")
-            chipColor: panel.nous.stale ? panel.appearance.danger : panel.appearance.gilt
-            chipDot: true
-
-            RowLayout {
+            // Header: what this is, and how fresh the numbers are.
+            Item {
                 Layout.fillWidth: true
-                spacing: panel.appearance.spacingSmall
+                Layout.preferredHeight: appearance.headerHeight
 
                 Text {
-                    Layout.alignment: Qt.AlignBottom
-                    text: panel.nousReading || panel.waiting ? panel.usd(panel.waiting ? null : panel.nous.balance_usd) : "—"
-                    // The accent marks a verified balance. A stale one keeps the
-                    // figure (it is the last thing that was true) in muted ink.
-                    color: panel.nous.stale ? panel.appearance.textMuted : panel.appearance.accentInk
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "AI USAGE"
+                    color: panel.appearance.text
                     font.family: panel.appearance.displayFont
                     font.weight: panel.appearance.fontWeightDisplay
                     font.variableAxes: panel.appearance.fontVariableAxesDisplay
-                    font.pixelSize: panel.appearance.fontSizeDisplay
+                    font.pixelSize: panel.appearance.fontSizeTitle
                     font.bold: true
+                    font.letterSpacing: panel.appearance.letterSpacingLabel
                 }
 
                 Text {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignBottom
-                    Layout.bottomMargin: panel.appearance.spacingXs
-                    elide: Text.ElideRight
-                    text: "left"
-                    color: panel.appearance.textMuted
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: panel.waiting ? "reading…" : ((panel.stale ? "STALE · " : "") + panel.clock(panel.feed.data.generated_at))
+                    color: panel.stale ? panel.appearance.danger : panel.appearance.textMuted
                     font.family: panel.appearance.uiFont
                     font.weight: panel.appearance.fontWeightUi
                     font.variableAxes: panel.appearance.fontVariableAxesUi
                     font.pixelSize: panel.appearance.fontSizeCaption
+                    font.letterSpacing: panel.appearance.letterSpacingCaption
+                    font.capitalization: Font.AllUppercase
                 }
             }
 
-            UsageBar {
+            // 1. Nous Portal: what the prepaid wallet still holds, and how much of it
+            //    has already been spent. One figure carries the card; the bar and the
+            //    sentence underneath are the same fact, told twice on purpose -- a
+            //    dollar amount and a fraction answer different questions.
+            PanelCard {
                 Layout.fillWidth: true
                 appearance: panel.appearance
-                percent: panel.nousPercent < 0 ? 0 : panel.nousPercent
-                fillColor: UsageRule.fill(panel.appearance,
-                    panel.nousPercent < 0 ? null : panel.nousPercent, panel.nous.stale)
-            }
+                title: "Nous Portal"
+                imageSource: Qt.resolvedUrl("../assets/nous.png")
+                // Line art: it needs the whole box to keep its silhouette readable.
+                markSize: panel.appearance.iconSizeLg
+                chipText: panel.waiting ? "" : (panel.nous.stale ? "stale" : "prepaid")
+                chipColor: panel.nous.stale ? panel.appearance.danger : panel.appearance.gilt
+                chipDot: true
 
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: {
-                    if (panel.waiting)
-                        return "";
-                    if (!panel.nous.ok && !panel.nous.fetched_at)
-                        return panel.nous.error || "no data";
-                    return "spent " + panel.usd(panel.nous.spent_usd) + " of " + panel.usd(panel.nous.purchased_usd);
-                }
-                color: panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeSmall
-            }
-        }
-
-        // 2. OpenCode Go: a plan, not a wallet. Its renewal date, its state, and
-        //    the three windows the endpoint actually reports.
-        PanelCard {
-            Layout.fillWidth: true
-            appearance: panel.appearance
-            title: "OpenCode Go"
-            imageSource: Qt.resolvedUrl("../assets/opencode.svg")
-            // Its frame is a 25 %-thick stroke: at md it outweighed the line-art
-            // mark beside it, so it takes the next rung down.
-            markSize: panel.appearance.iconSizeSm
-            chipText: panel.waiting ? "" : panel.goState
-            chipColor: panel.goStateColor
-            chipDot: true
-
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: {
-                    if (panel.waiting)
-                        return "";
-                    var date = panel.renewal(panel.go.renews_at);
-                    return date ? "renews " + date : "renewal date not reported";
-                }
-                color: panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeSmall
-            }
-
-            Repeater {
-                model: panel.windows
-
-                delegate: AllowanceRow {
+                RowLayout {
                     Layout.fillWidth: true
-                    appearance: panel.appearance
-                    stale: !!panel.go.stale
-                    label: panel.windowLabel(modelData.key)
-                    percent: modelData.percent
-                    resetsAt: modelData.resets_at
-                }
-            }
+                    spacing: panel.appearance.spacingSmall
 
-            // The block is not optional: a missing key or a refused request has
-            // to say so, or the card looks like a plan with nothing consumed.
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                visible: !panel.waiting && panel.windows.length === 0
-                text: panel.waiting ? "" : (panel.go.error || "no data")
-                color: panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeSmall
-            }
-        }
+                    Text {
+                        Layout.alignment: Qt.AlignBottom
+                        text: panel.nousReading || panel.waiting ? panel.usd(panel.waiting ? null : panel.nous.balance_usd) : "—"
+                        // The accent marks a verified balance. A stale one keeps the
+                        // figure (it is the last thing that was true) in muted ink.
+                        color: panel.nous.stale ? panel.appearance.textMuted : panel.appearance.accentInk
+                        font.family: panel.appearance.displayFont
+                        font.weight: panel.appearance.fontWeightDisplay
+                        font.variableAxes: panel.appearance.fontVariableAxesDisplay
+                        font.pixelSize: panel.appearance.fontSizeDisplay
+                        font.bold: true
+                    }
 
-        // 3. The session that is still open: what it runs on, who serves it, what
-        //    pays for it, and what it has burned. This is the card whose numbers
-        //    move while the user watches, so it sits last, closest to the footer.
-        PanelCard {
-            Layout.fillWidth: true
-            appearance: panel.appearance
-            title: "Session"
-            glyph: "bolt"
-            chipText: panel.waiting ? "" : panel.routeLabel
-            chipColor: panel.routeColor
-            chipDot: true
-
-            Text {
-                Layout.fillWidth: true
-                text: {
-                    if (panel.waiting)
-                        return "";
-                    if (!panel.session)
-                        return "no open session";
-                    return panel.session.model ? panel.session.model.split("/").pop() : "unknown model";
-                }
-                // Middle, not right: the tail of a model id is the version.
-                elide: Text.ElideMiddle
-                color: panel.session ? panel.appearance.text : panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeBody
-                font.bold: true
-            }
-
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideMiddle
-                visible: !!panel.session
-                text: {
-                    if (!panel.session)
-                        return "";
-                    var provider = panel.session.provider ? panel.session.provider : "unknown provider";
-                    var route = panel.session.route === "plan" ? "plan" : (panel.session.route === "credit" ? "credit" : "");
-                    return route ? provider + " · " + route : provider;
-                }
-                color: panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeSmall
-            }
-
-            // Context pressure: the provider's own prompt size for the last
-            // request over the model's window. The figure the user asked for --
-            // "% of context used" -- and the only honest way to give it, since
-            // the local store has no per-request usage: the agent log does. `~`
-            // marks the fallback (per-request average) so an estimate never reads
-            // as a measurement. Same anatomy as an allowance row, because it is
-            // the same kind of reading: a fraction of a fixed budget.
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: panel.appearance.spacingXs
-                visible: panel.contextReading
-                spacing: panel.appearance.spacingSmall
-
-                Text {
-                    Layout.preferredWidth: panel.appearance.tokensLabelWidth
-                    text: "ctx"
-                    color: panel.appearance.textMuted
-                    font.family: panel.appearance.uiFont
-                    font.weight: panel.appearance.fontWeightUi
-                    font.variableAxes: panel.appearance.fontVariableAxesUi
-                    font.pixelSize: panel.appearance.fontSizeSmall
-                    font.letterSpacing: panel.appearance.letterSpacingLabel
-                    font.capitalization: Font.AllUppercase
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        Layout.bottomMargin: panel.appearance.spacingXs
+                        elide: Text.ElideRight
+                        text: "left"
+                        color: panel.appearance.textMuted
+                        font.family: panel.appearance.uiFont
+                        font.weight: panel.appearance.fontWeightUi
+                        font.variableAxes: panel.appearance.fontVariableAxesUi
+                        font.pixelSize: panel.appearance.fontSizeCaption
+                    }
                 }
 
                 UsageBar {
                     Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
                     appearance: panel.appearance
-                    percent: panel.contextPercent ? panel.session.context_pct : 0
-                    fillColor: panel.contextFill
+                    percent: panel.nousPercent < 0 ? 0 : panel.nousPercent
+                    fillColor: UsageRule.fill(panel.appearance,
+                        panel.nousPercent < 0 ? null : panel.nousPercent, panel.nous.stale)
                 }
 
                 Text {
-                    Layout.preferredWidth: panel.appearance.tokensPercentWidth
-                    horizontalAlignment: Text.AlignRight
-                    text: !panel.contextReading
-                        ? ""
-                        : (panel.contextPercent
-                           ? (panel.session.context_estimated ? "~" : "") + panel.session.context_pct + "%"
-                           : "—")
-                    color: panel.contextInk
-                    font.family: panel.appearance.uiFont
-                    font.weight: panel.appearance.fontWeightUi
-                    font.variableAxes: panel.appearance.fontVariableAxesUi
-                    font.pixelSize: panel.appearance.fontSizeSmall
-                    font.bold: true
-                }
-
-                Text {
-                    Layout.preferredWidth: panel.appearance.tokensContextWidth
-                    horizontalAlignment: Text.AlignRight
+                    Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: panel.contextReading
-                        ? (panel.contextBuffer ? panel.compact(panel.session.context_used) : "—")
-                          + " / " + (panel.contextCapacity ? panel.compact(panel.session.context_max) : "—")
-                        : ""
+                    text: {
+                        if (panel.waiting)
+                            return "";
+                        if (!panel.nous.ok && !panel.nous.fetched_at)
+                            return panel.nous.error || "no data";
+                        return "spent " + panel.usd(panel.nous.spent_usd) + " of " + panel.usd(panel.nous.purchased_usd);
+                    }
                     color: panel.appearance.textMuted
                     font.family: panel.appearance.uiFont
                     font.weight: panel.appearance.fontWeightUi
                     font.variableAxes: panel.appearance.fontVariableAxesUi
-                    font.pixelSize: panel.appearance.fontSizeCaption
+                    font.pixelSize: panel.appearance.fontSizeSmall
                 }
             }
 
-            // Equal columns with an explicit width, not `Layout.fillWidth`:
-            // MetricCell is a Column whose implicitWidth is 0 (its children size
-            // themselves from the parent), so a RowLayout handed every pixel to
-            // the last cell and left the other three at width 0 -- measured, the
-            // card showed only CALLS. The column width is arithmetic instead.
-            Row {
+            // 2. OpenCode Go: a plan, not a wallet. Its renewal date, its state, and
+            //    the three windows the endpoint actually reports.
+            PanelCard {
                 Layout.fillWidth: true
-                Layout.topMargin: panel.appearance.spacingXs
-                spacing: panel.appearance.tokensMetricGap
+                appearance: panel.appearance
+                title: "OpenCode Go"
+                imageSource: Qt.resolvedUrl("../assets/opencode.svg")
+                // Its frame is a 25 %-thick stroke: at md it outweighed the line-art
+                // mark beside it, so it takes the next rung down.
+                markSize: panel.appearance.iconSizeSm
+                chipText: panel.waiting ? "" : panel.goState
+                chipColor: panel.goStateColor
+                chipDot: true
 
-                MetricCell {
-                    width: panel.metricCellWidth
-                    appearance: panel.appearance
-                    label: "in"
-                    value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.input)
-                    muted: !panel.session
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: {
+                        if (panel.waiting)
+                            return "";
+                        var date = panel.renewal(panel.go.renews_at);
+                        return date ? "renews " + date : "renewal date not reported";
+                    }
+                    color: panel.appearance.textMuted
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeSmall
                 }
 
-                MetricCell {
-                    width: panel.metricCellWidth
-                    appearance: panel.appearance
-                    label: "out"
-                    value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.output)
-                    muted: !panel.session
+                Repeater {
+                    model: panel.windows
+
+                    delegate: AllowanceRow {
+                        Layout.fillWidth: true
+                        appearance: panel.appearance
+                        stale: !!panel.go.stale
+                        label: panel.windowLabel(modelData.key)
+                        percent: modelData.percent
+                        resetsAt: modelData.resets_at
+                    }
                 }
 
-                MetricCell {
-                    width: panel.metricCellWidth
-                    appearance: panel.appearance
-                    label: "cached"
-                    value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.cache_read + panel.session.cache_write)
-                    muted: !panel.session
-                }
-
-                MetricCell {
-                    width: panel.metricCellWidth
-                    appearance: panel.appearance
-                    label: "calls"
-                    value: panel.waiting || !panel.session ? "—" : String(panel.session.calls)
-                    muted: !panel.session
+                // The block is not optional: a missing key or a refused request has
+                // to say so, or the card looks like a plan with nothing consumed.
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    visible: !panel.waiting && panel.windows.length === 0
+                    text: panel.waiting ? "" : (panel.go.error || "no data")
+                    color: panel.appearance.textMuted
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeSmall
                 }
             }
-        }
 
-        // The keys, in the footer where every other panel puts them: the panel has
-        // no visible buttons, and Esc is the only way out that is not a scrim click.
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: panel.appearance.footerHeight + panel.appearance.contentPad
-                - panel.appearance.borderWidth
-            // The band runs from its rule to the plaque's inner bottom edge, and the
-            // legend centres inside it: pinned to the content margin it sat glued to the
-            // rule with a pocket of dead space under it.
-            Layout.bottomMargin: -(panel.appearance.contentPad - panel.appearance.borderWidth)
+            // 3. The session that is still open: what it runs on, who serves it, what
+            //    pays for it, and what it has burned. This is the card whose numbers
+            //    move while the user watches, so it sits last, closest to the footer.
+            PanelCard {
+                Layout.fillWidth: true
+                appearance: panel.appearance
+                title: "Session"
+                glyph: "bolt"
+                chipText: panel.waiting ? "" : panel.routeLabel
+                chipColor: panel.routeColor
+                chipDot: true
 
-            Rectangle {
-                anchors.top: parent.top
-                width: parent.width
-                height: panel.appearance.hairline
-                color: panel.appearance.outline
-                opacity: panel.appearance.opacityFrame
-            }
-
-            // The keys, as keys: one cap each, the tracked label beside it. The cap
-            // recipe is generated (components/LegendRow.qml), so this footer and the
-            // kanban's legend cannot drift into two different objects.
-            RowLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: panel.appearance.spacingMedium
-
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "R"
-                    label: "refresh"
-                    tracked: true
+                Text {
+                    Layout.fillWidth: true
+                    text: {
+                        if (panel.waiting)
+                            return "";
+                        if (!panel.session)
+                            return "no open session";
+                        return panel.session.model ? panel.session.model.split("/").pop() : "unknown model";
+                    }
+                    // Middle, not right: the tail of a model id is the version.
+                    elide: Text.ElideMiddle
+                    color: panel.session ? panel.appearance.text : panel.appearance.textMuted
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeBody
+                    font.bold: true
                 }
 
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "Esc"
-                    label: "close"
-                    tracked: true
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideMiddle
+                    visible: !!panel.session
+                    text: {
+                        if (!panel.session)
+                            return "";
+                        var provider = panel.session.provider ? panel.session.provider : "unknown provider";
+                        var route = panel.session.route === "plan" ? "plan" : (panel.session.route === "credit" ? "credit" : "");
+                        return route ? provider + " · " + route : provider;
+                    }
+                    color: panel.appearance.textMuted
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeSmall
+                }
+
+                // Context pressure: the provider's own prompt size for the last
+                // request over the model's window. The figure the user asked for --
+                // "% of context used" -- and the only honest way to give it, since
+                // the local store has no per-request usage: the agent log does. `~`
+                // marks the fallback (per-request average) so an estimate never reads
+                // as a measurement. Same anatomy as an allowance row, because it is
+                // the same kind of reading: a fraction of a fixed budget.
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: panel.appearance.spacingXs
+                    visible: panel.contextReading
+                    spacing: panel.appearance.spacingSmall
+
+                    Text {
+                        Layout.preferredWidth: panel.appearance.tokensLabelWidth
+                        text: "ctx"
+                        color: panel.appearance.textMuted
+                        font.family: panel.appearance.uiFont
+                        font.weight: panel.appearance.fontWeightUi
+                        font.variableAxes: panel.appearance.fontVariableAxesUi
+                        font.pixelSize: panel.appearance.fontSizeSmall
+                        font.letterSpacing: panel.appearance.letterSpacingLabel
+                        font.capitalization: Font.AllUppercase
+                    }
+
+                    UsageBar {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        appearance: panel.appearance
+                        percent: panel.contextPercent ? panel.session.context_pct : 0
+                        fillColor: panel.contextFill
+                    }
+
+                    Text {
+                        Layout.preferredWidth: panel.appearance.tokensPercentWidth
+                        horizontalAlignment: Text.AlignRight
+                        text: !panel.contextReading
+                            ? ""
+                            : (panel.contextPercent
+                               ? (panel.session.context_estimated ? "~" : "") + panel.session.context_pct + "%"
+                               : "—")
+                        color: panel.contextInk
+                        font.family: panel.appearance.uiFont
+                        font.weight: panel.appearance.fontWeightUi
+                        font.variableAxes: panel.appearance.fontVariableAxesUi
+                        font.pixelSize: panel.appearance.fontSizeSmall
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.preferredWidth: panel.appearance.tokensContextWidth
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
+                        text: panel.contextReading
+                            ? (panel.contextBuffer ? panel.compact(panel.session.context_used) : "—")
+                              + " / " + (panel.contextCapacity ? panel.compact(panel.session.context_max) : "—")
+                            : ""
+                        color: panel.appearance.textMuted
+                        font.family: panel.appearance.uiFont
+                        font.weight: panel.appearance.fontWeightUi
+                        font.variableAxes: panel.appearance.fontVariableAxesUi
+                        font.pixelSize: panel.appearance.fontSizeCaption
+                    }
+                }
+
+                // Equal columns with an explicit width, not `Layout.fillWidth`:
+                // MetricCell is a Column whose implicitWidth is 0 (its children size
+                // themselves from the parent), so a RowLayout handed every pixel to
+                // the last cell and left the other three at width 0 -- measured, the
+                // card showed only CALLS. The column width is arithmetic instead.
+                Row {
+                    Layout.fillWidth: true
+                    Layout.topMargin: panel.appearance.spacingXs
+                    spacing: panel.appearance.tokensMetricGap
+
+                    MetricCell {
+                        width: panel.metricCellWidth
+                        appearance: panel.appearance
+                        label: "in"
+                        value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.input)
+                        muted: !panel.session
+                    }
+
+                    MetricCell {
+                        width: panel.metricCellWidth
+                        appearance: panel.appearance
+                        label: "out"
+                        value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.output)
+                        muted: !panel.session
+                    }
+
+                    MetricCell {
+                        width: panel.metricCellWidth
+                        appearance: panel.appearance
+                        label: "cached"
+                        value: panel.waiting || !panel.session ? "—" : panel.compact(panel.session.cache_read + panel.session.cache_write)
+                        muted: !panel.session
+                    }
+
+                    MetricCell {
+                        width: panel.metricCellWidth
+                        appearance: panel.appearance
+                        label: "calls"
+                        value: panel.waiting || !panel.session ? "—" : String(panel.session.calls)
+                        muted: !panel.session
+                    }
+                }
+            }
+
+            // The keys, in the footer where every other panel puts them: the panel has
+            // no visible buttons, and Esc is the only way out that is not a scrim click.
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: panel.appearance.footerHeight + panel.appearance.contentPad
+                    - panel.appearance.borderWidth
+                // The band runs from its rule to the plaque's inner bottom edge, and the
+                // legend centres inside it: pinned to the content margin it sat glued to the
+                // rule with a pocket of dead space under it.
+                Layout.bottomMargin: -(panel.appearance.contentPad - panel.appearance.borderWidth)
+
+                Rectangle {
+                    anchors.top: parent.top
+                    width: parent.width
+                    height: panel.appearance.hairline
+                    color: panel.appearance.outline
+                    opacity: panel.appearance.opacityFrame
+                }
+
+                // The keys, as keys: one cap each, the tracked label beside it. The cap
+                // recipe is generated (components/LegendRow.qml), so this footer and the
+                // kanban's legend cannot drift into two different objects.
+                RowLayout {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: panel.appearance.spacingMedium
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "R"
+                        label: "refresh"
+                        tracked: true
+                    }
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "Esc"
+                        label: "close"
+                        tracked: true
+                    }
                 }
             }
         }

@@ -55,12 +55,28 @@ Rectangle {
     // The plaque is never narrower than its own footer: the legend is the
     // widest fixed row on the surface, and the text scale grows it while the
     // width token does not. At rest the token still wins, so nothing moves.
-    width: Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2)
+    // Room the plaque has: the layer surface's own size, injected by the shell.
+    // A compositor scale shrinks the logical screen (1920x1080 at 1.75x is
+    // 1097x617); a plaque sized by its tokens alone runs off the edge there.
+    // 0 means unmeasured -- a preview or a harness -- and the token sizes stand.
+    property real availableWidth: 0
+    property real availableHeight: 0
+    readonly property real viewportMargin: appearance.spacingXl
+    readonly property real frameWidth: availableWidth > 0
+        ? Math.max(appearance.contentPad * 4, availableWidth - viewportMargin * 2)
+        : Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2)
+    readonly property real frameHeight: availableHeight > 0
+        ? Math.max(appearance.contentPad * 4, availableHeight - viewportMargin * 2)
+        : Math.max(appearance.panelHeight, column.implicitHeight + appearance.contentPad * 2)
+
+    width: Math.min(Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2), frameWidth)
     // The token is a floor, not a cage: the plaque now carries a card, and a card
     // whose content grows (a chip, a long device name) must not push the footer
     // legend out of the frame. The column reports what it needs; the token keeps
     // the smallest plaque that still looks like this panel.
-    height: Math.max(appearance.panelHeight, column.implicitHeight + appearance.contentPad * 2)
+    height: Math.min(Math.max(appearance.panelHeight, column.implicitHeight + appearance.contentPad * 2), frameHeight)
+    // Nothing the frame cuts away is painted outside the plaque.
+    clip: true
     color: appearance.surfaceContainer
     radius: appearance.shapeExtraLarge
     // Edge: gilt (accent.tertiary) at look.borders.width — the plaque's frame.

@@ -2,19 +2,23 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The laptop panel: name, model, a scale field, a text-size field and Apply.
+// The laptop panel: name, model, a scale field and Apply.
 //
-// It is a readout for everything except the two things that can be changed
-// without risking the screen the user is reading: the compositor scale and the
-// desktop's text scale. The mode is deliberately absent -- MonitorState refuses
-// an internal output whose mode differs from the live one -- and so is the
-// resolution field: a one-item list is furniture, not a control.
+// It is a readout for everything except the one thing that can be changed
+// without risking the screen the user is reading: the compositor scale. The mode
+// is deliberately absent -- MonitorState refuses an internal output whose mode
+// differs from the live one -- and so is the resolution field: a one-item list is
+// furniture, not a control.
+//
+// There is no text-size control: the compositor scale already grows every glyph
+// on the screen, and a second multiplier on top of it was the knob that overflowed
+// plaques. Font sizes are tokens again.
 //
 // Selections follow MonitorCard's contract: a pick of -1 means "whatever is live
 // right now", a pick that differs makes the card dirty, and nothing is written
-// until Apply. The two picks are compared by VALUE, not by index, because both
-// live values can move under the card (a poll for the scale, the watched state
-// file for the text) and a stale index would report a change that is not there.
+// until Apply. The pick is compared by VALUE, not by index, because the live
+// value can move under the card (a poll for the scale) and a stale index would
+// report a change that is not there.
 PanelCard {
     id: card
 
@@ -25,15 +29,10 @@ PanelCard {
     // behind the panel's back cannot be rendered against a stub, and this one is
     // the card most worth forcing.
     property var state: null
-    // The desktop's text scale, live, and the steps worth offering. Handed in by
-    // the panel, which already reads the first from its own Appearance.
-    property real textScale: 1
-    property var textSteps: []
     // The original this card can go back to: the compositor scale monitors.lua
-    // declares, and the theme's own text size (1 = the tokens as generated).
-    // 0 means the rule declares no scale, so there is nothing honest to restore.
+    // declares. 0 means the rule declares no scale, so there is nothing honest to
+    // restore.
     property real originalScale: 0
-    property real originalText: 1
     // True while a scale write is waiting for its read-back. MonitorState polls on
     // a 2 s tick, so without this the card believes it is still at the original for
     // up to two seconds after an apply, and RESET sits dark in that window.
@@ -46,15 +45,12 @@ PanelCard {
     property int controlIndex: 0
 
     property alias scaleField: scaleField
-    property alias textField: textField
 
     // The contract the plaque's key ring runs on: which field answers which
     // control, which one is open, and which sibling a newly opened one replaces.
-    readonly property var openField: scaleField.open ? scaleField
-        : (textField.open ? textField : null)
+    readonly property var openField: scaleField.open ? scaleField : null
 
     property int scalePick: -1
-    property int textPick: -1
 
     readonly property var scaleOptions: {
         const out = [];
@@ -65,13 +61,6 @@ PanelCard {
             out.push({ label: card.state.scaleLabel(steps[i]), value: steps[i] });
         return out;
     }
-    readonly property var textOptions: {
-        const out = [];
-        const steps = card.textSteps || [];
-        for (let i = 0; i < steps.length; i++)
-            out.push({ label: Math.round(steps[i] * 100) + " %", value: steps[i] });
-        return out;
-    }
 
     readonly property int liveScaleIndex: card.monitor && card.state
         ? card.state.scaleIndexOf(card.monitor, card.monitor.scale) : 0
@@ -80,42 +69,20 @@ PanelCard {
         ? card.scaleOptions[Math.min(card.effectiveScaleIndex, card.scaleOptions.length - 1)].value
         : 1
 
-    // Nearest step, not indexOf: a scale set by hand in the state file is outside
-    // the list, and showing 100 % for it would misreport the desktop.
-    readonly property int liveTextIndex: {
-        const steps = card.textSteps || [];
-        let best = 0;
-        let distance = Infinity;
-        for (let i = 0; i < steps.length; i++) {
-            const d = Math.abs(steps[i] - card.textScale);
-            if (d < distance) {
-                distance = d;
-                best = i;
-            }
-        }
-        return best;
-    }
-    readonly property int effectiveTextIndex: card.textPick >= 0 ? card.textPick : card.liveTextIndex
-    readonly property real requestedText: card.textOptions.length > 0
-        ? card.textOptions[Math.min(card.effectiveTextIndex, card.textOptions.length - 1)].value
-        : card.textScale
-
-    // Reset is not "discard my pick": it restores the two originals, and it is
-    // only offered when the live state is away from them.
+    // Reset is not "discard my pick": it restores the original, and it is only
+    // offered when the live state is away from it.
     readonly property bool canReset: card.monitor !== null
         && (card.writeInFlight
             || (card.originalScale > 0
-                && Math.abs(card.monitor.scale - card.originalScale) >= 0.001)
-            || Math.abs(card.textScale - card.originalText) >= 0.001)
+                && Math.abs(card.monitor.scale - card.originalScale) >= 0.001))
 
-    // One ring for every card: the laptop owns four controls (scale, text, apply,
-    // reset) and an external three, so the count is the card's own.
-    readonly property int controlCount: 4
+    // The ring: scale, apply, reset. An external card has no reset, so the count
+    // is the card's own.
+    readonly property int controlCount: 3
 
     readonly property bool scaleDirty: card.monitor !== null
         && Math.abs(card.requestedScale - card.monitor.scale) >= 0.001
-    readonly property bool textDirty: Math.abs(card.requestedText - card.textScale) >= 0.001
-    readonly property bool dirty: card.scaleDirty || card.textDirty
+    readonly property bool dirty: card.scaleDirty
 
     signal controlTouched(int control)
     signal listClosed()
@@ -125,33 +92,24 @@ PanelCard {
     function openControl(control) {
         if (control === 0)
             scaleField.openList();
-        else if (control === 1)
-            textField.openList();
-        else if (control === 2 && card.dirty)
+        else if (control === 1 && card.dirty)
             card.applyRequested();
-        else if (control === 3 && card.canReset)
+        else if (control === 2 && card.canReset)
             card.resetRequested();
     }
 
     function closeLists() {
         scaleField.closeList();
-        textField.closeList();
     }
 
-    // Which field a control opens, and which sibling it displaces: control 0 is
-    // the scale, 1 the text size, and 2 is the button and owns no list.
+    // Which field a control opens: control 0 is the scale; the other two are
+    // buttons and own no list.
     function fieldAt(control) {
-        if (control === 0)
-            return scaleField;
-        if (control === 1)
-            return textField;
-        return null;
+        return control === 0 ? scaleField : null;
     }
 
     function closeOtherThan(control) {
-        if (control === 0)
-            textField.closeList();
-        else if (control === 1)
+        if (control !== 0)
             scaleField.closeList();
     }
 
@@ -204,21 +162,6 @@ PanelCard {
             onClosed: card.listClosed()
             onPicked: (index) => card.scalePick = index
         }
-
-        ChoiceField {
-            id: textField
-
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignTop
-            appearance: card.appearance
-            label: "TEXT"
-            options: card.textOptions
-            currentIndex: card.effectiveTextIndex
-            fieldFocused: card.cardFocused && card.controlIndex === 1
-            onOpened: card.controlTouched(1)
-            onClosed: card.listClosed()
-            onPicked: (index) => card.textPick = index
-        }
     }
 
     // ------------------------------------------------------ reset/apply row
@@ -234,7 +177,7 @@ PanelCard {
         Rectangle {
             id: resetBox
 
-            readonly property bool focused: card.cardFocused && card.controlIndex === 3
+            readonly property bool focused: card.cardFocused && card.controlIndex === 2
             readonly property bool live: card.canReset
             // Hover and press ride the MouseArea, which is this desktop's recipe
             // for a button: a HoverHandler on a plaque with its own click catcher
@@ -294,7 +237,7 @@ PanelCard {
                 cursorShape: resetBox.live ? Qt.PointingHandCursor : Qt.ArrowCursor
                 enabled: resetBox.live
                 onClicked: {
-                    card.controlTouched(3);
+                    card.controlTouched(2);
                     card.resetRequested();
                 }
             }
@@ -303,7 +246,7 @@ PanelCard {
         Rectangle {
             id: applyBox
 
-            readonly property bool focused: card.cardFocused && card.controlIndex === 2
+            readonly property bool focused: card.cardFocused && card.controlIndex === 1
             readonly property bool hovered: (card.forceHover || applyPress.containsMouse) && card.dirty
             readonly property bool held: applyPress.pressed && card.dirty
 
@@ -359,7 +302,7 @@ PanelCard {
                 cursorShape: card.dirty ? Qt.PointingHandCursor : Qt.ArrowCursor
                 enabled: card.dirty
                 onClicked: {
-                    card.controlTouched(2);
+                    card.controlTouched(1);
                     card.applyRequested();
                 }
             }

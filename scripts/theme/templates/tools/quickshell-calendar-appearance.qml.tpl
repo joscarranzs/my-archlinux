@@ -83,47 +83,16 @@ QtObject {
     readonly property real letterSpacingLabel: {{typography.letterSpacing.label}}
     readonly property real letterSpacingCaption: {{typography.letterSpacing.caption}}
     readonly property real letterSpacingDisplay: {{typography.letterSpacing.display}}
-
     // Type: one ladder for every surface, read from theme/typography.json.
-    // A panel picks a role; it never picks a size.
-    // Text scale: one multiplier over the type ladder. It is a preference, not a
-    // token, so it comes from the state file the monitor panel writes: every
-    // surface recomputes its sizes when that file changes, and the theme is never
-    // regenerated for it. Icons keep their own sizes -- they pair with control
-    // geometry, which does not scale here.
-    //
-    // `textScaleOverride` is the review hook (0 = follow the file), the same shape
-    // as the panels' forceHover: it is how a harness renders this surface at a
-    // scale the machine is not wearing, without touching the user's state.
-    property real textScaleOverride: 0
-    property real fileTextScale: 1
-    readonly property real textScale: textScaleOverride > 0 ? textScaleOverride : fileTextScale
-
-    property FileView textScaleReader: FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
-            + "/dotfiles/text-scale"
-        preload: true
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: root.syncTextScale()
-    }
-
-    function syncTextScale() {
-        const value = parseFloat(textScaleReader.text());
-        fileTextScale = isFinite(value) && value > 0 ? value : 1;
-    }
-
-    // Preload makes the file readable this early, so the first frame already wears
-    // the user's scale instead of snapping to it one frame later.
-    Component.onCompleted: syncTextScale()
-
-    readonly property int fontSizeMicro: Math.round({{typography.sizes.micro}} * textScale)
-    readonly property int fontSizeSmall: Math.round({{typography.sizes.small}} * textScale)
-    readonly property int fontSizeCaption: Math.round({{typography.sizes.caption}} * textScale)
-    readonly property int fontSizeBody: Math.round({{typography.sizes.body}} * textScale)
-    readonly property int fontSizeTitle: Math.round({{typography.sizes.title}} * textScale)
-    readonly property int fontSizeDisplay: Math.round({{typography.sizes.display}} * textScale)
+    // A panel picks a role; it never picks a size. The sizes are logical
+    // pixels: the compositor scale is what makes them bigger on screen, so
+    // text stays crisp and no multiplier belongs here.
+    readonly property int fontSizeMicro: {{typography.sizes.micro}}
+    readonly property int fontSizeSmall: {{typography.sizes.small}}
+    readonly property int fontSizeCaption: {{typography.sizes.caption}}
+    readonly property int fontSizeBody: {{typography.sizes.body}}
+    readonly property int fontSizeTitle: {{typography.sizes.title}}
+    readonly property int fontSizeDisplay: {{typography.sizes.display}}
     readonly property int iconSizeXs: {{typography.sizes.iconXs}}
     readonly property int iconSizeSm: {{typography.sizes.iconSm}}
     readonly property int iconSizeMd: {{typography.sizes.iconMd}}

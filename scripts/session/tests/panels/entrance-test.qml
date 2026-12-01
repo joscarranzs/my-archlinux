@@ -70,10 +70,9 @@ ShellRoot {
         return { lift: lift, top: top };
     }
 
-    // Every Text drawn taller than the box it was given. A surface whose text is
-    // pinned to a fixed height fits while the type ladder is at rest and clips the
-    // moment the desktop's text scale grows: this is the assertion that keeps the
-    // scale honest on every plaque, not just on the one it was built for.
+    // Every Text drawn taller than the box it was given. A surface that pins text
+    // to a fixed height clips ink: this is the assertion that keeps every plaque
+    // honest about the box it hands its type, not just the one it was built for.
     //
     // 1.5 px of slack, measured, not guessed: `implicitHeight` is the font's line
     // box rounded up, and a row that follows its tallest child lands 1 px under it
@@ -200,11 +199,6 @@ ShellRoot {
                 panel.available = true;
             }
 
-            // -------------------------------------------------- text scale
-            // The same plaque with the desktop's text a size up. The override is
-            // the Appearance review hook, so the user's own preference is never
-            // touched by a test run.
-            panel.appearance.textScaleOverride = 1.1;
         }
     }
 
@@ -212,24 +206,12 @@ ShellRoot {
         interval: 650
         running: true
         onTriggered: {
-            const scaled = 1.1;
+            // Boxes are checked at rest now, not at a multiplied type size: a
+            // plaque that clips its ink at the token sizes clips it at every
+            // scale, because the compositor grows the whole surface and never the
+            // text alone.
             const bad = root.overflowing(panel, []);
-            root.check("no text overflows its box at " + scaled + "×",
-                bad.length === 0, JSON.stringify(bad));
-            const room = panel.width - panel.appearance.contentPad * 2;
-            const rows = root.legends(panel, []);
-            for (let i = 0; i < rows.length; i += 1) {
-                const row = rows[i].parent;
-                root.check("legend " + rows[i].key + " " + rows[i].label
-                    + " still fits at " + scaled + "×",
-                    row.implicitWidth <= room,
-                    row.implicitWidth.toFixed(1) + " > " + room.toFixed(1));
-                const bottom = row.mapToItem(panel, 0, row.height).y;
-                root.check("legend " + rows[i].key + " " + rows[i].label
-                    + " stays on the plaque at " + scaled + "×",
-                    bottom <= panel.height - panel.appearance.borderWidth,
-                    bottom.toFixed(1) + " > " + panel.height);
-            }
+            root.check("no text overflows its box", bad.length === 0, JSON.stringify(bad));
 
             console.log("RESULT pass=" + root.pass + " fail=" + root.fail);
             Qt.quit();
