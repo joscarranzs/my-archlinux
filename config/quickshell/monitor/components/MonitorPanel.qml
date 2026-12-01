@@ -8,9 +8,9 @@ import "../services"
 //
 // Holds no window policy (no scrim, no layer-shell), so the overlay and the
 // preview draw exactly the same pixels. The laptop panel is a readout for its
-// mode and a control for the two things that cannot cost the user his screen:
-// the compositor scale and the desktop's text scale. panel.state.apply() refuses
-// an internal output whose mode differs from the live one.
+// mode and a control for the one thing that cannot cost the user his screen: the
+// compositor scale. panel.state.apply() refuses an internal output whose mode
+// differs from the live one.
 Rectangle {
     id: panel
 
@@ -20,13 +20,10 @@ Rectangle {
     // stub, which is how "no external output" and "the write was refused" can be
     // rendered and asserted without a second compositor to unplug.
     property var state: MonitorState
-    // The desktop's text scale: a second object, because it is a preference of
-    // the desktop and not a property of an output. Injected for the same reason.
-    property var textScaleState: TextScaleState
 
     // Focus coordinates over every card: which card, which control
-    // (0 scale, 1 text/size, 2 apply). Both card kinds expose three controls, so
-    // one ring covers them and the laptop comes first.
+    // (0 scale, 1 apply, 2 reset on the laptop; the external card has no reset).
+    // The ring is the card's own length, and the laptop comes first.
     property int focusCard: 0
     property int focusControl: 0
 
@@ -39,19 +36,9 @@ Rectangle {
     readonly property var laptop: panel.state.internal
     readonly property int cardCount: (panel.laptop !== null ? 1 : 0) + panel.externals.length
 
-    // Two writers, one slot. The monitor's own result outranks the text result,
-    // except that an error always wins: a refused change must not scroll past
-    // behind "text 110 %".
-    readonly property string footerStatus: {
-        const monitorLine = String(panel.state.status || "");
-        const textLine = panel.textScaleState ? String(panel.textScaleState.status || "") : "";
-        if (monitorLine !== "" && textLine !== "")
-            return panel.state.statusKind === "error" ? monitorLine : textLine;
-        return monitorLine !== "" ? monitorLine : textLine;
-    }
-    readonly property string footerKind: panel.textScaleState
-        && panel.footerStatus === String(panel.textScaleState.status || "")
-        ? panel.textScaleState.statusKind : panel.state.statusKind
+    // One writer, one result: the scale write reports in the footer.
+    readonly property string footerStatus: String(panel.state.status || "")
+    readonly property string footerKind: panel.state.statusKind
 
     signal dismissed()
 
@@ -89,9 +76,9 @@ Rectangle {
 
     // A field reports opened() AFTER it set open = true, so closing everything
     // here would shut the list the user just opened. Close the other cards and
-    // the sibling field only; which sibling that is, is the card's own business
-    // (the laptop's controls are scale and text, an external's resolution and
-    // scale, and this panel does not keep a second copy of that mapping).
+    // the card's other fields only; which field that is, is the card's own
+    // business (the laptop owns one field now, an external owns two, and this
+    // panel does not keep a second copy of that mapping).
     function focusTouched(i, control) {
         for (let j = 0; j < panel.cardCount; j++) {
             const other = panel.cardAt(j);
@@ -144,9 +131,9 @@ Rectangle {
         panel.focusControl = 0;
     }
 
-    // The ring wraps inside the focused card: the laptop owns four controls
-    // (scale, text, apply, reset) and an external three, so the modulus is the
-    // card's, not one number for both.
+    // The ring wraps inside the focused card: the laptop owns three controls
+    // (scale, apply, reset) and an external two, so the modulus is the card's,
+    // not one number for both.
     function moveControl(delta) {
         const card = panel.cardAt(panel.focusCard);
         if (!card)
@@ -162,8 +149,8 @@ Rectangle {
             card.openControl(panel.focusControl);
     }
 
-    // RESET: back to the rule's scale and the theme's own text size, through the
-    // same two paths an apply takes, and only for what is actually off.
+    // RESET: back to the rule's scale, through the same path an apply takes, and
+    // only when the live scale is actually off it.
     function resetLaptop() {
         const card = laptopCard;
         if (!panel.laptop || !card.canReset)
@@ -173,9 +160,6 @@ Rectangle {
             panel.state.apply(panel.laptop.name, panel.laptop.width,
                               panel.laptop.height, panel.laptop.refresh,
                               card.originalScale);
-        if (Math.abs(panel.appearance.textScale - card.originalText) >= 0.001
-                && panel.textScaleState)
-            panel.textScaleState.apply(card.originalText);
     }
 
     function doApply(i) {
@@ -194,11 +178,9 @@ Rectangle {
     readonly property real laptopOriginalScale:
         (panel.laptop && panel.state.originalScale)
             ? panel.state.originalScale(panel.laptop.name) : 0
-    readonly property real laptopOriginalText: 1
 
-    // The laptop writes two things, on two different paths: the compositor scale
-    // through MonitorState (with its read-back), the text size through the script
-    // that owns the state file.
+    // The laptop writes one thing: the compositor scale, through MonitorState with
+    // its read-back. Nothing else on this card is a preference.
     function applyLaptop() {
         const card = laptopCard;
         if (!panel.laptop || !card.dirty)
@@ -207,8 +189,6 @@ Rectangle {
             panel.state.apply(panel.laptop.name, panel.laptop.width,
                               panel.laptop.height, panel.laptop.refresh,
                               card.requestedScale);
-        if (card.textDirty && panel.textScaleState)
-            panel.textScaleState.apply(card.requestedText);
     }
 
     // The plaque is never narrower than its own footer: the legend is the
@@ -274,11 +254,7 @@ Rectangle {
             appearance: panel.appearance
             monitor: panel.laptop
             state: panel.state
-            textScale: panel.appearance.textScale
-            textSteps: (panel.textScaleState && panel.textScaleState.steps)
-                ? panel.textScaleState.steps : []
             originalScale: panel.laptopOriginalScale
-            originalText: panel.laptopOriginalText
             writeInFlight: panel.state.verify !== undefined && panel.state.verify !== null
             cardFocused: panel.laptop !== null && panel.focusCard === 0
             controlIndex: panel.focusControl

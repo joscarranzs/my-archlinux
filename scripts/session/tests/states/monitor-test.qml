@@ -85,23 +85,6 @@ ShellRoot {
         function originalScale(name) { return 1.5 }
     }
 
-    // The text preference, as the panel sees it: steps to offer, a status slot,
-    // and one write used by the laptop card's second control.
-    QtObject {
-        id: stubText
-
-        property var steps: [0.9, 1, 1.1, 1.25, 1.4]
-        property string status: ""
-        property string statusKind: ""
-        property var calls: []
-
-        function apply(scale) {
-            stubText.calls = stubText.calls.concat([scale]);
-            stubText.status = "text " + Math.round(scale * 100) + " %";
-            stubText.statusKind = "ok";
-        }
-    }
-
     Window {
         width: 460
         height: 620
@@ -111,7 +94,6 @@ ShellRoot {
             id: panel
             anchors.centerIn: parent
             state: stubState
-            textScaleState: stubText
         }
     }
 
@@ -184,17 +166,14 @@ ShellRoot {
 
             root.check("the laptop offers a compositor scale",
                 card.scaleOptions.length > 1, card.scaleOptions.length);
-            root.check("the laptop offers a text size",
-                card.textOptions.length === stubText.steps.length,
-                card.textOptions.length);
-            root.check("the text field marks the size in force",
-                Math.abs(card.textScale - panel.appearance.textScale) < 0.001
-                && card.effectiveTextIndex >= 0,
-                card.textScale + " vs " + panel.appearance.textScale);
+            // The knob this card no longer has: the compositor scale grows the
+            // text, so a second multiplier has no place on the surface.
+            root.check("the laptop offers no text-size control",
+                card.textOptions === undefined && card.textField === undefined,
+                card.textOptions === undefined ? "gone" : card.textOptions.length);
 
-            // One pick of each, then Apply.
+            // One pick, then Apply.
             card.scalePick = card.scaleOptions.length - 1;
-            card.textPick = 0;
             root.check("a pick makes the laptop card dirty", card.dirty);
 
             panel.applyLaptop();
@@ -204,19 +183,14 @@ ShellRoot {
                 && call.w === 1920 && call.h === 1080 && call.rate === 60
                 && Math.abs(call.scale - 2) < 0.001,
                 JSON.stringify(stubState.calls));
-            root.check("the text size goes through the preference",
-                stubText.calls.length === 1 && stubText.calls[0] === 0.9,
-                JSON.stringify(stubText.calls));
-
             // ------------------------------------------------------------- reset
-            root.check("the ring gives the laptop a fourth control",
-                card.controlCount === 4, card.controlCount);
+            root.check("the ring gives the laptop three controls",
+                card.controlCount === 3, card.controlCount);
 
-            // The desktop wearing a bigger text size, as a live one: the override
-            // is the Appearance review hook, so the state file is never touched.
-            panel.appearance.textScaleOverride = 1.25;
-            root.check("the text field follows the size in force",
-                Math.abs(card.textScale - 1.25) < 0.001, card.textScale);
+            root.check("the laptop's second control is Apply, the third Reset",
+                card.fieldAt(1) === null && card.fieldAt(2) === null
+                && card.fieldAt(0) === card.scaleField,
+                card.fieldAt(0) === card.scaleField ? "scale" : "wrong field");
             root.check("reset is offered while the live state is off the rule",
                 card.canReset && Math.abs(card.originalScale - 1.5) < 0.001,
                 card.originalScale);
@@ -227,9 +201,8 @@ ShellRoot {
                 restored !== null && restored.w === 1920 && restored.h === 1080
                 && Math.abs(restored.scale - 1.5) < 0.001,
                 JSON.stringify(stubState.calls));
-            root.check("reset puts the text size back to the theme's own",
-                stubText.calls.length === 2 && stubText.calls[1] === 1,
-                JSON.stringify(stubText.calls));
+            root.check("reset writes nothing but the scale",
+                stubState.calls.length === 2, stubState.calls.length);
 
             console.log("RESULT pass=" + root.pass + " fail=" + root.fail);
             Qt.quit();

@@ -91,37 +91,16 @@ QtObject {
 	readonly property int shapeMedium: {{look.borders.radius.md}}
 	readonly property int shapeExtraLarge: {{look.borders.radius.xl}}
 	readonly property int shapeFull: 24
-
-	// Text scale: the same multiplier every surface reads, from the same state
-	// file. The greeter is not covered: it runs as the sddm user, the home is
-	// 0700, and its own GreeterAppearance keeps the token sizes.
-	property real textScaleOverride: 0
-	property real fileTextScale: 1
-	readonly property real textScale: textScaleOverride > 0 ? textScaleOverride : fileTextScale
-
-	property FileView textScaleReader: FileView {
-		path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
-			+ "/dotfiles/text-scale"
-		preload: true
-		blockLoading: true
-		watchChanges: true
-		onFileChanged: reload()
-		onLoaded: root.syncTextScale()
-	}
-
-	function syncTextScale() {
-		const value = parseFloat(textScaleReader.text());
-		fileTextScale = isFinite(value) && value > 0 ? value : 1;
-	}
-
-	Component.onCompleted: syncTextScale()
-
 	// Typography sizes
-	readonly property int fontSizeClock: Math.round({{typography.sizes.clock}} * textScale)
-	readonly property int fontSizeTitle: Math.round({{typography.sizes.title}} * textScale)
-	readonly property int fontSizeBody: Math.round({{typography.sizes.body}} * textScale)
-	readonly property int fontSizeSmall: Math.round({{typography.sizes.small}} * textScale)
-	readonly property int fontSizeCaption: Math.round({{typography.sizes.caption}} * textScale)
+	// Type: one ladder for every surface, read from theme/typography.json.
+	// A panel picks a role; it never picks a size. The sizes are logical
+	// pixels: the compositor scale is what makes them bigger on screen, so
+	// text stays crisp and no multiplier belongs here.
+	readonly property int fontSizeClock: {{typography.sizes.clock}}
+	readonly property int fontSizeTitle: {{typography.sizes.title}}
+	readonly property int fontSizeBody: {{typography.sizes.body}}
+	readonly property int fontSizeSmall: {{typography.sizes.small}}
+	readonly property int fontSizeCaption: {{typography.sizes.caption}}
 	readonly property int iconSizeLg: {{typography.sizes.iconLg}}
 	readonly property int iconSizeXl: {{typography.sizes.iconXl}}
 

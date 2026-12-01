@@ -91,37 +91,16 @@ QtObject {
 	readonly property int shapeMedium: 6
 	readonly property int shapeExtraLarge: 12
 	readonly property int shapeFull: 24
-
-	// Text scale: the same multiplier every surface reads, from the same state
-	// file. The greeter is not covered: it runs as the sddm user, the home is
-	// 0700, and its own GreeterAppearance keeps the token sizes.
-	property real textScaleOverride: 0
-	property real fileTextScale: 1
-	readonly property real textScale: textScaleOverride > 0 ? textScaleOverride : fileTextScale
-
-	property FileView textScaleReader: FileView {
-		path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
-			+ "/dotfiles/text-scale"
-		preload: true
-		blockLoading: true
-		watchChanges: true
-		onFileChanged: reload()
-		onLoaded: root.syncTextScale()
-	}
-
-	function syncTextScale() {
-		const value = parseFloat(textScaleReader.text());
-		fileTextScale = isFinite(value) && value > 0 ? value : 1;
-	}
-
-	Component.onCompleted: syncTextScale()
-
 	// Typography sizes
-	readonly property int fontSizeClock: Math.round(84 * textScale)
-	readonly property int fontSizeTitle: Math.round(18 * textScale)
-	readonly property int fontSizeBody: Math.round(15 * textScale)
-	readonly property int fontSizeSmall: Math.round(12 * textScale)
-	readonly property int fontSizeCaption: Math.round(13 * textScale)
+	// Type: one ladder for every surface, read from theme/typography.json.
+	// A panel picks a role; it never picks a size. The sizes are logical
+	// pixels: the compositor scale is what makes them bigger on screen, so
+	// text stays crisp and no multiplier belongs here.
+	readonly property int fontSizeClock: 84
+	readonly property int fontSizeTitle: 18
+	readonly property int fontSizeBody: 15
+	readonly property int fontSizeSmall: 12
+	readonly property int fontSizeCaption: 13
 	readonly property int iconSizeLg: 29
 	readonly property int iconSizeXl: 41
 
