@@ -8,6 +8,7 @@ it done), and whether the key hints in its footer actually fit the plaque.
 ```
 ./run-all.sh          # every panel, exits non-zero on any failure
 ./fit-all.sh          # every panel at every compositor scale, ditto
+./fit-launcher.sh     # the launcher at every scale: needs the session
 ./capture-all.sh DIR  # one grab per plaque, for eyeballing
 ```
 
@@ -15,6 +16,7 @@ it done), and whether the key hints in its footer actually fit the plaque.
 |---|---|---|
 | `entrance-test.qml` | The plaque starts transparent at `motionEntranceOffset`, decelerates, lands on zero over `motionEntranceDuration`, and `mapToItem` puts the paint back on the anchor with it. Every `LegendRow` in the plaque fits the width its row was given. | `quickshell -p` with the real panel inside a window, offscreen |
 | `fit-test.qml` | The plaque fits the frame its shell hands it at a given compositor scale (`availableWidth`/`availableHeight`), and every stack that was clamped owns a scroller taller than its height. | Same, with `VW`/`VH`/`TAG` in the environment and the viewport injected the way the shell does |
+| `fit-launcher.sh` | The launcher fits its frame and its app grid ends on a whole row at every scale. | Live, not offscreen: the launcher is a shell config inside a `PanelWindow`, and the offscreen platform has no layer-shell backend to build one. Its `LAUNCHER_FIT=VWxVH` probe forces the frame, prints one line and quits |
 
 ## Why the frame is injected and not read
 
@@ -43,5 +45,5 @@ so a preview or a test cannot change the size the desktop draws.
   mapped edge too.
 
 The launcher's plaque lives inside its `shell.qml`, so it needs a PanelWindow
-backend to instantiate at all: it is checked live (open it, read the panel log)
-rather than here.
+backend to instantiate at all: `entrance-test.qml` cannot reach it, so the
+entrance is checked live, and the fit gate runs it whole (see `fit-launcher.sh`).

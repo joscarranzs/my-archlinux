@@ -29,8 +29,20 @@ ShellRoot {
                 } catch (e) {
                     console.log("FIT " + root.tag + " NO-VIEWPORT-HOOK");
                 }
+                if (Quickshell.env("CELLS"))
+                    panel.cells = root.stubCells(parseInt(Quickshell.env("CELLS")));
             }
         }
+    }
+
+    // A month's worth of cells, for the plaque that needs its data injected: the
+    // calendar's grid is as tall as its model, so an empty one would measure a
+    // grid the desktop never draws.
+    function stubCells(count) {
+        const out = [];
+        for (let i = 0; i < count; i += 1)
+            out.push({ day: (i % 31) + 1, inMonth: true, today: i === 12 });
+        return out;
     }
 
     function measure(item, out) {

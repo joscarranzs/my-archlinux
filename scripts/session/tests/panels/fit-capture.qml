@@ -12,6 +12,14 @@ ShellRoot {
     readonly property int vh: parseInt(Quickshell.env("VH"))
     property string capturePath: "@OUT@"
 
+    // A month's worth of cells, for the plaque that needs its data injected.
+    function stubCells(count) {
+        const out = [];
+        for (let i = 0; i < count; i += 1)
+            out.push({ day: (i % 31) + 1, inMonth: true, today: i === 12 });
+        return out;
+    }
+
     Window {
         width: root.vw
         height: root.vh
@@ -33,6 +41,8 @@ ShellRoot {
                     } catch (e) {
                         console.log("NO-VIEWPORT-HOOK");
                     }
+                    if (Quickshell.env("CELLS"))
+                        panel.cells = root.stubCells(parseInt(Quickshell.env("CELLS")));
                 }
             }
         }

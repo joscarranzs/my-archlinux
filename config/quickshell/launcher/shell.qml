@@ -18,6 +18,15 @@ ShellRoot {
 
     Appearance { id: appearance }
 
+    // Fit probe. The launcher is a shell config, not a component, so the panel
+    // harnesses cannot instantiate it the way they do the plaques: this one is
+    // run whole. `LAUNCHER_FIT=VWxVH` makes the plaque measure against that frame,
+    // prints one line and quits. The desktop never sets it.
+    readonly property var fitProbe: {
+        const m = /^(\d+)x(\d+)$/.exec(Quickshell.env("LAUNCHER_FIT") || "");
+        return m ? { w: parseInt(m[1], 10), h: parseInt(m[2], 10) } : null;
+    }
+
     PanelWindow {
         id: window
         anchors {
@@ -64,10 +73,12 @@ ShellRoot {
             // being handed a size the way the panel components are.
             // A zero-size parent is "unmeasured" (first frame, a harness), not
             // "no room": the tokens stand rather than collapsing the plaque.
-            readonly property real frameWidth: parent.width > 0
-                ? parent.width - appearance.spacingXl * 2 : appearance.panelWidth
-            readonly property real frameHeight: parent.height > 0
-                ? parent.height - appearance.spacingXl * 2 : appearance.panelMaxHeight
+            readonly property real frameWidth: root.fitProbe !== null
+                ? root.fitProbe.w - appearance.spacingXl * 2
+                : (parent.width > 0 ? parent.width - appearance.spacingXl * 2 : appearance.panelWidth)
+            readonly property real frameHeight: root.fitProbe !== null
+                ? root.fitProbe.h - appearance.spacingXl * 2
+                : (parent.height > 0 ? parent.height - appearance.spacingXl * 2 : appearance.panelMaxHeight)
 
             width: Math.min(appearance.panelWidth, frameWidth)
             // Height is driven by the real parts (header, field, footer) plus
@@ -274,6 +285,27 @@ ShellRoot {
         const selected = appGrid.selectedEntry();
         if (selected) {
             root.launchEntry(selected);
+        }
+    }
+
+    // The other half of the probe: one line with the numbers the fit gate reads,
+    // the grid included, because "fits" is not enough for a launcher whose grid
+    // used to end on half a tile.
+    Timer {
+        running: root.fitProbe !== null
+        interval: 900
+
+        onTriggered: {
+            const vw = root.fitProbe.w;
+            const vh = root.fitProbe.h;
+            const rows = appGrid.rowSpan;
+            console.log("FIT launcher vp=" + vw + "x" + vh
+                + " panel=" + panel.width.toFixed(1) + "x" + panel.height.toFixed(1)
+                + " overflowW=" + (panel.width > vw ? 1 : 0)
+                + " overflowH=" + (panel.height > vh ? 1 : 0)
+                + " grid=" + panel.gridHeight.toFixed(1) + " row=" + rows
+                + " wholeRows=" + (Math.abs(panel.gridHeight % rows) < 0.5 ? 1 : 0));
+            Qt.quit();
         }
     }
 }

@@ -11,6 +11,11 @@ Rectangle {
     id: cell
 
     property Appearance appearance: Appearance {}
+    // The box this day is drawn in. The grid hands it down: on a screen the
+    // compositor scale has shortened, the month has to fit the height it has, and
+    // a day that kept the token would be clipped off the plaque. Not named `cell`:
+    // that is this item's own id, and the binding would point at itself.
+    property real cellSize: appearance.cellSize
     property int dayNumber: 1
     property bool inMonth: true
     property bool today: false
@@ -18,8 +23,8 @@ Rectangle {
 
     signal activated()
 
-    width: appearance.cellSize
-    height: appearance.cellSize
+    width: cellSize
+    height: cellSize
     radius: appearance.shapeSmall
     // Selection takes the rung above hover (the palette's own selection step), so
     // a hovered cell can never be mistaken for a chosen day. Hover lights the
