@@ -259,11 +259,23 @@ def cmd_pending(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
         "WHERE id = ? AND session_id = ? AND status = 'open'",
         (now(), args.pending_id, session["id"]),
     )
+    carried = False
+    if cursor.rowcount == 0:
+        # A pending outlives the session that filed it: the C4 written yesterday is
+        # still the C4 you close today. Fall back to the id alone, so finishing old
+        # work does not require an open session from the day it was written.
+        cursor = conn.execute(
+            "UPDATE pending SET status = 'done', closed_at = ? "
+            "WHERE id = ? AND status = 'open'",
+            (now(), args.pending_id),
+        )
+        carried = True
     conn.commit()
     if cursor.rowcount == 0:
-        print(f"pending {args.pending_id} not open in this session", file=sys.stderr)
+        print(f"pending {args.pending_id} is not open", file=sys.stderr)
         raise SystemExit(2)
-    print(f"closed pending={args.pending_id}")
+    print(f"closed pending={args.pending_id}"
+          + (" (filed in an earlier session)" if carried else ""))
 
 
 def cmd_close(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
