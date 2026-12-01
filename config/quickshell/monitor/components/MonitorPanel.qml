@@ -194,9 +194,30 @@ Rectangle {
     // The plaque is never narrower than its own footer: the legend is the
     // widest fixed row on the surface, and the text scale grows it while the
     // width token does not. At rest the token still wins, so nothing moves.
-    width: Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2)
+    // Room the plaque has: the layer surface's own size, injected by the shell.
+    // A compositor scale shrinks the logical screen (1920x1080 at 1.75x is
+    // 1097x617), and a plaque whose height is its content then runs off the
+    // bottom edge. 0 means unmeasured -- a preview or a harness -- and the token
+    // sizes stand.
+    property real availableWidth: 0
+    property real availableHeight: 0
+    readonly property real viewportMargin: appearance.spacingXl
+    readonly property real frameWidth: availableWidth > 0
+        ? Math.max(appearance.contentPad * 4, availableWidth - viewportMargin * 2)
+        : Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2)
+    readonly property real frameHeight: availableHeight > 0
+        ? Math.max(appearance.contentPad * 4, availableHeight - viewportMargin * 2)
+        : layout.implicitHeight + appearance.contentPad * 2
+    // The footer band hangs below the layout's own bottom edge (a negative Layout
+    // margin, so its rule can reach the plaque's inner edge). A scroller that
+    // stopped at implicitHeight would cut exactly that band off, so it carries the
+    // bleed: the same px, and at rest content and height are equal.
+    readonly property real footerBleed: appearance.contentPad - appearance.borderWidth
+    width: Math.min(Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2), frameWidth)
     // The plaque follows its content: the list is capped, the rest is chrome.
-    height: layout.implicitHeight + appearance.contentPad * 2
+    height: Math.min(layout.implicitHeight + appearance.contentPad * 2, frameHeight)
+    // Nothing the frame cuts away is painted outside the plaque.
+    clip: true
     color: appearance.surfaceContainer
     radius: appearance.shapeExtraLarge
     // Edge: gilt (accent.tertiary) at look.borders.width — the plaque's frame.
@@ -232,173 +253,188 @@ Rectangle {
 
     MouseArea { anchors.fill: parent }
 
-    ColumnLayout {
-        id: layout
+    // The stack scrolls when the scale has taken the height away. With room to
+    // spare it is exactly as tall as its content, so this changes nothing at
+    // rest: the same pixels, one indirection deeper.
+    Flickable {
+        id: scroller
 
-        // NOT anchors.fill: panel.height derives from this layout's
-        // implicitHeight, and filling the parent closes a binding loop.
         x: appearance.contentPad
         y: appearance.contentPad
         width: panel.width - appearance.contentPad * 2
-        height: implicitHeight
-        spacing: appearance.spacingSmall
+        height: Math.min(layout.implicitHeight + panel.footerBleed,
+                         Math.max(0, panel.height - appearance.contentPad))
+        contentWidth: width
+        contentHeight: layout.implicitHeight + panel.footerBleed
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        // ---------------------------------------------------- laptop card
-        // The output he is reading: its name in the title, its live scale in the
-        // chip, and the only two controls that cannot take the screen away.
-        LaptopCard {
-            id: laptopCard
+        ColumnLayout {
+            id: layout
 
-            Layout.fillWidth: true
-            visible: panel.laptop !== null
-            appearance: panel.appearance
-            monitor: panel.laptop
-            state: panel.state
-            originalScale: panel.laptopOriginalScale
-            writeInFlight: panel.state.verify !== undefined && panel.state.verify !== null
-            cardFocused: panel.laptop !== null && panel.focusCard === 0
-            controlIndex: panel.focusControl
-            onControlTouched: (control) => panel.focusTouched(0, control)
-            onListClosed: panel.activeField = null
-            onApplyRequested: panel.applyLaptop()
-            onResetRequested: panel.resetLaptop()
-        }
+            // NOT anchors.fill: panel.height derives from this layout's
+            // implicitHeight, and filling the parent closes a binding loop.
+                width: scroller.width
+            height: implicitHeight
+            spacing: appearance.spacingSmall
 
-        // --------------------------------------------------- external cards
-        Flickable {
-            id: listView
+            // ---------------------------------------------------- laptop card
+            // The output he is reading: its name in the title, its live scale in the
+            // chip, and the only two controls that cannot take the screen away.
+            LaptopCard {
+                id: laptopCard
 
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(cards.implicitHeight, panel.appearance.listMaxHeight)
-            visible: panel.externals.length > 0
-            contentHeight: cards.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+                Layout.fillWidth: true
+                visible: panel.laptop !== null
+                appearance: panel.appearance
+                monitor: panel.laptop
+                state: panel.state
+                originalScale: panel.laptopOriginalScale
+                writeInFlight: panel.state.verify !== undefined && panel.state.verify !== null
+                cardFocused: panel.laptop !== null && panel.focusCard === 0
+                controlIndex: panel.focusControl
+                onControlTouched: (control) => panel.focusTouched(0, control)
+                onListClosed: panel.activeField = null
+                onApplyRequested: panel.applyLaptop()
+                onResetRequested: panel.resetLaptop()
+            }
 
-            Column {
-                id: cards
+            // --------------------------------------------------- external cards
+            Flickable {
+                id: listView
 
-                width: listView.width
-                spacing: panel.appearance.cardGap
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(cards.implicitHeight, panel.appearance.listMaxHeight)
+                visible: panel.externals.length > 0
+                contentHeight: cards.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                Repeater {
-                    id: cardRepeater
+                Column {
+                    id: cards
 
-                    model: panel.externals
+                    width: listView.width
+                    spacing: panel.appearance.cardGap
 
-                    MonitorCard {
-                        width: cards.width
-                        appearance: panel.appearance
-                        monitor: modelData
-                        state: panel.state
-                        cardFocused: panel.focusCard === index + (panel.laptop !== null ? 1 : 0)
-                        controlIndex: panel.focusControl
-                        onControlTouched: (control) => {
-                            panel.focusTouched(index + (panel.laptop !== null ? 1 : 0), control);
+                    Repeater {
+                        id: cardRepeater
+
+                        model: panel.externals
+
+                        MonitorCard {
+                            width: cards.width
+                            appearance: panel.appearance
+                            monitor: modelData
+                            state: panel.state
+                            cardFocused: panel.focusCard === index + (panel.laptop !== null ? 1 : 0)
+                            controlIndex: panel.focusControl
+                            onControlTouched: (control) => {
+                                panel.focusTouched(index + (panel.laptop !== null ? 1 : 0), control);
+                            }
+                            onListClosed: panel.activeField = null
+                            onApplyRequested: panel.doApply(index)
                         }
-                        onListClosed: panel.activeField = null
-                        onApplyRequested: panel.doApply(index)
                     }
                 }
             }
-        }
 
-        // Empty state: no external output is a real answer, not a bug. It sits
-        // in a card so the plaque is the same object with zero outputs as with
-        // three -- a title and a body -- instead of a naked line on the well.
-        PanelCard {
-            Layout.fillWidth: true
-            visible: panel.externals.length === 0 && panel.state.ready
-            appearance: panel.appearance
-            title: "Outputs"
-
-            Text {
+            // Empty state: no external output is a real answer, not a bug. It sits
+            // in a card so the plaque is the same object with zero outputs as with
+            // three -- a title and a body -- instead of a naked line on the well.
+            PanelCard {
                 Layout.fillWidth: true
-                Layout.preferredHeight: panel.appearance.rowHeight
-                verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignHCenter
-                text: "no external monitor connected"
-                color: panel.appearance.textMuted
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeBody
-            }
-        }
+                visible: panel.externals.length === 0 && panel.state.ready
+                appearance: panel.appearance
+                title: "Outputs"
 
-        // --------------------------------------------------------- footer
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: appearance.footerHeight + appearance.contentPad
-                - appearance.borderWidth
-            // The band runs from its rule to the plaque's inner bottom edge, and the
-            // legend centres inside it: pinned to the content margin it sat glued to the
-            // rule with a pocket of dead space under it.
-            Layout.bottomMargin: -(appearance.contentPad - appearance.borderWidth)
-
-            Rectangle {
-                anchors.top: parent.top
-                width: parent.width
-                height: panel.appearance.borderWidth
-                color: panel.appearance.outline
+                Text {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: panel.appearance.rowHeight
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "no external monitor connected"
+                    color: panel.appearance.textMuted
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeBody
+                }
             }
 
-            // One slot for both writers: the status message takes over the hint
-            // line while it shows, so a result never resizes the plaque.
-            Text {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: panel.footerStatus !== ""
-                text: panel.footerStatus
-                color: panel.footerKind === "error" ? panel.appearance.danger
-                    : (panel.footerKind === "ok" ? panel.appearance.accentInk
-                        : panel.appearance.textMuted)
-                elide: Text.ElideRight
-                font.family: panel.appearance.uiFont
-                font.weight: panel.appearance.fontWeightUi
-                font.variableAxes: panel.appearance.fontVariableAxesUi
-                font.pixelSize: panel.appearance.fontSizeSmall
-                font.letterSpacing: 0
-            }
+            // --------------------------------------------------------- footer
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: appearance.footerHeight + appearance.contentPad
+                    - appearance.borderWidth
+                // The band runs from its rule to the plaque's inner bottom edge, and the
+                // legend centres inside it: pinned to the content margin it sat glued to the
+                // rule with a pocket of dead space under it.
+                Layout.bottomMargin: -(appearance.contentPad - appearance.borderWidth)
 
-            // The keys, as keys: one cap each, the tracked label beside it. The cap
-            // recipe is generated (components/LegendRow.qml), so this footer and the
-            // kanban's legend cannot drift into two different objects.
-            RowLayout {
-                id: legendRow
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-                visible: panel.footerStatus === ""
-                spacing: panel.appearance.spacingMedium
-
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "↑↓"
-                    label: "monitor"
-                    tracked: true
+                Rectangle {
+                    anchors.top: parent.top
+                    width: parent.width
+                    height: panel.appearance.borderWidth
+                    color: panel.appearance.outline
                 }
 
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "Tab"
-                    label: "control"
-                    tracked: true
+                // One slot for both writers: the status message takes over the hint
+                // line while it shows, so a result never resizes the plaque.
+                Text {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: panel.footerStatus !== ""
+                    text: panel.footerStatus
+                    color: panel.footerKind === "error" ? panel.appearance.danger
+                        : (panel.footerKind === "ok" ? panel.appearance.accentInk
+                            : panel.appearance.textMuted)
+                    elide: Text.ElideRight
+                    font.family: panel.appearance.uiFont
+                    font.weight: panel.appearance.fontWeightUi
+                    font.variableAxes: panel.appearance.fontVariableAxesUi
+                    font.pixelSize: panel.appearance.fontSizeSmall
+                    font.letterSpacing: 0
                 }
 
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "↵"
-                    label: "apply"
-                    tracked: true
-                }
+                // The keys, as keys: one cap each, the tracked label beside it. The cap
+                // recipe is generated (components/LegendRow.qml), so this footer and the
+                // kanban's legend cannot drift into two different objects.
+                RowLayout {
+                    id: legendRow
 
-                LegendRow {
-                    appearance: panel.appearance
-                    key: "Esc"
-                    label: "close"
-                    tracked: true
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: panel.footerStatus === ""
+                    spacing: panel.appearance.spacingMedium
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "↑↓"
+                        label: "monitor"
+                        tracked: true
+                    }
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "Tab"
+                        label: "control"
+                        tracked: true
+                    }
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "↵"
+                        label: "apply"
+                        tracked: true
+                    }
+
+                    LegendRow {
+                        appearance: panel.appearance
+                        key: "Esc"
+                        label: "close"
+                        tracked: true
+                    }
                 }
             }
         }

@@ -592,8 +592,29 @@ Rectangle {
             panel.report("A " + (card.task.status || "").toUpperCase() + " task can't move to " + panel.destName(hover), "error");
     }
 
-    width: appearance.kanbanWidth
-    height: appearance.maxHeight + appearance.contentPad * 2
+    // Room the plaque has: the layer surface's own size, injected by the shell.
+    // A compositor scale shrinks the logical screen (1920x1080 at 1.75x is
+    // 1097x617), and a plaque sized by its tokens alone then runs off the edge.
+    // 0 means unmeasured -- a preview or a harness -- and the tokens stand.
+    property real availableWidth: 0
+    property real availableHeight: 0
+    readonly property real viewportMargin: appearance.spacingXl
+    readonly property real frameWidth: availableWidth > 0
+        ? Math.max(appearance.contentPad * 4, availableWidth - viewportMargin * 2)
+        : appearance.kanbanWidth
+    readonly property real frameHeight: availableHeight > 0
+        ? Math.max(appearance.contentPad * 4, availableHeight - viewportMargin * 2)
+        : appearance.maxHeight + appearance.contentPad * 2
+
+    // The board's own width yields to the frame: the lanes are re-cut below, so
+    // a narrower screen gets four narrower lanes instead of two off-screen ones.
+    readonly property int liveColumnWidth: Math.floor((width - appearance.contentPad * 2
+        - appearance.columnGap * (appearance.columns - 1)) / appearance.columns)
+
+    width: Math.min(appearance.kanbanWidth, frameWidth)
+    height: Math.min(appearance.maxHeight + appearance.contentPad * 2, frameHeight)
+    // Nothing the frame cuts away is painted outside the plaque.
+    clip: true
     color: appearance.surfaceContainer
     radius: appearance.shapeExtraLarge
     // Edge: gilt (accent.tertiary) at look.borders.width — the plaque's frame.
@@ -1007,7 +1028,7 @@ Rectangle {
             KanbanSection {
                 appearance: panel.appearance
                 dest: "new"
-                width: panel.appearance.columnWidth
+                width: panel.liveColumnWidth
                 height: parent.height
                 title: "TO DO"
                 count: panel.fresh().length
@@ -1018,7 +1039,7 @@ Rectangle {
             KanbanSection {
                 appearance: panel.appearance
                 dest: "process"
-                width: panel.appearance.columnWidth
+                width: panel.liveColumnWidth
                 height: parent.height
                 title: "IN PROGRESS"
                 count: panel.running().length
@@ -1032,7 +1053,7 @@ Rectangle {
             KanbanSection {
                 appearance: panel.appearance
                 dest: "review"
-                width: panel.appearance.columnWidth
+                width: panel.liveColumnWidth
                 height: parent.height
                 title: "IN REVIEW"
                 count: panel.inReview().length
@@ -1043,7 +1064,7 @@ Rectangle {
             KanbanSection {
                 appearance: panel.appearance
                 dest: "completed"
-                width: panel.appearance.columnWidth
+                width: panel.liveColumnWidth
                 height: parent.height
                 title: "DONE"
                 count: panel.finished().length

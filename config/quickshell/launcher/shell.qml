@@ -58,17 +58,39 @@ ShellRoot {
         Rectangle {
             id: panel
             anchors.centerIn: parent
-            width: appearance.panelWidth
+            // The frame this plaque may occupy: the surface's own size, which the
+            // compositor scale shrinks (1920x1080 at 2x is 960x540). The plaque
+            // lives in this file, so it reads the window it was given instead of
+            // being handed a size the way the panel components are.
+            // A zero-size parent is "unmeasured" (first frame, a harness), not
+            // "no room": the tokens stand rather than collapsing the plaque.
+            readonly property real frameWidth: parent.width > 0
+                ? parent.width - appearance.spacingXl * 2 : appearance.panelWidth
+            readonly property real frameHeight: parent.height > 0
+                ? parent.height - appearance.spacingXl * 2 : appearance.panelMaxHeight
+
+            width: Math.min(appearance.panelWidth, frameWidth)
             // Height is driven by the real parts (header, field, footer) plus
-            // the grid content, capped by the token. A GridView contributes no
-            // implicitHeight, so it is read from contentHeight directly.
+            // the grid content, capped by the token and by the frame. A GridView
+            // contributes no implicitHeight, so it is read from contentHeight
+            // directly; the grid reflows to fewer columns when the frame is
+            // narrower, so losing width adds rows instead of cutting tiles.
             readonly property real chromeHeight: appearance.headerHeight
                 + appearance.fieldHeightHero
                 + appearance.footerHeight
                 + appearance.spacingLarge * 3
-            readonly property real availableGridHeight: appearance.panelMaxHeight - appearance.contentPad * 2 - chromeHeight
+            // Whole rows only, and never fewer than one: a capped grid that ends
+            // mid-tile paints the top edge of a row nobody can read, which is what
+            // a tighter scale used to produce. The grid scrolls for the rest.
+            readonly property real availableGridHeight: {
+                const room = Math.min(appearance.panelMaxHeight, frameHeight)
+                    - appearance.contentPad * 2 - chromeHeight;
+                const rows = Math.floor(room / appGrid.rowSpan);
+                return Math.max(appGrid.rowSpan, rows * appGrid.rowSpan);
+            }
             readonly property real gridHeight: Math.min(Math.max(appGrid.contentHeight, appGrid.rowSpan), availableGridHeight)
-            height: appearance.contentPad * 2 + chromeHeight + gridHeight
+            height: Math.min(appearance.contentPad * 2 + chromeHeight + gridHeight, frameHeight)
+            clip: true
             color: appearance.surfaceContainer
             radius: appearance.shapeExtraLarge
             // Edge: gilt (accent.tertiary) at look.borders.width — the plaque's frame.

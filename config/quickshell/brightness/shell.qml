@@ -51,6 +51,11 @@ ShellRoot {
             id: panel
 
             anchors.centerIn: parent
+            // The frame the plaque may occupy: the surface's own size, which the
+            // compositor scale shrinks. Injected rather than read from `parent`
+            // so the harnesses keep measuring against a size they choose.
+            availableWidth: window.width
+            availableHeight: window.height
             appearance: appearance
             available: Brightness.available
             deviceName: Brightness.deviceName

@@ -7,11 +7,26 @@ it done), and whether the key hints in its footer actually fit the plaque.
 
 ```
 ./run-all.sh          # every panel, exits non-zero on any failure
+./fit-all.sh          # every panel at every compositor scale, ditto
+./capture-all.sh DIR  # one grab per plaque, for eyeballing
 ```
 
 | Harness | What it proves | How |
 |---|---|---|
 | `entrance-test.qml` | The plaque starts transparent at `motionEntranceOffset`, decelerates, lands on zero over `motionEntranceDuration`, and `mapToItem` puts the paint back on the anchor with it. Every `LegendRow` in the plaque fits the width its row was given. | `quickshell -p` with the real panel inside a window, offscreen |
+| `fit-test.qml` | The plaque fits the frame its shell hands it at a given compositor scale (`availableWidth`/`availableHeight`), and every stack that was clamped owns a scroller taller than its height. | Same, with `VW`/`VH`/`TAG` in the environment and the viewport injected the way the shell does |
+
+## Why the frame is injected and not read
+
+A plaque's size used to come from its tokens alone. A compositor scale shrinks
+the *logical* screen (1920x1080 at 1.75x is 1097x617), so at 1.75x and up a
+plaque sized by tokens ran off the edge — the task board was 1240 px wide on a
+1097 px screen. Each panel now takes `availableWidth`/`availableHeight` (0 =
+unmeasured, the token sizes stand) and clamps to it: the board re-cuts its four
+lanes, the vertical stacks scroll, and `clip: true` means nothing the frame cuts
+away is painted outside the plaque. The shells pass their own `window.width` /
+`window.height`; the harnesses pass the number under test. Nothing reads `parent`,
+so a preview or a test cannot change the size the desktop draws.
 
 ## Two traps
 
