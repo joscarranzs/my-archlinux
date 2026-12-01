@@ -9,7 +9,7 @@ hl.env("GDK_SCALE", "1")
 -- This 1920x1080 panel reports ~157 DPI, so "auto" resolved to 1.5. Keep the
 -- value explicit: with no monitor rule at all the desktop silently falls back
 -- to scale 1.0 on the next login.
-hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.5 })
+hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.333 })
 
 -- Configure a specific monitor.
 -- hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "0x0", scale = 1 })

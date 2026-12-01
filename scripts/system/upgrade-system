@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Upgrade every package on the system: official (pacman) + AUR + Node, then
+# tidy the cache and report anything still pending.
+#
+# Runs interactively: paru/pacman/npm may ask for confirmation and sudo may
+# prompt for a password. Intentionally no --noconfirm so a partial or
+# conflicting upgrade can be aborted by the user.
+set -euo pipefail
+
+echo "==> Upgrading system packages (official + AUR)"
+
+if command -v paru >/dev/null 2>&1; then
+    paru -Syu
+elif command -v yay >/dev/null 2>&1; then
+    yay -Syu
+else
+    sudo pacman -Syu
+fi
+
+echo "==> Upgrading Node packages (global)"
+
+if command -v npm >/dev/null 2>&1; then
+    echo "--> npm"
+    npm update -g || true
+fi
+
+if command -v pnpm >/dev/null 2>&1; then
+    echo "--> pnpm"
+    pnpm update -g || true
+fi
+
+if command -v yarn >/dev/null 2>&1; then
+    echo "--> yarn"
+    yarn global upgrade || true
+fi
+
+if command -v bun >/dev/null 2>&1; then
+    echo "--> bun"
+    bun update -g || true
+fi
+
+echo "==> Cleaning pacman cache (keep 2 versions)"
+sudo paccache -rk2 || true
+
+echo "==> Remaining updates"
+if command -v paru >/dev/null 2>&1; then
+    paru -Qu 2>/dev/null || true
+elif command -v yay >/dev/null 2>&1; then
+    yay -Qu 2>/dev/null || true
+else
+    sudo pacman -Qu 2>/dev/null || true
+fi
+
+echo "==> Done"

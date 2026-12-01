@@ -118,12 +118,12 @@ QtObject {
 
 	// Typography sizes
 	readonly property int fontSizeClock: Math.round(84 * textScale)
-	readonly property int fontSizeTitle: Math.round(17 * textScale)
-	readonly property int fontSizeBody: Math.round(14 * textScale)
-	readonly property int fontSizeSmall: Math.round(11 * textScale)
-	readonly property int fontSizeCaption: Math.round(12 * textScale)
-	readonly property int iconSizeLg: 28
-	readonly property int iconSizeXl: 40
+	readonly property int fontSizeTitle: Math.round(18 * textScale)
+	readonly property int fontSizeBody: Math.round(15 * textScale)
+	readonly property int fontSizeSmall: Math.round(12 * textScale)
+	readonly property int fontSizeCaption: Math.round(13 * textScale)
+	readonly property int iconSizeLg: 29
+	readonly property int iconSizeXl: 41
 
 	// Chrome and controls: one set of heights and steps for every surface,
 	// read from theme/look.json. A panel picks a role; it never picks a number.
@@ -164,8 +164,8 @@ QtObject {
 	readonly property int zPopover: 99
 	readonly property int zModal: 100
 	readonly property real letterSpacingPassword: 10
-	readonly property int iconSizeMd: 22
-	readonly property int iconSizeSm: 18
+	readonly property int iconSizeMd: 23
+	readonly property int iconSizeSm: 19
 
 	// Metrics
 	readonly property int borderWidth: 1
