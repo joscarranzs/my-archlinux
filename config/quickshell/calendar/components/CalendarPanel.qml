@@ -43,8 +43,21 @@ Rectangle {
         ? Math.max(appearance.contentPad * 4, availableHeight - viewportMargin * 2)
         : appearance.panelHeight
 
-    width: Math.min(Math.max(appearance.panelWidth, legendRow.implicitWidth + appearance.contentPad * 2), frameWidth)
     height: Math.min(appearance.panelHeight, frameHeight)
+
+    // Tight: the frame is shorter than the plaque's own height, so six rows of
+    // the token cell no longer fit. The month loses a few pixels per row instead
+    // of losing its last week: a calendar that cannot show the whole month is not
+    // a calendar. At rest `tight` is false, the grid keeps the token and the
+    // plaque is pixel-for-pixel what it always was.
+    readonly property bool tight: panel.height < appearance.panelHeight
+    // The board narrows with the cells the grid had to shrink, so the plaque
+    // keeps hugging its month instead of leaving a gutter on one side.
+    readonly property real boardWidth: appearance.contentPad * 2
+        + appearance.columns * monthGrid.cellSize + (appearance.columns - 1) * appearance.cellGap
+
+    width: Math.min(Math.max(panel.tight ? panel.boardWidth : appearance.panelWidth,
+                             legendRow.implicitWidth + appearance.contentPad * 2), frameWidth)
     // Nothing the frame cuts away is painted outside the plaque.
     clip: true
     color: appearance.surfaceContainer
@@ -101,9 +114,12 @@ Rectangle {
         }
 
         CalendarGrid {
+            id: monthGrid
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             appearance: panel.appearance
+            fit: panel.tight
             cells: panel.cells
             selectedIndex: panel.selectedIndex
             onDayActivated: (index) => panel.dayActivated(index)

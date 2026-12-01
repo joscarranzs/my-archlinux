@@ -6,6 +6,8 @@ Row {
     id: row
 
     property Appearance appearance: Appearance {}
+    // Aligned with the day cells: both take the width the grid chose.
+    property real cellSize: appearance.cellSize
 
     spacing: appearance.cellGap
 
@@ -15,7 +17,7 @@ Row {
         delegate: Text {
             required property string modelData
 
-            width: row.appearance.cellSize
+            width: row.cellSize
             horizontalAlignment: Text.AlignHCenter
             text: modelData
             color: row.appearance.textMuted

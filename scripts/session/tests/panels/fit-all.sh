@@ -48,12 +48,16 @@ for entry in "${PANELS[@]}"; do
 	dir="${entry%%:*}"
 	component="${entry##*:}"
 	url="file://${REPO}/config/quickshell/${dir}"
+	# The calendar lays out its month from injected cells: an empty model would
+	# measure a grid the desktop never draws.
+	cells=""
+	[ "$dir" = "calendar" ] && cells="42"
 	sed -e "s|@URL@|${url}|g" -e "s|@PANEL@|${component}|g" \
 		"$HERE/fit-test.qml" >"$TMP/${dir}.qml"
 	for scale in "${SCALES[@]}"; do
 		vw="$(python3 -c "print(int(${OUT_W}/${scale}))")"
 		vh="$(python3 -c "print(int(${OUT_H}/${scale}))")"
-		out="$(cd "$TMP" && VW="$vw" VH="$vh" TAG="${dir}@${scale}" \
+		out="$(cd "$TMP" && VW="$vw" VH="$vh" TAG="${dir}@${scale}" CELLS="$cells" \
 			QT_QPA_PLATFORM=offscreen timeout 60 quickshell -p "${dir}.qml" 2>&1 |
 			sed 's/\x1b\[[0-9;]*m//g')"
 		fit="$(echo "$out" | grep -E 'FIT ') "
