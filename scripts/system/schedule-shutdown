@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Schedule a delayed shutdown and broadcast a warning to every logged-in user.
+set -euo pipefail
+
+readonly DEFAULT_DELAY=10
+
+usage() {
+    cat <<'EOF'
+Usage: schedule-shutdown [-n] [-c] [-h] [MINUTES]
+
+Schedule a shutdown in MINUTES (default 10) and warn every logged-in user.
+
+  -n, --dry-run   Print the commands instead of running them
+  -c, --cancel    Cancel a pending shutdown
+  -h, --help      Show this help
+EOF
+}
+
+# Best effort: `wall` needs the target tty writable, so fall back to stderr
+# instead of aborting under `set -e` when a session refuses the write.
+broadcast() {
+    wall "$1" 2>/dev/null || echo "$1" >&2
+}
+
+dry_run=false
+delay=$DEFAULT_DELAY
+
+for arg in "$@"; do
+    case $arg in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -n|--dry-run)
+            dry_run=true
+            ;;
+        -c|--cancel)
+            if [[ $dry_run == true ]]; then
+                echo "+ sudo shutdown -c"
+                exit 0
+            fi
+            sudo shutdown -c
+            broadcast "ATTENTION: the scheduled shutdown was cancelled."
+            echo "==> Shutdown cancelled"
+            exit 0
+            ;;
+        ''|*[!0-9]*)
+            echo "schedule-shutdown: '$arg' is not a whole number of minutes" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            delay=$arg
+            ;;
+    esac
+done
+
+if (( delay < 1 )); then
+    echo "schedule-shutdown: delay must be at least 1 minute" >&2
+    exit 2
+fi
+
+if (( delay == 1 )); then
+    unit="minute"
+else
+    unit="minutes"
+fi
+
+message="ATTENTION: the system will shut down in $delay $unit. Save your work and log out."
+
+if [[ $dry_run == true ]]; then
+    echo "+ wall '$message'"
+    echo "+ sudo shutdown +$delay '$message'"
+    exit 0
+fi
+
+broadcast "$message"
+# Pass the message to shutdown as well: it runs its own wall call, so whatever
+# survives the first broadcast still gets warned by the tool itself.
+sudo shutdown +"$delay" "$message"
+
+echo "==> Shutdown scheduled in $delay $unit (cancel with: $(basename "$0") --cancel)"
