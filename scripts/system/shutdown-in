@@ -6,7 +6,7 @@ readonly DEFAULT_DELAY=10
 
 usage() {
     cat <<'EOF'
-Usage: schedule-shutdown [-n] [-c] [-h] [MINUTES]
+Usage: shutdown-in [-n] [-c] [-h] [MINUTES]
 
 Schedule a shutdown in MINUTES (default 10) and warn every logged-in user.
 
@@ -45,7 +45,7 @@ for arg in "$@"; do
             exit 0
             ;;
         ''|*[!0-9]*)
-            echo "schedule-shutdown: '$arg' is not a whole number of minutes" >&2
+            echo "shutdown-in: '$arg' is not a whole number of minutes" >&2
             usage >&2
             exit 2
             ;;
@@ -56,7 +56,7 @@ for arg in "$@"; do
 done
 
 if (( delay < 1 )); then
-    echo "schedule-shutdown: delay must be at least 1 minute" >&2
+    echo "shutdown-in: delay must be at least 1 minute" >&2
     exit 2
 fi
 
