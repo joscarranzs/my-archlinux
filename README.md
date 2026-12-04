@@ -6,16 +6,17 @@ desktop configuration.
 
 ## What is here
 
-- `config/hermes/skills/user/<name>/SKILL.md` — the compact skill body.
-- `references/` and `templates/` — depth loaded on demand, never pasted into the body.
+- `config/hermes/skills/<category>/<name>/SKILL.md` — the compact skill body.
+- `references/`, `templates/`, `scripts/` and `examples/` — depth loaded on demand,
+  never pasted into the body.
 - `.bundled_manifest` and `.gitignore` — keep hub caches and runtime locks out of git.
 
-Current skills: `code-security`, `git-github-workflow`, `high-quality-code`,
-`how-to-solve-problems`, `kanban`, `my-system`, `software-architecture`.
+Current skills: `creative/hyperframes`, `design/design-concepts`,
+`documents/utp-docs`, `software-development/github`, `system/system`.
 
-Hub skill directories are not source. Hermes recreates them on boot and its
-curator writes into them, so only `user/` is staged here. The ten legacy
-`DESCRIPTION.md` files from those directories were left in the old repository.
+Only skills I maintain are staged here; the hub re-downloads its own on boot, so a
+bundled skill that appears under `config/hermes/skills/` stays untracked unless it is
+vendored deliberately. The legacy `DESCRIPTION.md` files live in the old repository.
 
 ## Attach it to Hermes
 
