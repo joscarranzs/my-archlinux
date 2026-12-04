@@ -170,6 +170,8 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
         "verdict": found.verdict,
         "analysis": found.as_dict(),
         "scaffold": an.scaffold(raw, found),
+        "placeholders": raw.count("[TODO"),
+        "ready": False,
     }
     if not rewrite:
         payload["improved"] = None
@@ -177,6 +179,7 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
         return payload
     if not an.should_rewrite(found):
         payload["improved"] = raw
+        payload["ready"] = True
         payload["note"] = f"no rewrite: {found.verdict}"
         return payload
     try:
@@ -192,6 +195,15 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
     payload["provider"] = rewritten["provider"]
     payload["usage"] = _usage_dict(rewritten["usage"])
     payload["cached"] = rewritten["cached"]
+    # A rewrite that is mostly open questions is a form, not a prompt. Handing it
+    # to the agent hides the real request behind placeholders, so it is not ready
+    # to replace anything — the user has to answer those questions first.
+    payload["placeholders"] = rewritten["text"].count("[TODO")
+    payload["ready"] = payload["placeholders"] == 0
+    if not payload["ready"]:
+        payload["note"] = (
+            f"{payload['placeholders']} open question(s) left: answer them, then run it again"
+        )
     return payload
 
 
@@ -269,6 +281,8 @@ def _handle_command(raw_args: str, **kwargs: Any) -> str:
         lines += [out["scaffold"], ""]
     if out.get("model"):
         lines.append(f"model: {out['provider']}/{out['model']}")
+    if out.get("note"):
+        lines.append(f"note: {out['note']}")
     if out.get("usage"):
         usage = out["usage"]
         if isinstance(usage, dict):
@@ -316,6 +330,18 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         )
         if not out.get("improved") or out["improved"] == body:
             return None
+        if not out.get("ready"):
+            # The rewrite is mostly open questions: replacing the user's message
+            # with a form hides the request instead of clarifying it. Keep the
+            # original wording and only drop the trigger.
+            logger.info(
+                "improve-prompt: kept the original text, rewrite left %s open question(s)",
+                out.get("placeholders"),
+            )
+            patched = [dict(m) for m in messages[:-1]]
+            patched.append({**last, "content": body})
+            return {"request": {**(request or {}), "messages": patched},
+                    "reason": "improve-prompt trigger stripped"}
         patched = [dict(m) for m in messages[:-1]]
         patched.append({**last, "content": out["improved"]})
         logger.info("improve-prompt: rewrote a %s-char message in place", len(body))

@@ -237,6 +237,27 @@ def test_tool_returns_valid_json_when_usage_is_an_object():
     assert parsed["usage"]["total_tokens"] == 42
 
 
+def test_placeholder_heavy_rewrite_is_not_ready():
+    ctx = FakeCtx(llm_text="## Goal\n[TODO: what is broken?]\n[TODO: what is 'nice'?]")
+    out = mod.improve(ctx, "arregla eso y que se vea bonito enseguida")
+    assert out["placeholders"] == 2
+    assert out["ready"] is False
+    assert "open question" in out["note"]
+
+
+def test_middleware_keeps_original_when_rewrite_has_todos():
+    ctx = FakeCtx(
+        settings={"auto.enabled": True},
+        llm_text="## Goal\n[TODO: which panel?]\n[TODO: define 'nice']",
+    )
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    result = handler(request=_request("!! arregla eso que se ve mal y agrega algo bonito"))
+    assert result is not None
+    assert result["request"]["messages"][-1]["content"] == "arregla eso que se ve mal y agrega algo bonito"
+    assert "trigger stripped" in result["reason"]
+
+
 # --- middleware --------------------------------------------------------------
 
 

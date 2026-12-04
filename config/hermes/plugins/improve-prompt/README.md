@@ -30,6 +30,11 @@ verbatim. Output language follows the input.
 | `/improve --raw <prompt>` | Analysis + scaffold only, zero model calls |
 | `llm_request` middleware | Optional, off by default: a message starting with `!!` is rewritten **in place** before the model sees it |
 
+The in-place rewrite only fires when the rewrite is actually usable. If the result still carries
+`[TODO]` markers — the original was too vague to structure without inventing facts — the plugin
+keeps your **original wording**, drops the `!!`, and lets the agent ask the questions. Replacing a
+vague request with a form is worse than the vague request: the agent answers the form.
+
 Voices: `structured` (Goal / Context / Constraints / Output / Done when), `concise`
 (under 60 words, no headings), `detailed` (adds Plan and Risks).
 
@@ -55,7 +60,7 @@ auxiliary:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `auto.enabled` | `false` | Turn on the `!!` in-place rewrite |
+| `auto.enabled` | `false` | Turn on the `!!` in-place rewrite (enabled on this machine) |
 | `auto.trigger` | `!!` | Prefix that marks a message for rewriting |
 | `voice` | `structured` | Shape used by the command and the middleware |
 | `max_words` | `220` | Word budget given to the model |
