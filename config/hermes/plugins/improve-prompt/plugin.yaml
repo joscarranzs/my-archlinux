@@ -26,8 +26,8 @@ config_schema:
     description: Rewrite messages that start with the trigger, in place, before the model sees them.
   auto.trigger:
     type: str
-    default: "!!"
-    description: Prefix that marks a message for in-place rewriting.
+    default: "::"
+    description: Prefix that marks a message for in-place rewriting. Must not start with ! (IDE shell mode) or / (command).
   voice:
     type: str
     default: structured

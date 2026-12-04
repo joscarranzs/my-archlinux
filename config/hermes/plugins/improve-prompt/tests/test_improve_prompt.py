@@ -228,6 +228,32 @@ def test_register_wires_tool_command_and_middleware():
     assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
 
 
+def test_command_wraps_the_prompt_in_a_pastable_fence():
+    ctx = FakeCtx(llm_text="## Goal\nFix the contrast of the lock screen to 4.5:1.")
+    mod.register(ctx)
+    out = mod._handle_command("arregla eso que se ve mal y agrega algo bonito")
+    lines = out.splitlines()
+    assert lines[0].startswith("```"), out
+    assert lines[0] == lines[-2] or lines[-2] == lines[0], out
+    assert "## Goal" in out
+    assert lines[-1].startswith("fake-provider/fake-model"), out
+    assert "usage:" not in out  # provenance is one compact line, not four keys
+
+
+def test_command_bare_prints_only_the_prompt():
+    ctx = FakeCtx(llm_text="## Goal\nOnly the text.")
+    mod.register(ctx)
+    assert mod._handle_command("--bare arregla eso que se ve mal y agrega algo bonito") == "## Goal\nOnly the text."
+
+
+def test_command_fence_grows_around_embedded_backticks():
+    ctx = FakeCtx(llm_text="## Goal\nRun ``python -m x`` then ```shell\nls\n```")
+    mod.register(ctx)
+    out = mod._handle_command("arregla eso que se ve mal y agrega algo bonito")
+    fence = out.splitlines()[0]
+    assert len(fence) > 3, out
+
+
 def test_tool_returns_valid_json_when_usage_is_an_object():
     ctx = FakeCtx(llm_text="## Goal\nFixed.")
     mod.register(ctx)
@@ -252,10 +278,41 @@ def test_middleware_keeps_original_when_rewrite_has_todos():
     )
     mod.register(ctx)
     handler = ctx.middleware[0][1]
-    result = handler(request=_request("!! arregla eso que se ve mal y agrega algo bonito"))
+    result = handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito"))
     assert result is not None
     assert result["request"]["messages"][-1]["content"] == "arregla eso que se ve mal y agrega algo bonito"
     assert "trigger stripped" in result["reason"]
+
+
+def test_default_trigger_is_not_a_bang_command():
+    """A leading ! is eaten by the CLI shell mode before any plugin sees it."""
+    ctx = FakeCtx(settings={"auto.enabled": True})
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request(":: hola")) is not None
+    assert handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito")) is not None
+    assert handler(request=_request("!! arregla eso")) is None
+
+
+def test_trigger_needs_a_space_so_css_is_not_eaten():
+    """`::before { color: red }` is code the user pasted, not a rewrite request."""
+    ctx = FakeCtx(settings={"auto.enabled": True})
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request("::before { color: red }")) is None
+    assert handler(request=_request(":: hover state on the launcher")) is not None
+    assert handler(request=_request("::")) is None
+
+
+def test_skipped_prompt_loses_the_trigger_without_spending_a_call():
+    ctx = FakeCtx(settings={"auto.enabled": True})
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    result = handler(request=_request(":: hola"))
+    assert result is not None
+    assert result["request"]["messages"][-1]["content"] == "hola"
+    assert result["reason"] == "improve-prompt trigger stripped"
+    assert ctx.llm.calls == []
 
 
 # --- middleware --------------------------------------------------------------
@@ -269,7 +326,7 @@ def test_middleware_is_off_by_default():
     ctx = FakeCtx()
     mod.register(ctx)
     handler = ctx.middleware[0][1]
-    assert handler(request=_request("!! arregla eso")) is None
+    assert handler(request=_request(":: arregla eso")) is None
     assert ctx.llm.calls == []
 
 
@@ -277,7 +334,7 @@ def test_middleware_rewrites_only_the_triggered_message():
     ctx = FakeCtx(settings={"auto.enabled": True}, llm_text="## Goal\nRewritten in place.")
     mod.register(ctx)
     handler = ctx.middleware[0][1]
-    result = handler(request=_request("!! arregla eso que se ve mal y agrega algo bonito"))
+    result = handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito"))
     assert result is not None
     assert result["request"]["messages"][-1]["content"] == "## Goal\nRewritten in place."
     assert result["request"]["messages"][0]["content"] == "sys"
@@ -293,7 +350,11 @@ def test_middleware_fails_open_on_error():
 
     ctx.llm.complete = boom
     handler = ctx.middleware[0][1]
-    assert handler(request=_request("!! arregla eso que se ve mal")) is None
+    # fail open: the turn survives, the text survives, only our marker goes away
+    result = handler(request=_request(":: arregla eso que se ve mal"))
+    assert result is not None
+    assert result["request"]["messages"][-1]["content"] == "arregla eso que se ve mal"
+    assert result["reason"] == "improve-prompt trigger stripped"
 
 
 def _run_all() -> int:

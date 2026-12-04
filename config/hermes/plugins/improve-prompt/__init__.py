@@ -27,6 +27,7 @@ import dataclasses
 import hashlib
 import json
 import logging
+import re
 from typing import Any
 
 from . import analysis as an
@@ -252,48 +253,71 @@ def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
     return json.dumps(out, ensure_ascii=False, default=str)
 
 
+def _fence_for(text: str) -> str:
+    """A code fence longer than any run of backticks inside *text*.
+
+    A prompt may quote shell or markdown that already contains ```; opening and
+    closing with one more backtick keeps the block intact when it is pasted.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def _meta_line(out: dict[str, Any]) -> str:
+    """One dim line of provenance, so copying the block does not drag it along."""
+    parts: list[str] = []
+    if out.get("model"):
+        who = f"{out['provider']}/{out['model']}" if out.get("provider") else out["model"]
+        parts.append(who)
+    usage = out.get("usage")
+    if isinstance(usage, dict):
+        tokens = usage.get("total_tokens")
+        if tokens:
+            parts.append(f"{tokens} tokens")
+    if out.get("placeholders"):
+        parts.append(f"{out['placeholders']} pregunta(s) abierta(s)")
+    elif out.get("note"):
+        parts.append(out["note"])
+    return " · ".join(parts)
+
+
 def _handle_command(raw_args: str, **kwargs: Any) -> str:
     del kwargs
     text = (raw_args or "").strip()
     if not text:
         return (
             "Usage: /improve <prompt>\n"
-            "  /improve --raw <prompt>   analysis + scaffold, no model call\n"
+            "  /improve --raw <prompt>    analysis + scaffold, no model call\n"
+            "  /improve --bare <prompt>   the rewritten prompt only, nothing else\n"
             "Rewrites with the auxiliary task 'improve_prompt' "
             "(pin it in auxiliary.improve_prompt)."
         )
     rewrite = True
-    if text.startswith("--raw"):
-        rewrite = False
-        text = text[len("--raw"):].strip()
+    bare = False
+    while True:
+        if text.startswith("--raw"):
+            rewrite = False
+            text = text[len("--raw"):].strip()
+        elif text.startswith("--bare"):
+            bare = True
+            text = text[len("--bare"):].strip()
+        else:
+            break
+    if not text:
+        return "error: empty prompt"
     voice = str(_CTX.get_config("voice", "structured") or "structured")
     max_words = int(_CTX.get_config("max_words", 220) or 220)
     out = improve(_CTX, text, voice=voice, max_words=max_words, rewrite=rewrite)
     if not out.get("success"):
         return f"error: {out.get('error')}"
-    lines = []
-    notes = out.get("note")
-    if notes:
-        lines.append(f"({notes})")
-    if out.get("improved"):
-        lines += [out["improved"], ""]
-    else:
-        lines += [out["scaffold"], ""]
-    if out.get("model"):
-        lines.append(f"model: {out['provider']}/{out['model']}")
-    if out.get("note"):
-        lines.append(f"note: {out['note']}")
-    if out.get("usage"):
-        usage = out["usage"]
-        if isinstance(usage, dict):
-            parts = [
-                f"{key}={value}"
-                for key, value in usage.items()
-                if key in ("input_tokens", "output_tokens", "total_tokens") and value
-            ]
-            lines.append("usage: " + (", ".join(parts) or str(usage)))
-        else:
-            lines.append(f"usage: {usage}")
+    body = (out.get("improved") or out.get("scaffold") or "").rstrip()
+    if bare:
+        return body
+    fence = _fence_for(body)
+    lines = [fence, body, fence]
+    meta = _meta_line(out)
+    if meta:
+        lines.append(meta)
     if out.get("error"):
         lines.append(f"warning: {out['error']}")
     return "\n".join(lines)
@@ -305,7 +329,7 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
     try:
         if not _CTX.get_config("auto.enabled", False):
             return None
-        trigger = str(_CTX.get_config("auto.trigger", "!!") or "!!")
+        trigger = str(_CTX.get_config("auto.trigger", "::") or "::")
         messages = (request or {}).get("messages")
         if not isinstance(messages, list) or not messages:
             return None
@@ -318,7 +342,12 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         stripped = content.lstrip()
         if not stripped.startswith(trigger):
             return None
-        body = stripped[len(trigger):].strip()
+        rest = stripped[len(trigger):]
+        # The trigger must stand on its own: "::before { color: red }" is CSS the user
+        # pasted, not a request to rewrite. A space (or nothing) after it is the marker.
+        if rest and not rest[0].isspace():
+            return None
+        body = rest.strip()
         if not body:
             return None
         out = improve(
@@ -328,25 +357,25 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
             max_words=int(_CTX.get_config("max_words", 220) or 220),
             rewrite=True,
         )
-        if not out.get("improved") or out["improved"] == body:
-            return None
-        if not out.get("ready"):
-            # The rewrite is mostly open questions: replacing the user's message
-            # with a form hides the request instead of clarifying it. Keep the
-            # original wording and only drop the trigger.
-            logger.info(
-                "improve-prompt: kept the original text, rewrite left %s open question(s)",
-                out.get("placeholders"),
-            )
-            patched = [dict(m) for m in messages[:-1]]
-            patched.append({**last, "content": body})
-            return {"request": {**(request or {}), "messages": patched},
-                    "reason": "improve-prompt trigger stripped"}
+        improved = out.get("improved")
+        # Swap the message only when there is a real rewrite to swap in. A skipped
+        # verdict (short, plain question, already structured) or a rewrite full of
+        # [TODO]s is not better than the author's own words — but the trigger must
+        # still be dropped, or the model reads "---" as a horizontal rule.
+        swap = bool(out.get("ready")) and bool(improved) and improved != body
         patched = [dict(m) for m in messages[:-1]]
-        patched.append({**last, "content": out["improved"]})
-        logger.info("improve-prompt: rewrote a %s-char message in place", len(body))
+        if swap:
+            patched.append({**last, "content": improved})
+            logger.info("improve-prompt: rewrote a %s-char message in place", len(body))
+            return {"request": {**(request or {}), "messages": patched},
+                    "reason": "improve-prompt trigger"}
+        patched.append({**last, "content": body})
+        logger.info(
+            "improve-prompt: kept the original text (%s, %s open question(s))",
+            out.get("note") or "no rewrite", out.get("placeholders"),
+        )
         return {"request": {**(request or {}), "messages": patched},
-                "reason": "improve-prompt trigger"}
+                "reason": "improve-prompt trigger stripped"}
     except Exception as exc:  # never break a turn because a rewrite failed
         logger.warning("improve-prompt middleware skipped: %s", exc)
         return None
