@@ -35,6 +35,7 @@ Text {
     // cannot drift from the render. A glyph that is not listed keeps the font's own size:
     // one icon at its drawn weight beats a guessed scale.
     readonly property var ink: ({
+        "no_sound": [0.846, 0.627],
         "volume_off": [0.842, 0.831],
         "volume_mute": [0.415, 0.608],
         "volume_down": [0.611, 0.607],

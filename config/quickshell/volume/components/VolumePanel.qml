@@ -182,15 +182,23 @@ Rectangle {
                     MaterialIcon {
                         anchors.centerIn: parent
                         icon: panel.glyph
-                        iconColor: panel.muted ? panel.appearance.danger : panel.appearance.text
+                        // Nothing to mute is not an alarm: the chip already says
+                        // NO OUTPUT, so the glyph steps back to muted ink instead
+                        // of borrowing the danger colour the mute state earns.
+                        iconColor: !panel.available
+                            ? panel.appearance.textMuted
+                            : (panel.muted ? panel.appearance.danger : panel.appearance.text)
                         iconSize: panel.appearance.iconSizeLg
                     }
 
                     MouseArea {
                         id: muteArea
                         anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                        // Without a sink the toggle has nothing to write to. Leaving
+                        // it armed gives a button that presses and does nothing.
+                        enabled: panel.available
+                        hoverEnabled: panel.available
+                        cursorShape: panel.available ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: panel.muteToggled()
                     }
                 }
@@ -303,6 +311,12 @@ Rectangle {
         focus: true
 
         Keys.onPressed: (event) => {
+            const steers = event.key === Qt.Key_Up || event.key === Qt.Key_Down
+                || event.key === Qt.Key_M;
+            // Level and mute keys only exist when there is a sink to move; the
+            // footer already hides them, so they must not answer either.
+            if (steers && !panel.available) return;
+
             if (event.key === Qt.Key_Escape) {
                 panel.dismissed();
             } else if (event.key === Qt.Key_Up) {
