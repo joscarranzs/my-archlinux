@@ -1,0 +1,291 @@
+{
+  "model": 1,
+  "color": "lila",
+  "meta": {
+    "title": "Layouts del deck UTP — ejemplo de regresión",
+    "author": "Facultad de Ingeniería de Sistemas Computacionales",
+    "subject": "Ejercita cada layout del generador, uno por diapositiva",
+    "keywords": "UTP, plantilla, layouts, regresión"
+  },
+  "cover": {
+    "align": "center",
+    "title": "Todos los layouts en un deck",
+    "unit": null,
+    "author": "Facultad de Ingeniería de Sistemas Computacionales",
+    "author_size": 15,
+    "date": "Diciembre de 2026",
+    "date_size": 12,
+    "blocks": [
+      {
+        "top": 2.3,
+        "height": 3.1,
+        "width": 11.86,
+        "left": 0.73,
+        "align": "center",
+        "lines": [
+          {
+            "text": "UNIVERSIDAD TECNOLÓGICA DE PANAMÁ",
+            "size": 10.5,
+            "spacing": 1.8,
+            "color": "8C8C99"
+          },
+          {
+            "text": "Centro Regional de Coclé",
+            "size": 14,
+            "color": "404040",
+            "space_before": 10
+          },
+          {
+            "text": "Ejemplo de regresión del generador",
+            "size": 14,
+            "color": "404040",
+            "space_before": 3
+          },
+          {
+            "text": "REVISIÓN DEL GENERADOR",
+            "size": 9.5,
+            "spacing": 2.2,
+            "color": "8C8C99",
+            "space_before": 30
+          },
+          {
+            "text": "Una diapositiva por tipo de layout",
+            "size": 18,
+            "bold": true,
+            "color": "33006F",
+            "space_before": 3
+          }
+        ]
+      }
+    ]
+  },
+  "slides": [
+    {
+      "kind": "section",
+      "title": "Marco de referencia",
+      "subtitle": "Divisoria a sangre sobre el color de marca"
+    },
+    {
+      "kind": "bullets",
+      "title": "Lista con viñetas",
+      "bullets": [
+        "Nivel principal, texto corto",
+        {
+          "t": "Subnivel con guion, para el detalle",
+          "level": 1
+        },
+        {
+          "t": "Otro subnivel que no debe salirse",
+          "level": 1
+        },
+        "Segundo punto principal",
+        "Tercer punto principal con una línea algo más larga para probar el ajuste automático"
+      ]
+    },
+    {
+      "kind": "twocol",
+      "title": "Dos columnas",
+      "left": [
+        "Columna izquierda",
+        {
+          "t": "detalle uno",
+          "level": 1
+        },
+        {
+          "t": "detalle dos",
+          "level": 1
+        }
+      ],
+      "right": [
+        "Columna derecha",
+        {
+          "t": "detalle tres",
+          "level": 1
+        },
+        {
+          "t": "detalle cuatro",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "kind": "stats",
+      "title": "Cifras",
+      "items": [
+        {
+          "value": "99.2 %",
+          "label": "disponibilidad medida en 30 días"
+        },
+        {
+          "value": "14 min",
+          "label": "tiempo medio de detección"
+        },
+        {
+          "value": "11",
+          "label": "equipos monitoreados"
+        }
+      ]
+    },
+    {
+      "kind": "image",
+      "title": "Figura con pie",
+      "path": "fig-arch.png",
+      "caption": "Figura 1. Esquema de la arquitectura de monitoreo. Fuente: Elaboración propia."
+    },
+    {
+      "kind": "cards",
+      "title": "Tres tarjetas en columnas",
+      "lead": "El layout que reemplaza una pared de viñetas cuando el contenido es un conjunto de cosas.",
+      "columns": 3,
+      "gap": 0.26,
+      "cards": [
+        {
+          "title": "Primera",
+          "text": "Una línea de texto por tarjeta.",
+          "title_size": 15,
+          "text_size": 12
+        },
+        {
+          "title": "Segunda",
+          "text": "Centradas en horizontal y vertical.",
+          "title_size": 15,
+          "text_size": 12
+        },
+        {
+          "title": "Tercera",
+          "text": "Sin desbordar el borde.",
+          "title_size": 15,
+          "text_size": 12
+        }
+      ],
+      "footer": "Barra de cierre pegada al pie del cuerpo."
+    },
+    {
+      "kind": "cards",
+      "title": "Dos por dos con etiqueta",
+      "lead": "El kicker permite mezclar dos tipos de contenido en una sola lámina.",
+      "lead_gap": 0.74,
+      "columns": 2,
+      "gap": 0.26,
+      "cards": [
+        {
+          "kicker": "RESULTADO",
+          "title": "Detección medida",
+          "text": "Treinta segundos hasta declarar el host caído.",
+          "title_size": 14,
+          "text_size": 11.5,
+          "pad": 0.18
+        },
+        {
+          "kicker": "RESULTADO",
+          "title": "Dos modos",
+          "text": "Con agente y sin agente en la misma instancia.",
+          "title_size": 14,
+          "text_size": 11.5,
+          "pad": 0.18
+        },
+        {
+          "kicker": "LIMITACIÓN",
+          "title": "Sin virtualización",
+          "text": "Contenedores en lugar de máquinas virtuales.",
+          "title_size": 14,
+          "text_size": 11.5,
+          "pad": 0.18
+        },
+        {
+          "kicker": "LIMITACIÓN",
+          "title": "Estado volátil",
+          "text": "Recrear el contenedor reinicia el histórico.",
+          "title_size": 14,
+          "text_size": 11.5,
+          "pad": 0.18
+        }
+      ],
+      "footer": "Conclusión del análisis en una línea, sin exagerar."
+    },
+    {
+      "kind": "gallery",
+      "title": "Galería de capturas",
+      "images": [
+        {
+          "path": "fig-arch.png",
+          "caption": "Estado sano: todo en verde."
+        },
+        {
+          "path": "fig-arch.png",
+          "caption": "Estado caído: todo en rojo."
+        }
+      ],
+      "gap": 0.3,
+      "note": "La galería escala cada imagen para que quepa entera: nunca recorta el borde de una captura.",
+      "note_bar": true
+    },
+    {
+      "kind": "table",
+      "title": "Tabla de eventos",
+      "headers": [
+        "Hora",
+        "+ tiempo",
+        "Evento registrado"
+      ],
+      "widths": [
+        0.14,
+        0.14,
+        0.72
+      ],
+      "rows": [
+        [
+          "23:07:46",
+          "+0 s",
+          "El agente deja de responder"
+        ],
+        [
+          "23:07:49",
+          "+3 s",
+          "Carga del sistema en estado crítico"
+        ],
+        [
+          "23:08:02",
+          "+16 s",
+          "Procesos totales en estado crítico"
+        ],
+        [
+          "23:08:06",
+          "+20 s",
+          "PING sin respuesta"
+        ],
+        [
+          "23:08:16",
+          "+30 s",
+          "Host declarado caído, intento 1 de 2"
+        ]
+      ],
+      "note": "Encabezado en color de marca, filas alternadas y primera columna en negrita.",
+      "body_size": 11,
+      "head_size": 11.5
+    },
+    {
+      "kind": "refs",
+      "title": "Bibliografía",
+      "columns": 2,
+      "size": 12,
+      "space_after": 13,
+      "items": [
+        "Nagios Enterprises. Nagios Core Documentation. nagios.org/documentation",
+        "Nagios Enterprises. Nagios Core 4.5.12, GPL v2. github.com/NagiosEnterprises/nagioscore",
+        "Nagios Enterprises. Nagios Plugins. nagios.org/downloads/nagios-plugins",
+        "Nagios Enterprises. NRPE, Remote Plugin Executor. github.com/NagiosEnterprises/nrpe",
+        "Docker Inc. Networking overview. docs.docker.com/engine/network",
+        "Wikimedia Commons. Logotipos y fotografías de acceso público."
+      ],
+      "note": "Numeración con sangría francesa en dos columnas."
+    },
+    {
+      "kind": "closing",
+      "title": "Gracias",
+      "lines": [
+        "nombre.apellido@utp.ac.pa"
+      ]
+    }
+  ]
+}
