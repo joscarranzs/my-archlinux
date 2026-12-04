@@ -231,7 +231,12 @@ herdr_theme_out = Path.home() / ".config" / "herdr-app" / "themes" / f"{data['na
 # tracked copy of the same file. Writing only one of them is how the two drifted
 # apart before: the tracked copy is generated here too, never by hand.
 herdr_theme_mirror_out = ROOT / "config" / "herdr-app" / "themes" / f"{data['name']}.json"
-RETIRED_HERDR_THEMES = ("barro.json", "warm-charcoal.json")
+# Palette files this generator used to emit. A theme file left behind is a colour
+# set that is no longer generated and still selectable in herdr's switcher, which
+# is exactly the residue a palette change is supposed to clear: the Latte and
+# warm-paper rooms are retired along with their palettes.
+RETIRED_HERDR_THEMES = ("barro.json", "warm-charcoal.json",
+                        "catppuccin-latte.json", "warm-paper.json")
 yazi_theme_out = Path.home() / ".config" / "yazi" / "theme.toml"
 starship_out = Path.home() / ".config" / "starship.toml"
 # The Hermes skin is generated, never hand-written: the TUI/CLI/desktop all read

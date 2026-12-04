@@ -569,8 +569,15 @@ The check lives in `apply-theme.py` (`check_type_scale`, `check_no_hardcoded_typ
   `farline-dark`, 0 for the paper variants), and a generated `gtk.css` that
   re-defines Adwaita's named colours (`@define-color`) so GTK apps carry this
   palette without replacing the theme. Colours only — geometry stays Adwaita's.
-  `gsettings` is written by the generator and read back; the scheme is verified,
-  not assumed.
+  The dark variant is the exception that proves the rule: Adwaita ships its
+  dark window, headerbar and view colours as *literals*, so the named colours
+  stop reaching them the moment `prefer-dark-theme` flips on (measured: a probe
+  window painted `#353535` while `theme_bg_color` resolved to `#232529`). Four
+  colour-only rules in `gtk.css` restore those surfaces and put selection back
+  on `accent.primary` — checked on the real `FileChooser` dialog, which is what
+  a browser opens, not on a mock: `#2e3035` body, `#232529` window, `#90bcba`
+  selected row. `gsettings` is written by the generator and read back; the
+  scheme is verified, not assumed.
 - **kitty**: `foreground`/`background` from the inks and surfaces, ANSI 0–15 from
   `ansi.*` (upstream), and colours 16–255 *generated* as the surface → ink axis
   rather than a hand-written ramp. `selection_background` is `accent.primary`,
