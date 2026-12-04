@@ -7,7 +7,7 @@ Text {
     id: root
 
     property string icon: ""
-    property color iconColor: "#2a2222"
+    property color iconColor: "#d6dcd9"
     property int iconSize: 23
 
     text: icon

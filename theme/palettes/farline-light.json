@@ -1,0 +1,67 @@
+{
+  "name": "farline-light",
+  "description": "Farline paper: the same hues on #F5F8FD — salt-grey surfaces, ink-blue text, mineral accents at 600",
+  "source": "atif-1402/omarchy-farline-theme, mirrored onto its own paper ramp",
+  "mode": "light",
+  "surface": {
+    "base": "#f5f8fd",
+    "raised": "#edf1f4",
+    "raisedHigh": "#e5eaeb",
+    "line": "#dde3e2",
+    "border": "#c6cbd1",
+    "borderStrong": "#a9aeb6",
+    "selection": "#e5eaeb",
+    "cursorline": "#edf1f4"
+  },
+  "text": {
+    "ink": "#2e3035",
+    "inkBright": "#1c1f23",
+    "inkSoft": "#4e5159",
+    "inkMuted": "#636770",
+    "inkFaint": "#8a8e95"
+  },
+  "accent": {
+    "primary": "#4d7a7a",
+    "primaryInk": "#3f6666",
+    "primaryDeep": "#2f4e4e",
+    "secondary": "#6b7a5d",
+    "tertiary": "#8c8c71",
+    "tertiaryInk": "#6e6e55",
+    "neutral": "#4e6074",
+    "quaternary": "#705c61"
+  },
+  "onAccent": {
+    "primary": "#f5f8fd",
+    "signal": "#f5f8fd"
+  },
+  "signal": {
+    "red": "#896a6b",
+    "orange": "#816e63",
+    "yellow": "#737358",
+    "green": "#68775a",
+    "purple": "#535564"
+  },
+  "ansi": {
+    "black": "#232529",
+    "red": "#8f6f6f",
+    "green": "#5d6b50",
+    "yellow": "#76765e",
+    "blue": "#4e6074",
+    "magenta": "#6b575c",
+    "cyan": "#4f7c7c",
+    "white": "#b7babf",
+    "brightBlack": "#797c80",
+    "brightRed": "#a48484",
+    "brightGreen": "#7a8a6b",
+    "brightYellow": "#8c8c71",
+    "brightBlue": "#5f7590",
+    "brightMagenta": "#8f7a80",
+    "brightCyan": "#659796",
+    "brightWhite": "#dde3e2"
+  },
+  "reading": {
+    "comment": "#797c80",
+    "green": "#5d6b50",
+    "cyan": "#4f7c7c"
+  }
+}

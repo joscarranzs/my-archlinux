@@ -6,55 +6,55 @@
 # Roles that Hermes paints as *text* take the re-pitched `signal`/`text` values,
 # not the raw ANSI ones: fills meant as backgrounds behind dark ink miss their
 # contrast target when painted as text on `surface.base`.
-name: warm-paper
-description: "Desktop palette — warm-paper"
+name: farline-dark
+description: "Desktop palette — farline-dark"
 
 colors:
   # Base surface — the TUI/GUI derives its background from this.
-  background: "#efecef"
+  background: "#232529"
 
   # Brand accent — headings, chevrons, focus rings, tool markers.
-  ui_accent: "#007952"
-  banner_accent: "#007952"
+  ui_accent: "#90bcba"
+  banner_accent: "#90bcba"
 
   # Text hierarchy: primary, body, label, muted.
-  banner_title: "#140c0c"
-  banner_text: "#2a2222"
-  ui_label: "#3e3535"
+  banner_title: "#edf1f4"
+  banner_text: "#d6dcd9"
+  ui_label: "#b7babf"
   # Muted slot: inkFaint is tuned for comment/decoration duty, so body-adjacent
   # secondary text takes inkMuted.
-  banner_dim: "#584b4b"
+  banner_dim: "#a3a7ad"
 
   # Borders, rules, gutters.
-  banner_border: "#ada4ad"
+  banner_border: "#4e5159"
 
   # Semantic status.
-  ui_ok: "#0f5c35"
-  ui_warn: "#82661a"
-  ui_error: "#d01b31"
+  ui_ok: "#c9d3c0"
+  ui_warn: "#d9d9c9"
+  ui_error: "#ccb8b8"
 
   # CLI / TUI chrome.
-  prompt: "#2a2222"
-  input_rule: "#007952"
-  response_border: "#007952"
-  status_bar_bg: "#e8e5e8"
-  status_bar_text: "#3e3535"
-  status_bar_strong: "#140c0c"
-  status_bar_dim: "#584b4b"
-  status_bar_good: "#0f5c35"
-  status_bar_warn: "#82661a"
-  status_bar_bad: "#503d0c"
-  status_bar_critical: "#d01b31"
+  prompt: "#d6dcd9"
+  input_rule: "#90bcba"
+  response_border: "#90bcba"
+  status_bar_bg: "#2e3035"
+  status_bar_text: "#b7babf"
+  status_bar_strong: "#edf1f4"
+  status_bar_dim: "#a3a7ad"
+  status_bar_good: "#c9d3c0"
+  status_bar_warn: "#d9d9c9"
+  status_bar_bad: "#d1c5bf"
+  status_bar_critical: "#ccb8b8"
   # Session label is read as text, so it takes the bright accent ink.
-  session_label: "#123623"
-  session_border: "#ada4ad"
-  completion_menu_bg: "#e8e5e8"
-  completion_menu_current_bg: "#cfc9cf"
-  completion_menu_meta_bg: "#dfdadf"
-  completion_menu_meta_current_bg: "#e0dce0"
-  selection_bg: "#e0dce0"
-  shell_dollar: "#41736b"
-  voice_status_bg: "#e8e5e8"
+  session_label: "#b7d9d7"
+  session_border: "#4e5159"
+  completion_menu_bg: "#2e3035"
+  completion_menu_current_bg: "#393c42"
+  completion_menu_meta_bg: "#393c42"
+  completion_menu_meta_current_bg: "#44474e"
+  selection_bg: "#44474e"
+  shell_dollar: "#92a5ba"
+  voice_status_bg: "#2e3035"
 
 branding:
   agent_name: Hermes Agent

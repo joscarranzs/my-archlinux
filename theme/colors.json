@@ -1,66 +1,67 @@
 {
-  "name": "warm-paper",
-  "description": "Warm paper: the warm-charcoal hues, lit from above \u2014 light surfaces, deep inks and the same muted accents",
-  "source": "derived from warm-charcoal by mirroring lightness and re-solving every role against the contrast report",
+  "name": "farline-dark",
+  "description": "Farline: the Hudu/omarchy palette — ink-blue charcoal, paper-grey inks and muted mineral accents",
+  "source": "atif-1402/omarchy-farline-theme, re-pitched onto the desktop's role ladder",
+  "mode": "dark",
   "surface": {
-    "base": "#efecef",
-    "raised": "#e8e5e8",
-    "raisedHigh": "#dfdadf",
-    "line": "#cfc9cf",
-    "border": "#ada4ad",
-    "borderStrong": "#958895",
-    "selection": "#e0dce0",
-    "cursorline": "#e8e5e8"
+    "base": "#232529",
+    "raised": "#2e3035",
+    "raisedHigh": "#393c42",
+    "line": "#393c42",
+    "border": "#4e5159",
+    "borderStrong": "#797c80",
+    "selection": "#44474e",
+    "cursorline": "#2e3035"
   },
   "text": {
-    "ink": "#2a2222",
-    "inkBright": "#140c0c",
-    "inkSoft": "#3e3535",
-    "inkMuted": "#584b4b",
-    "inkFaint": "#897689"
+    "ink": "#d6dcd9",
+    "inkBright": "#edf1f4",
+    "inkSoft": "#b7babf",
+    "inkMuted": "#a3a7ad",
+    "inkFaint": "#797c80"
   },
   "accent": {
-    "primary": "#007952",
-    "primaryInk": "#123623",
-    "primaryDeep": "#1a5135",
-    "secondary": "#40685e",
-    "tertiary": "#997900",
-    "tertiaryInk": "#826700",
-    "neutral": "#41736b",
-    "quaternary": "#732a26"
+    "primary": "#90bcba",
+    "primaryInk": "#b7d9d7",
+    "primaryDeep": "#cbe7e5",
+    "secondary": "#c9d3c0",
+    "tertiary": "#d9d9c9",
+    "tertiaryInk": "#e7e5cf",
+    "neutral": "#92a5ba",
+    "quaternary": "#e5dbde"
   },
   "onAccent": {
-    "primary": "#efecef",
-    "signal": "#efecef"
+    "primary": "#232529",
+    "signal": "#232529"
   },
   "signal": {
-    "red": "#d01b31",
-    "orange": "#503d0c",
-    "yellow": "#82661a",
-    "green": "#0f5c35",
-    "purple": "#340b09"
+    "red": "#ccb8b8",
+    "orange": "#d1c5bf",
+    "yellow": "#d9d9c9",
+    "green": "#c9d3c0",
+    "purple": "#b1b9c8"
   },
   "ansi": {
-    "black": "#534653",
-    "red": "#904b46",
-    "green": "#418662",
-    "yellow": "#7c6b3c",
-    "blue": "#46625b",
-    "magenta": "#673532",
-    "cyan": "#2d5d44",
-    "white": "#afa6a1",
-    "brightBlack": "#7a6c7a",
-    "brightRed": "#542926",
-    "brightGreen": "#214a35",
-    "brightYellow": "#40361c",
-    "brightBlue": "#1f2d29",
-    "brightMagenta": "#2a1413",
-    "brightCyan": "#0e2017",
-    "brightWhite": "#bdb2b2"
+    "black": "#232529",
+    "red": "#a48484",
+    "green": "#9bab8c",
+    "yellow": "#b1b195",
+    "blue": "#879ab0",
+    "magenta": "#bea7ad",
+    "cyan": "#7eadac",
+    "white": "#d6dcda",
+    "brightBlack": "#787c87",
+    "brightRed": "#ccb8b8",
+    "brightGreen": "#c9d3c0",
+    "brightYellow": "#d9d9c9",
+    "brightBlue": "#92a5ba",
+    "brightMagenta": "#e5dbde",
+    "brightCyan": "#90bcba",
+    "brightWhite": "#d6dcd9"
   },
   "reading": {
-    "comment": "#877887",
-    "green": "#214a35",
-    "cyan": "#2d5d44"
+    "comment": "#797c80",
+    "green": "#c9d3c0",
+    "cyan": "#90bcba"
   }
 }

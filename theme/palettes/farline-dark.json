@@ -1,0 +1,67 @@
+{
+  "name": "farline-dark",
+  "description": "Farline: the Hudu/omarchy palette — ink-blue charcoal, paper-grey inks and muted mineral accents",
+  "source": "atif-1402/omarchy-farline-theme, re-pitched onto the desktop's role ladder",
+  "mode": "dark",
+  "surface": {
+    "base": "#232529",
+    "raised": "#2e3035",
+    "raisedHigh": "#393c42",
+    "line": "#393c42",
+    "border": "#4e5159",
+    "borderStrong": "#797c80",
+    "selection": "#44474e",
+    "cursorline": "#2e3035"
+  },
+  "text": {
+    "ink": "#d6dcd9",
+    "inkBright": "#edf1f4",
+    "inkSoft": "#b7babf",
+    "inkMuted": "#a3a7ad",
+    "inkFaint": "#797c80"
+  },
+  "accent": {
+    "primary": "#90bcba",
+    "primaryInk": "#b7d9d7",
+    "primaryDeep": "#cbe7e5",
+    "secondary": "#c9d3c0",
+    "tertiary": "#d9d9c9",
+    "tertiaryInk": "#e7e5cf",
+    "neutral": "#92a5ba",
+    "quaternary": "#e5dbde"
+  },
+  "onAccent": {
+    "primary": "#232529",
+    "signal": "#232529"
+  },
+  "signal": {
+    "red": "#ccb8b8",
+    "orange": "#d1c5bf",
+    "yellow": "#d9d9c9",
+    "green": "#c9d3c0",
+    "purple": "#b1b9c8"
+  },
+  "ansi": {
+    "black": "#232529",
+    "red": "#a48484",
+    "green": "#9bab8c",
+    "yellow": "#b1b195",
+    "blue": "#879ab0",
+    "magenta": "#bea7ad",
+    "cyan": "#7eadac",
+    "white": "#d6dcda",
+    "brightBlack": "#787c87",
+    "brightRed": "#ccb8b8",
+    "brightGreen": "#c9d3c0",
+    "brightYellow": "#d9d9c9",
+    "brightBlue": "#92a5ba",
+    "brightMagenta": "#e5dbde",
+    "brightCyan": "#90bcba",
+    "brightWhite": "#d6dcd9"
+  },
+  "reading": {
+    "comment": "#797c80",
+    "green": "#c9d3c0",
+    "cyan": "#90bcba"
+  }
+}
