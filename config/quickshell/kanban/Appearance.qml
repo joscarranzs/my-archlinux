@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Design tokens for the kanban panel (MD3 roles mapped to the warm-paper palette).
+// Design tokens for the kanban panel (MD3 roles mapped to the farline-dark palette).
 // Generated from theme/colors.json + theme/look.json + theme/typography.json.
 // Colour, type and shape roles are shared with the launcher and the lock
 // surface so every Quickshell surface stays one family; chrome metrics (padding,
@@ -12,25 +12,25 @@ import Quickshell.Io
 QtObject {
     id: root
     // Color roles
-    readonly property color surface: "#efecef"
-    readonly property color surfaceContainer: "#e8e5e8"
-    readonly property color surfaceContainerHigh: "#dfdadf"
-    readonly property color outline: "#cfc9cf"
-    readonly property color text: "#2a2222"
-    readonly property color textFaint: "#897689"
-    readonly property color textMuted: "#3e3535"
+    readonly property color surface: "#232529"
+    readonly property color surfaceContainer: "#2e3035"
+    readonly property color surfaceContainerHigh: "#393c42"
+    readonly property color outline: "#393c42"
+    readonly property color text: "#d6dcd9"
+    readonly property color textFaint: "#797c80"
+    readonly property color textMuted: "#b7babf"
     // accent paints fills and strokes; accentInk is the same hue used as ink.
-    readonly property color accent: "#007952"
+    readonly property color accent: "#90bcba"
     // Gilt: the ornament role (header rule and plaque edge) — the gold accent,
     // not the action accent.
-    readonly property color gilt: "#997900"
+    readonly property color gilt: "#d9d9c9"
     // Gilt as ink: the ornament tone is a stroke on paper, so gold read as text
     // takes the deeper step that clears 4.5:1 (the monitor's reset label).
-    readonly property color giltInk: "#826700"
-    readonly property color accentInk: "#123623"
-    readonly property color danger: "#d01b31"
-    readonly property color warn: "#82661a"
-    readonly property color ok: "#0f5c35"
+    readonly property color giltInk: "#e7e5cf"
+    readonly property color accentInk: "#b7d9d7"
+    readonly property color danger: "#ccb8b8"
+    readonly property color warn: "#d9d9c9"
+    readonly property color ok: "#c9d3c0"
     readonly property color scrim: "#000000"
     readonly property real scrimOpacity: 0.45
 
@@ -38,15 +38,15 @@ QtObject {
     // tonal ladder (raisedHigh) plus a gilt hairline; press steps it back down to
     // base. hoverFillHigh is for an object whose resting fill is already
     // raisedHigh and has no rung left below it. Mint stays the action accent.
-    readonly property color hoverFill: "#dfdadf"
-    readonly property color hoverFillHigh: "#e0dce0"
-    readonly property color pressFill: "#efecef"
+    readonly property color hoverFill: "#393c42"
+    readonly property color hoverFillHigh: "#44474e"
+    readonly property color pressFill: "#232529"
 
     // Cards: a plaque is a well and every block on it is a raised card, so the
     // grouping is elevation instead of a rule between sections. One fill, radius,
     // inset and gap everywhere; the card's own edge is the system hairline
     // (outline) because the tonal steps sit 1.14:1 apart and do not group alone.
-    readonly property color cardFill: "#e8e5e8"
+    readonly property color cardFill: "#2e3035"
     readonly property int cardRadius: 8
     readonly property int cardPad: 16
     readonly property int cardGap: 12
@@ -60,7 +60,7 @@ QtObject {
     readonly property real opacityDim: 0.7
     readonly property real opacityFrame: 0.88
     readonly property real opacityStateLayer: 0.09
-    readonly property real opacityPlaceholder: 0.75
+    readonly property real opacityPlaceholder: 0.85
 
     // Typography: one UI face. JetBrainsMono Nerd Font is the only family this
     // desktop draws text with -- titles, values and body alike -- and Material

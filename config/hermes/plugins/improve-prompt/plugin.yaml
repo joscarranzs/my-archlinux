@@ -1,0 +1,33 @@
+name: improve-prompt
+label: Improve Prompt
+kind: standalone
+version: 0.1.0
+author: joscarranzs
+description: >
+  Rewrites a prompt so an agent can act on it: task first, then context,
+  checkable constraints, output shape and a verification criterion. Fully
+  automatic: the llm_request middleware analyses every user message and
+  rewrites it in place only when the free deterministic pass says it is vague —
+  short messages, plain questions and already-structured prompts cost nothing
+  and pass through untouched. No trigger to type; auto.enabled is the kill
+  switch. The improve_prompt tool exposes the same rewrite as data.
+requires_hermes: ">=0.23"
+provides_tools:
+  - improve_prompt
+provides_middleware:
+  - llm_request
+config_keys:
+  - auto.enabled
+config_schema:
+  auto.enabled:
+    type: bool
+    default: true
+    description: Rewrite every questionable user message in place, before the model sees it. False disables the automatic pass entirely.
+  voice:
+    type: str
+    default: structured
+    description: Target shape for a rewrite — structured, concise or detailed.
+  max_words:
+    type: int
+    default: 220
+    description: Word budget handed to the rewrite model.

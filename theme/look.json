@@ -87,7 +87,7 @@
     "overlay": 0.55,
     "muted": 0.8,
     "disabled": 0.55,
-    "placeholder": 0.75,
+    "placeholder": 0.85,
     "cursor": 0.85,
     "dim": 0.7,
     "faint": 0.32,
@@ -96,8 +96,7 @@
   },
   "gtk": {
     "theme": "Adwaita",
-    "iconTheme": "Papirus",
-    "preferDark": 0
+    "iconTheme": "Papirus"
   },
   "launcher": {
     "gridCell": 112,

@@ -7,10 +7,16 @@
   "font_ligatures": true,
   "ui_font": "JetBrainsMono Nerd Font",
   "minimum_contrast": 1,
-  "appearance": "light",
+  "appearance": "dark",
   "theme": {
-    "light": "warm-paper",
-    "dark": "warm-paper"
+    "light": "farline-light",
+    "dark": "farline-dark"
   },
-  "font": "JetBrainsMono Nerd Font"
+  "font": "JetBrainsMono Nerd Font",
+  "layouts": {
+    "main": {
+      "space_marks": "color"
+    }
+  },
+  "telemetry": false
 }

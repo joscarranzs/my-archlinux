@@ -6,7 +6,7 @@ import QtQuick
 // one, and it is the only deliberate difference from the other surfaces.
 Text {
 	property string icon: ""
-	property color iconColor: "#2a2222"
+	property color iconColor: "#d6dcd9"
 	property int iconSize: 23
 
 	text: icon

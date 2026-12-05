@@ -2,46 +2,46 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Design tokens for the brightness panel (MD3 roles mapped to the warm-paper palette).
+// Design tokens for the brightness panel (MD3 roles mapped to the farline-dark palette).
 // Generated from theme/colors.json + theme/look.json + theme/typography.json.
 // Colour, type, shape and chrome metrics are shared with the launcher, the
 // calendar and the lock surface; only the control geometry is its own block.
 QtObject {
     id: root
     // Color roles
-    readonly property color surface: "#efecef"
-    readonly property color surfaceContainer: "#e8e5e8"
-    readonly property color surfaceContainerHigh: "#dfdadf"
-    readonly property color outline: "#cfc9cf"
-    readonly property color text: "#2a2222"
-    readonly property color textFaint: "#897689"
-    readonly property color textMuted: "#3e3535"
+    readonly property color surface: "#232529"
+    readonly property color surfaceContainer: "#2e3035"
+    readonly property color surfaceContainerHigh: "#393c42"
+    readonly property color outline: "#393c42"
+    readonly property color text: "#d6dcd9"
+    readonly property color textFaint: "#797c80"
+    readonly property color textMuted: "#b7babf"
     // accent paints fills and strokes; accentInk is the same hue used as ink —
     // as text it takes a deeper step, so a label sits above the 4.5:1 floor.
-    readonly property color accent: "#007952"
+    readonly property color accent: "#90bcba"
     // Gilt: the ornament role (header rule and plaque edge) — the gold accent,
     // not the action accent.
-    readonly property color gilt: "#997900"
+    readonly property color gilt: "#d9d9c9"
     // Gilt as ink: the ornament tone is a stroke on paper, so gold read as text
     // takes the deeper step that clears 4.5:1 (the monitor's reset label).
-    readonly property color giltInk: "#826700"
-    readonly property color accentInk: "#123623"
-    readonly property color danger: "#d01b31"
+    readonly property color giltInk: "#e7e5cf"
+    readonly property color accentInk: "#b7d9d7"
+    readonly property color danger: "#ccb8b8"
     readonly property color scrim: "#000000"
 
     // Material: hover lights the object instead of tinting it — one rung up the
     // tonal ladder (raisedHigh) plus a gilt hairline; press steps it back down to
     // base. hoverFillHigh is for an object whose resting fill is already
     // raisedHigh and has no rung left below it. Mint stays the action accent.
-    readonly property color hoverFill: "#dfdadf"
-    readonly property color hoverFillHigh: "#e0dce0"
-    readonly property color pressFill: "#efecef"
+    readonly property color hoverFill: "#393c42"
+    readonly property color hoverFillHigh: "#44474e"
+    readonly property color pressFill: "#232529"
 
     // Cards: a plaque is a well and every block on it is a raised card, so the
     // grouping is elevation instead of a rule between sections. One fill, radius,
     // inset and gap everywhere; the card's own edge is the system hairline
     // (outline) because the tonal steps sit 1.14:1 apart and do not group alone.
-    readonly property color cardFill: "#e8e5e8"
+    readonly property color cardFill: "#2e3035"
     readonly property int cardRadius: 8
     readonly property int cardPad: 16
     readonly property int cardGap: 12

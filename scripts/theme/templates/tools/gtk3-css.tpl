@@ -8,6 +8,14 @@
  *
  * Only colours are defined here. Geometry belongs to the theme, and a rule that
  * re-draws a widget internals is what breaks a GTK app on the next release.
+ *
+ * The three rules at the bottom are the exception the dark variant forces:
+ * Adwaita ships its dark window, headerbar and view colours as literals, so the
+ * named colours above stop reaching them the moment
+ * gtk-application-prefer-dark-theme flips on — the widget tree resolves our
+ * ink, the paint does not (measured: a probe window painted #353535 while
+ * theme_bg_color resolved to #232529). They name surfaces and set nothing but
+ * colour: no padding, no min-height, no border width.
  */
 @define-color theme_fg_color {{text.ink}};
 @define-color theme_text_color {{text.ink}};
@@ -35,3 +43,24 @@
 @define-color warning_bg_color {{signal.yellow}};
 @define-color error_fg_color {{onAccent.signal}};
 @define-color error_bg_color {{signal.red}};
+
+window, dialog, .background {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+}
+
+headerbar, .titlebar {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+  border-color: @borders;
+}
+
+.view, treeview.view, textview text, popover, menu {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+}
+
+.view:selected, treeview.view:selected, row:selected, list row:selected {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}

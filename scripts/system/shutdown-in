@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Schedule a delayed shutdown and broadcast a warning to every logged-in user.
+set -euo pipefail
+
+readonly DEFAULT_DELAY=10
+
+usage() {
+    cat <<'EOF'
+Usage: shutdown-in [-d] [-c] [-h] [MINUTES]
+
+Schedule a shutdown in MINUTES (default 10) and warn every logged-in user.
+
+  -d, --dry-run   Print the commands instead of running them
+  -c, --cancel    Cancel a pending shutdown
+  -h, --help      Show this help
+EOF
+}
+
+# Best effort: `wall` needs the target tty writable, so fall back to stderr
+# instead of aborting under `set -e` when a session refuses the write.
+broadcast() {
+    wall "$1" 2>/dev/null || echo "$1" >&2
+}
+
+dry_run=false
+delay=$DEFAULT_DELAY
+
+for arg in "$@"; do
+    case $arg in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -d|--dry-run)
+            dry_run=true
+            ;;
+        -c|--cancel)
+            if [[ $dry_run == true ]]; then
+                echo "+ sudo shutdown -c"
+                exit 0
+            fi
+            sudo shutdown -c
+            broadcast "ATTENTION: the scheduled shutdown was cancelled."
+            echo "==> Shutdown cancelled"
+            exit 0
+            ;;
+        -n)
+            # -n used to mean dry-run and got read as "n minutes"; fail loudly.
+            echo "shutdown-in: -n was removed; use -d to dry-run or pass a number for minutes" >&2
+            exit 2
+            ;;
+        -*)
+            echo "shutdown-in: unknown option '$arg'" >&2
+            usage >&2
+            exit 2
+            ;;
+        ''|*[!0-9]*)
+            echo "shutdown-in: '$arg' is not a whole number of minutes" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            delay=$arg
+            ;;
+    esac
+done
+
+if (( delay < 1 )); then
+    echo "shutdown-in: delay must be at least 1 minute" >&2
+    exit 2
+fi
+
+if (( delay == 1 )); then
+    unit="minute"
+else
+    unit="minutes"
+fi
+
+message="ATTENTION: the system will shut down in $delay $unit. Save your work and log out."
+
+if [[ $dry_run == true ]]; then
+    echo "DRY RUN: nothing was scheduled."
+    echo "+ wall '$message'"
+    echo "+ sudo shutdown +$delay '$message'"
+    exit 0
+fi
+
+broadcast "$message"
+# Pass the message to shutdown as well: it runs its own wall call, so whatever
+# survives the first broadcast still gets warned by the tool itself.
+sudo shutdown +"$delay" "$message"
+
+echo "==> Shutdown scheduled in $delay $unit (cancel with: $(basename "$0") --cancel)"
+# systemd writes the pending schedule here; overriding it keeps the check testable.
+state_file=${SHUTDOWN_IN_STATE:-/run/systemd/shutdown/scheduled}
+if [[ -f $state_file ]]; then
+    echo "==> Pending shutdown confirmed by systemd"
+else
+    echo "shutdown-in: systemd reports no pending shutdown" >&2
+    exit 1
+fi

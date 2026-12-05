@@ -2,16 +2,18 @@
 
 The desktop's visual language, as it stands after the move from a warm gallery
 ("barro": laid paper, gold leaf, terracotta) to Catppuccin Latte, then to the dark
-`warm-charcoal` room, and now to `warm-paper`: the same room as warm-charcoal,
-lit from above.
+`warm-charcoal` room, to `warm-paper`: the same room as warm-charcoal, lit from
+above, and now to `farline` — one theme with a dark and a light variant, dark by
+default.
 
-> **Colour: read `theme/colors.json`, not §2.** §2 below records the Latte pass
-> and is kept for the reasoning (which hues may carry text, and why). The live
-> palette is `warm-paper` — light surfaces (`surface.base #efecef`), ink
-> `#2a2222`, emerald accent `#007952` — and `scripts/theme/contrast-report.py`
-> checks 91 pairs against it. §2b records how that palette was derived from
-> `warm-charcoal` and what the numbers cost. Everything in §3, §5 and §6 still
-> holds as written.
+> **Colour: read `theme/palettes/`, not §2.** A palette is a file in
+> `theme/palettes/` and `theme/colors.json` is the one that is *live*; switch with
+> `./scripts/theme/use-palette.py <name>`. The live palette today is
+> `farline-dark` (`surface.base #232529`, ink `#d6dcd9`, accent mint-cyan
+> `#90bcba`), with `farline-light` on `#f5f8fd` as its twin and `warm-paper` kept
+> as a third variant. §2 records the Latte pass and is kept for the reasoning
+> (which hues may carry text, and why); §2b–§2d record how each later palette was
+> derived and what the numbers cost. Everything in §3–§6 still holds as written.
 > A redesign is in progress (cabinet of curiosities): direction in §10 and
 > `docs/redesign-2026-11-23.md`.
 
@@ -22,10 +24,30 @@ a token in `theme/*.json` or a measurement taken from the running desktop with
 ## 1. The pipeline: one source, generated outputs
 
 ```
+theme/palettes/*.json  variants: farline-dark, farline-light, warm-paper
+        │                        └─► scripts/theme/use-palette.py ─► theme/colors.json (the live one)
+        ▼
 theme/colors.json      palette roles        ─┐
 theme/look.json        geometry, opacity     ├─► scripts/theme/apply-theme.py ─► every themed file
 theme/typography.json  fonts, sizes, tracking┘
 ```
+
+A palette declares its own `mode` (`dark` or `light`) and that is the only place
+the mode lives: `apply-theme.py` derives GTK's `prefer-dark-theme` in both
+settings.ini files and the `color-scheme` the portal and libadwaita read from it.
+`look.json` no longer carries a `preferDark` key — a palette could say dark and a
+flag in the geometry file could still make every GTK and Electron app light, with
+nothing to notice the contradiction.
+
+Switching is `use-palette.py <variant>`, and it is two gates, not one: the
+candidate replaces `colors.json`, `contrast-report.py` grades its 91 pairs, and
+only then does the generator run; if either gate refuses, `colors.json` is rolled
+back and the desktop keeps the colours it was wearing. It also repoints the two
+hand-owned consumers that key a theme by palette name — herdr's
+`settings.json` (both the live and the tracked copy, `theme.dark`/`theme.light`
+per family rung) and `~/.hermes/config.yaml`'s `skin:` — because
+`apply-theme.py` retires the theme and skin files of the palette that was
+previous.
 
 `apply-theme.py` renders `scripts/theme/templates/**` into the live configs
 (Hyprland, kitty, GTK, Yazi, herdr, starship, SDDM, and one `Appearance.qml` per
@@ -191,6 +213,61 @@ rule and draws its title in `text`, which is what it always did.
 `signal.yellow` `#82661a` was left alone on purpose: it is a fill as well as a
 glyph, so its floor is 4.5 and at 4.64 it already sits on it — there is no
 surplus to spend. The pass as a whole: `91 pairs checked, 0 under target`.
+
+## 2d. `farline`: one theme, two variants
+
+Source: the Farline theme published on huduthemes.com
+(`atif-1402/omarchy-farline-theme`) — an ink-blue charcoal (`#232529`) under
+paper-grey inks, with eight muted mineral accents. It ships one *ramp* and one
+accent pair per hue, not a set of semantic roles, so the job here was the mapping:
+which rung becomes a surface, which becomes ink, and which accent carries action.
+
+The ramp, in order: `black #232529 · 950 #2e3035 · 900 #393c42 · 850 #44474e ·
+800 #4e5159 · 700 #636770 · 600 #797c80 · 300 #b7babf · 200 #d6dcd9 · 150 #dde3e2 ·
+100 #e5eaeb · 50 #edf1f4 · paper #f5f8fd`. Accents come in pairs — the 400 rung for
+dark, the 600 rung for light: red `#ccb8b8`/`#a48484`, orange `#d1c5bf`/`#857267`,
+yellow `#d9d9c9`/`#8c8c71`, green `#c9d3c0`/`#6b7a5d`, cyan `#90bcba`/`#4f7c7c`,
+blue `#92a5ba`/`#4e6074`, purple `#b1b9c8`/`#535564`, magenta `#e5dbde`/`#705c61`.
+
+| role | dark | light | job in the desktop |
+|---|---|---|---|
+| `surface.base` | `#232529` | `#f5f8fd` | the page: bar, panel body |
+| `surface.raised` / `raisedHigh` | `#2e3035` / `#393c42` | `#edf1f4` / `#e5eaeb` | panel body, hover rung |
+| `surface.line` / `border` / `borderStrong` | `#393c42` / `#4e5159` / `#797c80` | `#dde3e2` / `#c6cbd1` / `#a9aeb6` | 1.39 / 1.93 / 3.66 · 1.22 / 1.53 / 2.09 |
+| `text.ink` / `inkBright` | `#d6dcd9` / `#edf1f4` | `#2e3035` / `#1c1f23` | 11.04 / 13.51 · 12.40 / 15.54 |
+| `text.inkSoft` / `inkMuted` / `inkFaint` | `#b7babf` / `#a3a7ad` / `#797c80` | `#4e5159` / `#636770` / `#8a8e95` | 7.89 / 6.35 / 3.66 · 7.46 / 5.33 / 3.09 |
+| `accent.primary` | `#90bcba` | `#4d7a7a` | the action accent: cyan, Farline's own (7.37 · 4.50) |
+| `accent.primaryInk` / `primaryDeep` | `#b7d9d7` / `#cbe7e5` | `#3f6666` / `#2f4e4e` | accent as ink; the strong step |
+| `accent.tertiary` / `tertiaryInk` (gilt) | `#d9d9c9` / `#e7e5cf` | `#8c8c71` / `#6e6e55` | the ornament tone and its text-safe twin |
+| `accent.secondary` / `neutral` / `quaternary` | `#c9d3c0` / `#92a5ba` / `#e5dbde` | `#6b7a5d` / `#4e6074` / `#705c61` | green, blue, magenta |
+| `signal.red` / `orange` / `yellow` / `green` / `purple` | `#ccb8b8` / `#d1c5bf` / `#d9d9c9` / `#c9d3c0` / `#b1b9c8` | `#896a6b` / `#816e63` / `#737358` / `#68775a` / `#535564` | state text and glyphs |
+| `onAccent.primary` / `signal` | `#232529` | `#f5f8fd` | the page, as the ink on a fill |
+
+**How the misses were solved.** Hue and chroma are held at the source value and
+only lightness moves, in the direction away from the page, until the role clears
+the target `contrast-report.py` already declares for it — no surplus contrast, per
+§2c. The dark variant needed nothing: the 400 rungs are pastels on near-black, so
+every role clears its target by 6.99 : 1 or better and the file is the upstream
+palette mapped, not repitched. The light variant had four misses: `signal.red`
+`#a48484` (3.18), and — as fills that carry `onAccent` — `orange`, `yellow` and
+`green`. They walked down to `#896a6b`, `#816e63`, `#737358`, `#68775a`, each
+landing on its floor (±0.05), which is why all five light signals read 4.51–4.56
+and the accent fill sits at exactly 4.50: the light half of a Farline theme is the
+same muted hues, one step deeper, not new colours.
+
+**The one geometry change this cost.** `look.opacity.placeholder` went 0.75 → 0.85.
+Three panels dim placeholder text with that role, and the gate composites
+`text.inkSoft` at that alpha over `raisedHigh`: on `warm-paper` 0.75 read 4.54 and
+passed, on `farline-dark` it read 3.93 and on `farline-light` 3.70 — the same alpha
+cannot serve both a near-black and a paper page. At 0.85 they read 4.58 and 4.60.
+The alternative was an `inkSoft` light enough for the dark page and dark enough for
+the light one, which flattens the ink ladder in both. `disabled` (0.55) and `dim`
+(0.7) stay refused on a `Text`, as §3 says they must.
+
+Verified: `91 pairs checked, 0 under target` for both variants, `apply-theme.py`
+run twice with `git status` unchanged, and `hyprctl getoption
+general:col.active_border` returns `ff90bcba` (dark) or `ff4d7a7a` (light) after a
+reload — the border proves the running compositor, not the file.
 
 ## 3. Ink hierarchy: roles, never opacity
 
@@ -487,12 +564,20 @@ The check lives in `apply-theme.py` (`check_type_scale`, `check_no_hardcoded_typ
 
 ## 7. Application-wide (non-Quickshell) surfaces
 
-- **GTK3/GTK4**: stock Adwaita in light mode (`look.gtk.theme`), Papirus icons,
-  `gtk-application-prefer-dark-theme=0`, and a generated `gtk.css` that
+- **GTK3/GTK4**: stock Adwaita in the palette's own mode (`look.gtk.theme`),
+  Papirus icons, `gtk-application-prefer-dark-theme` from `palette.mode` (1 for
+  `farline-dark`, 0 for the paper variants), and a generated `gtk.css` that
   re-defines Adwaita's named colours (`@define-color`) so GTK apps carry this
   palette without replacing the theme. Colours only — geometry stays Adwaita's.
-  `gsettings` is written by the generator and read back; `prefer-light` is
-  verified, not assumed.
+  The dark variant is the exception that proves the rule: Adwaita ships its
+  dark window, headerbar and view colours as *literals*, so the named colours
+  stop reaching them the moment `prefer-dark-theme` flips on (measured: a probe
+  window painted `#353535` while `theme_bg_color` resolved to `#232529`). Four
+  colour-only rules in `gtk.css` restore those surfaces and put selection back
+  on `accent.primary` — checked on the real `FileChooser` dialog, which is what
+  a browser opens, not on a mock: `#2e3035` body, `#232529` window, `#90bcba`
+  selected row. `gsettings` is written by the generator and read back; the
+  scheme is verified, not assumed.
 - **kitty**: `foreground`/`background` from the inks and surfaces, ANSI 0–15 from
   `ansi.*` (upstream), and colours 16–255 *generated* as the surface → ink axis
   rather than a hand-written ramp. `selection_background` is `accent.primary`,
@@ -526,6 +611,7 @@ The check lives in `apply-theme.py` (`check_type_scale`, `check_no_hardcoded_typ
 ./scripts/theme/apply-theme.py          # regenerate; run twice, git status must not move
 ./scripts/theme/contrast-report.py      # 91 pairs, exits non-zero under target
                                         # and on a role declared here but missing from colors.json
+./scripts/theme/use-palette.py --list   # variants, which one is live
 bash ./scripts/session/tests/states/run-all.sh   # empty/error states, forced offscreen
 hyprctl configerrors                    # empty = the Lua side loaded
 hyprctl reload                          # verified on 0.57 with a Lua config
@@ -551,9 +637,12 @@ mark at all** (2026-11-28). The harness asserts that absence by name — no
 exactly the failure a string-only check cannot see. The helper stays in the tree,
 unit-tested, for the day a real icon source exists; nothing calls it.
 
-Pixel checks that cannot lie, on a capture of the running desktop:
+Pixel checks that cannot lie, on a capture of the running desktop (the numbers
+below are the warm-paper pass; the method is what carries over — re-sample the
+palette in `theme/colors.json` before trusting a colour):
 
-- the bar samples `#eff1f5` inside its accent rule, with three distinct ink
+- the bar samples its own `surface.base` inside its accent rule — `#eff1f5` on
+  warm-paper, `#232529` on farline-dark — with three distinct ink
   values present (muted label, faint dot, accent-active pill);
 - a dark/ink pixel count of 0 inside a tile means an icon that renders
   invisible — count the *darkest* pixel in a text band, never exact colour
@@ -574,12 +663,14 @@ Pixel checks that cannot lie, on a capture of the running desktop:
 
 ## 9. Open items (decided by the user, not by the theme)
 
-1. **Resolved (2026-11-22): the wallpaper is `wallpapers/current/marble-oracle.jpeg`.**
-   A cool, near-monochrome marble bust, so the light paper surfaces sit on a cool
-   image instead of the warm `sun-god.jpg` they were designed against. It is still
-   a mid-to-dark photograph: the panels read as glass over stone, not as paper on
-   white. A true Latte (pale) wallpaper is the obvious next swap if that reads too
-   heavy.
+1. **The wallpaper is `wallpapers/current/moonlit-harbor.jpeg`** (2026-12-04, and the
+   only image in the pool). A moonlit harbour with tall ships and figures hauling a
+   boat ashore: ink-blue night, silver moonlight, one ember of firelight — the
+   farline room's own temperature, so the bar dissolves into the top of the screen
+   and the plaque gold reads as lantern light. It is chosen by hand, not generated:
+   the theme only follows the `default-background` symlink that
+   `scripts/session/switch-wallpaper.sh` moves, and the pool beside it is the set
+   that script cycles through.
 2. **Resolved (2026-11-23): the launcher cell is 112 px and the icon is 48.**
    The cell was widened from 96 (panel 632 → 728 logical, 38 % of 1920) and the
    icon moved off `iconSizeXs` (16 — the rung the bar uses for its status glyphs)

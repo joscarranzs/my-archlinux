@@ -44,6 +44,18 @@ flatten("typography", typo_data)
 flatten("look", look_data)
 flatten("animations", anim_data)
 
+# The palette owns its own mode. A dark and a light variant of one theme share
+# this generator, and exactly two places have to follow the variant rather than
+# the geometry file: GTK's `prefer-dark-theme` (both settings.ini files) and the
+# desktop colour scheme the XDG portal and libadwaita read. Keeping that flag in
+# look.json meant a palette could say dark while the flag then flipped every GTK
+# and Electron app light — two sources, no way to notice. So `mode` is required
+# on every palette and look.json no longer carries an opinion about it.
+_palette_mode = data.get("mode")
+assert _palette_mode in ("dark", "light"), (
+    f"{COLORS} must declare \"mode\": \"dark\" or \"light\"")
+flat["look.gtk.preferDark"] = 1 if _palette_mode == "dark" else 0
+
 # Reduced motion is a flag in animations.json and this is the only place that
 # honours it: a zeroed duration makes every Behavior in every panel land in one
 # frame, so no QML file has to branch on the flag. Hyprland's own
@@ -219,7 +231,12 @@ herdr_theme_out = Path.home() / ".config" / "herdr-app" / "themes" / f"{data['na
 # tracked copy of the same file. Writing only one of them is how the two drifted
 # apart before: the tracked copy is generated here too, never by hand.
 herdr_theme_mirror_out = ROOT / "config" / "herdr-app" / "themes" / f"{data['name']}.json"
-RETIRED_HERDR_THEMES = ("barro.json", "warm-charcoal.json")
+# Palette files this generator used to emit. A theme file left behind is a colour
+# set that is no longer generated and still selectable in herdr's switcher, which
+# is exactly the residue a palette change is supposed to clear: the Latte and
+# warm-paper rooms are retired along with their palettes.
+RETIRED_HERDR_THEMES = ("barro.json", "warm-charcoal.json",
+                        "catppuccin-latte.json", "warm-paper.json")
 yazi_theme_out = Path.home() / ".config" / "yazi" / "theme.toml"
 starship_out = Path.home() / ".config" / "starship.toml"
 # The Hermes skin is generated, never hand-written: the TUI/CLI/desktop all read
@@ -1065,16 +1082,17 @@ def apply_desktop_color_scheme() -> None:
     surfaces do, and `--force-dark-mode` in a browser flags file is not the only
     place the dark can come from.
 
-    The values are read from theme/look.json so the theme owns the system
-    appearance instead of a second place to hand-edit, and the write is verified
-    by reading the key back: a silent gsettings failure is how this drifted in
-    the first place. This used to be gated to a GNOME session, which never ran
-    here (the session is Hyprland) while the portal keys stayed dark.
+    The values are read from the palette's own `mode` (with the label and icon
+    theme from theme/look.json), so the theme owns the system appearance instead
+    of a second place to hand-edit, and the write is verified by reading the key
+    back: a silent gsettings failure is how this drifted in the first place. This
+    used to be gated to a GNOME session, which never ran here (the session is
+    Hyprland) while the portal keys stayed dark.
     """
     if shutil.which("gsettings") is None:
         return
 
-    scheme = "prefer-dark" if look_data["gtk"].get("preferDark") else "prefer-light"
+    scheme = "prefer-dark" if flat["look.gtk.preferDark"] else "prefer-light"
     wanted = {
         "color-scheme": scheme,
         "gtk-theme": look_data["gtk"]["theme"],
