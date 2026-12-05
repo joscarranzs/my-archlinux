@@ -1,11 +1,15 @@
 """improve-prompt — rewrite a prompt into a structure that survives a real agent.
 
-Two doors, one cheap rewrite:
+Three doors, one cheap rewrite:
 
-* middleware ``llm_request``  — on by default: every user message is analysed
-  and, when the verdict says so, rewritten *in place* before the model sees it.
-  There is no trigger to type; ``auto.enabled: false`` is the kill switch.
+* middleware ``llm_request``  — opt-in: every user message is analysed and, when
+  the verdict says so, rewritten *in place* before the model sees it. There is
+  no trigger to type; ``auto.enabled`` (default off) is the switch.
 * tool ``improve_prompt``     — the agent calls it on a prompt it was given.
+* command ``/improve <text>`` — you call it on your own message: the rewrite is
+  submitted as your next turn (`ctx.inject_message`), as if you had typed it and
+  pressed Enter. It uses the submission voice, which never leaves ``[TODO]``
+  markers because the text is sent, not filled in.
 
 Cost model, deliberately split in two:
 
@@ -96,6 +100,42 @@ Rules, all mandatory:
 """
 
 
+SUBMIT_SYSTEM = """You rewrite the author's own chat message before a coding agent
+receives it, so the rewritten text is sent as written: it is the message, not a
+questionnaire about the message.
+
+You edit the wording, nothing else. You rewrite the prose of the message; the
+code inside it is not yours to touch and comes back exactly as it arrived.
+
+Rules, all mandatory:
+1. Preserve the author's intent, language, facts, names, numbers, paths and code
+   verbatim. You are not allowed to invent requirements, files, APIs or data.
+2. Never emit "[TODO", "TODO:", "[assumption" or any other marker. This text is
+   submitted, so an open question would become a question the author never asked.
+   When one detail is genuinely unknown, leave it out and write nothing about it:
+   an absent section is honest, a placeholder is not.
+3. Lead with the task. If there are several requests, keep the primary one first
+   and rank the rest explicitly.
+4. Replace vague words (better, clean, nice, optimiza, arregla eso) with the
+   measurable property the author probably means. If you cannot name it, describe
+   the outcome to observe instead of inventing a metric.
+5. Make the deliverable explicit: which file or artifact, what format, what
+   length, which language — but only from what the author already said.
+6. State how the result will be verified: a command, a test, a measurement, an
+   observation. If the author gave none, say plainly that it will be checked by
+   running it, and never invent a test suite.
+7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
+   JSON, SQL, config — is literal payload: copy it byte for byte, including
+   indentation, comments and typos. Never reformat, reindent, rename, translate,
+   "fix" or summarize it, even when it looks wrong. Describe the change around the
+   code; never perform it inside the code.
+8. No preamble, no flattery, no persona, no "think step by step" boilerplate.
+9. If the original is a question, the rewrite is still a question.
+10. Output only the rewritten message, in the author's language, within the word
+    budget you are given.
+"""
+
+
 def _usage_dict(usage: Any) -> Any:
     """ctx.llm hands back a PluginLlmUsage dataclass; JSON needs plain data."""
     if usage is None or isinstance(usage, (dict, str, int, float, bool)):
@@ -118,7 +158,8 @@ def _cache_put(key: str, value: str) -> None:
     _CACHE[key] = value
 
 
-def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis) -> list[dict[str, str]]:
+def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis,
+                    system: str = SYSTEM) -> list[dict[str, str]]:
     gaps = ", ".join(found.missing) or "none"
     vague = ", ".join(found.vague) or "none"
     style = VOICES.get(voice, VOICES["structured"])
@@ -133,18 +174,19 @@ def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis) -
         f"--- PROMPT START ---\n{text}\n--- PROMPT END ---"
     )
     return [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": system},
         {"role": "user", "content": user},
     ]
 
 
-def _rewrite(ctx: Any, text: str, voice: str, max_words: int, found: an.Analysis) -> dict[str, Any]:
+def _rewrite(ctx: Any, text: str, voice: str, max_words: int, found: an.Analysis,
+             system: str = SYSTEM) -> dict[str, Any]:
     """One auxiliary completion. Returns the text plus attribution for the audit."""
-    key = _cache_key(text, voice, max_words)
+    key = _cache_key(f"{system[:64]}|{text}", voice, max_words)
     if key in _CACHE:
         return {"text": _CACHE[key], "cached": True, "model": "", "provider": "", "usage": None}
     result = ctx.llm.complete(
-        messages=_build_messages(text, voice, max_words, found),
+        messages=_build_messages(text, voice, max_words, found, system=system),
         task=AUX_TASK,
         temperature=0.2,
         max_tokens=min(1400, 160 + max_words * 3),
@@ -165,8 +207,13 @@ def _rewrite(ctx: Any, text: str, voice: str, max_words: int, found: an.Analysis
 
 
 def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220,
-            rewrite: bool = True) -> dict[str, Any]:
-    """Analyse, then optionally rewrite. The single entry point for every door."""
+            rewrite: bool = True, no_placeholders: bool = False) -> dict[str, Any]:
+    """Analyse, then optionally rewrite. The single entry point for every door.
+
+    ``no_placeholders`` switches to the submission voice: the result is meant to be
+    sent as the user's own message, so it may not carry open questions. The
+    ``ready`` gate then only enforces the code-preservation rule.
+    """
     raw = (text or "").strip()
     if not raw:
         return {"success": False, "error": "empty prompt"}
@@ -195,7 +242,8 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
         payload["note"] = f"no rewrite: {found.verdict}"
         return payload
     try:
-        rewritten = _rewrite(ctx, raw, voice, max_words, found)
+        rewritten = _rewrite(ctx, raw, voice, max_words, found,
+                             system=SUBMIT_SYSTEM if no_placeholders else SYSTEM)
     except Exception as exc:  # a plugin must fail open, never eat the user's prompt
         logger.warning("improve-prompt: rewrite failed: %s", exc)
         payload["improved"] = None
@@ -337,6 +385,70 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         return None
 
 
+COMMAND_USAGE = (
+    "uso: /improve <texto> — reescribe ese texto con el modelo auxiliar y lo envía "
+    "como un mensaje tuyo en esta sesión, como si lo hubieras escrito y pulsado Enter."
+)
+
+
+def _deliver(text: str) -> bool:
+    """Queue *text* as this session's next user turn. Fail open: never raise."""
+    ctx = _CTX
+    if ctx is None:
+        return False
+    # Keyless first: the host resolves the session this command is running for.
+    try:
+        if ctx.inject_message(text, role="user"):
+            return True
+    except Exception as exc:
+        logger.warning("improve-prompt: keyless injection failed: %s", exc)
+    # Fall back to an explicit session_key: the TUI host only accepts keys it owns.
+    try:
+        from hermes_cli.plugin_session import session_key
+
+        session = session_key()
+        if session:
+            return bool(ctx.inject_message(text, **{"role": "user", "session_key": session}))
+    except Exception as exc:
+        logger.warning("improve-prompt: keyed injection failed: %s", exc)
+    return False
+
+
+def _handle_command(raw_args: str = "") -> str:
+    """/improve <texto> — rewrite the text and submit it as the user's own message."""
+    text = (raw_args or "").strip()
+    if not text:
+        return COMMAND_USAGE
+    if _CTX is None:
+        return "/improve: el plugin no tiene contexto de sesión; reinicia Hermes."
+    voice = str(_CTX.get_config("voice", "structured") or "structured")
+    max_words = int(_CTX.get_config("max_words", 220) or 220)
+    out = improve(_CTX, text, voice=voice, max_words=max_words, rewrite=True,
+                  no_placeholders=True)
+    if not out.get("success"):
+        return f"/improve: {out.get('error') or 'no se pudo analizar el texto'}"
+    improved = (out.get("improved") or "").strip()
+    if not improved:
+        return "/improve: la reescritura volvió vacía; no se envió nada"
+    if out.get("code_intact") is False:
+        return ("la reescritura tocaba bloques de código; descartada, no se envió nada."
+                + (f"\n{out['note']}" if out.get("note") else ""))
+    if out.get("placeholders"):
+        return (f"el modelo dejó {out['placeholders']} pregunta(s) abierta(s) y no se "
+                "manda un mensaje con huecos. Da más contexto y repite.")
+    unchanged = improved == text
+    if not _deliver(improved):
+        return ("no pude inyectarlo en la sesión. Hace falta "
+                "plugins.entries.improve-prompt.allow_gateway_injection: true. "
+                "Texto reescrito:\n\n" + improved)
+    if unchanged:
+        return "ya estaba claro: enviado tal cual"
+    usage = out.get("usage")
+    spent = usage.get("total_tokens") if isinstance(usage, dict) else None
+    tail = f" · {spent} tok" if spent else ""
+    return f"enviado · {len(text)}→{len(improved)} chars · {out.get('model') or 'cache'}{tail}"
+
+
 _CTX: Any = None
 
 
@@ -344,6 +456,12 @@ def register(ctx: Any) -> None:
     global _CTX
     _CTX = ctx
 
+    ctx.register_command(
+        "improve",
+        _handle_command,
+        description="Rewrite a message and submit it as your own turn",
+        args_hint="<text>",
+    )
     ctx.register_auxiliary_task(
         key=AUX_TASK,
         display_name="Improve prompt",
