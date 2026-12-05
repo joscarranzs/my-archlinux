@@ -267,44 +267,70 @@ def should_rewrite(analysis: Analysis) -> bool:
     return analysis.verdict == "rewrite"
 
 
-_GAP_LABELS = {
-    "context": ("Context", "where this lives — stack, files or link, and the current state"),
-    "constraints": ("Constraints", "what must not change, limits, things already tried"),
-    "output": ("Output", "exact shape — file, diff, answer length, language"),
-    "acceptance": ("Done when", "one verifiable criterion — a command, a test, a measurement"),
+# The one shape, mirrored from ``SHAPE`` in __init__.py so the free scaffold and the
+# paid rewrite never drift apart. Four headings are mandatory, three are dropped when
+# there is nothing to put in them.
+HEADINGS = (
+    "# TIPO DE PETICIÓN",
+    "# CONTEXTO",
+    "# OBJETIVO",
+    "# ALCANCE Y CRITERIOS",
+    "# INSTRUCCIONES",
+    "# FORMATO DE SALIDA",
+    "# RESTRICCIONES",
+)
+_MANDATORY = ("# TIPO DE PETICIÓN", "# CONTEXTO", "# OBJETIVO", "# FORMATO DE SALIDA")
+
+# A gap the analysis found, and where in the shape it belongs.
+_GAP_BLOCKS = {
+    "context": "# CONTEXTO",
+    "acceptance": "# ALCANCE Y CRITERIOS",
+    "output": "# FORMATO DE SALIDA",
+    "constraints": "# RESTRICCIONES",
 }
+_GAP_HINTS = {
+    "context": "dónde vive esto — stack, archivos o enlace, y el estado actual",
+    "acceptance": "un criterio verificable — un comando, un test, una medida",
+    "output": "forma exacta — archivo, diff, longitud, idioma",
+    "constraints": "qué no debe cambiar, límites, lo ya intentado",
+}
+# Only the intent the deterministic pass can prove, never a guess at a finer taxonomy.
+_KINDS = {"question": "consulta", "instruction": "instrucción", "statement": "declaración"}
 
 
 def scaffold(text: str, analysis: Analysis) -> str:
-    """Build a structured prompt from the user's own words plus explicit gaps.
+    """Build the shape from the user's own words plus explicit gaps.
 
-    The original text is copied verbatim under ``Task``: nothing is reworded, so
-    the author can spot a misreading immediately.
+    The original text is copied verbatim under ``# OBJETIVO``: nothing is reworded, so
+    the author can spot a misreading immediately. Nothing here is invented — an unknown
+    is a ``[TODO: ...]`` and an optional block with no evidence simply disappears.
     """
-    lines = ["## Task", text.strip(), ""]
-    for block in analysis.missing:
-        title, hint = _GAP_LABELS[block]
-        lines += [f"## {title}", f"- [TODO: {hint}]", ""]
-    if not analysis.missing:
-        lines += ["## Context", "- Already stated above.", ""]
+    blocks: dict[str, list[str]] = {heading: [] for heading in HEADINGS}
+    blocks["# TIPO DE PETICIÓN"] = [f"- {_KINDS.get(analysis.intent, 'declaración')}"]
+    blocks["# OBJETIVO"] = [text.strip() or "- [TODO: escribe la petición]"]
+    for gap in analysis.missing:
+        heading = _GAP_BLOCKS[gap]
+        blocks[heading].append(f"- [TODO: {_GAP_HINTS[gap]}]")
+    for heading in _MANDATORY:  # present even when the author already answered it
+        if not blocks[heading]:
+            blocks[heading].append("- Ya indicado en la petición original.")
     if analysis.asks > 1:
-        lines += [
-            "## Order",
-            f"- [TODO: the {analysis.asks} requests above are ranked; do the first one first]",
-            "",
-        ]
+        blocks["# INSTRUCCIONES"].append(
+            f"- [TODO: ordena las {analysis.asks} peticiones; la primera va primero]"
+        )
     if analysis.vague:
-        lines += [
-            "## Replace vague terms",
-            f"- Found: {', '.join(analysis.vague)}. Say the measurable property instead.",
-            "",
-        ]
+        blocks["# ALCANCE Y CRITERIOS"].append(
+            f"- Términos vagos detectados: {', '.join(analysis.vague)}. "
+            "Di la propiedad medible en su lugar."
+        )
     if analysis.words > LONG_PROMPT_WORDS:
-        lines += [
-            "## Length",
-            f"- {analysis.words} words. Keep the constraints, cut the narration.",
-            "",
-        ]
+        blocks["# RESTRICCIONES"].append(
+            f"- {analysis.words} palabras: conserva las restricciones y recorta la narración."
+        )
+    lines: list[str] = []
+    for heading in HEADINGS:
+        if blocks[heading]:
+            lines += [heading, *blocks[heading], ""]
     return "\n".join(lines).strip() + "\n"
 
 
