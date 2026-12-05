@@ -63,8 +63,6 @@ class FakeCtx:
         self.commands: list[tuple] = []
         self.middleware: list[tuple] = []
         self.aux: list[dict] = []
-        self.posted: list[str] = []
-        self.post_raises = False
 
     def get_config(self, key: str, default=None):
         return self.settings.get(key, default)
@@ -84,17 +82,6 @@ class FakeCtx:
     def register_auxiliary_task(self, key, display_name, description, defaults=None, **kwargs):
         self.aux.append({"key": key, "defaults": defaults})
         return lambda: None
-
-    def post_message(self, text: str):
-        if self.post_raises:
-            raise RuntimeError("no live gateway")
-        self.posted.append(text)
-
-        class Handle:
-            ok = True
-            error = ""
-
-        return Handle()
 
 
 def _request(content: str) -> dict:
@@ -343,21 +330,6 @@ def test_tool_returns_valid_json_when_usage_is_an_object():
 # --- middleware --------------------------------------------------------------
 
 
-def test_the_tool_can_put_the_rewrite_in_the_chat():
-    ctx = FakeCtx(llm_text="## Goal\nFixed.")
-    mod.register(ctx)
-    mod._handle_tool({"prompt": VAGUE, "show": True})
-    assert len(ctx.posted) == 1
-    assert "## Goal\nFixed." in ctx.posted[0]
-
-
-def test_the_tool_stays_silent_without_show():
-    ctx = FakeCtx(llm_text="## Goal\nFixed.")
-    mod.register(ctx)
-    mod._handle_tool({"prompt": VAGUE})
-    assert ctx.posted == []
-
-
 def test_middleware_rewrites_without_any_trigger():
     ctx = FakeCtx(llm_text="## Goal\nRewritten in place.")
     mod.register(ctx)
@@ -408,62 +380,6 @@ def test_middleware_keeps_original_when_rewrite_has_todos():
     mod.register(ctx)
     handler = ctx.middleware[0][1]
     assert handler(request=_request(VAGUE)) is None
-
-
-def test_swapped_rewrite_is_posted_into_the_chat():
-    ctx = FakeCtx(llm_text="## Goal\nRewritten in place.")
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    handler(request=_request(VAGUE))
-    assert len(ctx.posted) == 1
-    notice = ctx.posted[0]
-    assert "the model received this instead of your message" in notice
-    assert "## Goal\nRewritten in place." in notice
-    assert "fake-model" in notice
-
-
-def test_rejected_rewrite_is_posted_with_the_reason():
-    ctx = FakeCtx(llm_text="## Goal\n[TODO: which panel?]")
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    assert handler(request=_request(VAGUE)) is None  # original still wins
-    assert len(ctx.posted) == 1
-    assert "your wording went through untouched" in ctx.posted[0]
-    assert "1 open question(s)" in ctx.posted[0]
-
-
-def test_the_notice_can_be_switched_off():
-    ctx = FakeCtx(settings={"auto.show": False}, llm_text="## Goal\nRewritten.")
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    handler(request=_request(VAGUE))
-    assert ctx.posted == []
-
-
-def test_nothing_is_posted_when_no_rewrite_ran():
-    ctx = FakeCtx()
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    handler(request=_request("hola"))
-    assert ctx.posted == []
-
-
-def test_a_failing_post_does_not_cost_the_swap():
-    ctx = FakeCtx(llm_text="## Goal\nRewritten anyway.")
-    ctx.post_raises = True
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    result = handler(request=_request(VAGUE))
-    assert result is not None  # the rewrite still reached the model
-
-
-def test_notice_fence_grows_past_code_inside_the_prompt():
-    ctx = FakeCtx(llm_text="## Goal\nFence:\n```bash\nls\n```\n")
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    handler(request=_request(VAGUE))
-    notice = ctx.posted[0]
-    assert "````\n## Goal" in notice  # one backtick more than the inner fence
 
 
 def test_middleware_fails_open_on_error():

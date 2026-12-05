@@ -23,10 +23,6 @@ config_schema:
     type: bool
     default: true
     description: Rewrite every questionable user message in place, before the model sees it. False disables the automatic pass entirely.
-  auto.show:
-    type: bool
-    default: true
-    description: Post the rewrite into the chat so the user sees exactly what the model was given, or why the original was kept.
   voice:
     type: str
     default: structured

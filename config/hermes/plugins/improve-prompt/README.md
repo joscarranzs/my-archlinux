@@ -40,25 +40,6 @@ semicolon or dropped a fence, the whole rewrite is discarded and the original me
 through untouched. Silently "improving" code is the one failure this plugin refuses to
 have.
 
-## You can read the rewrite too
-
-A rewrite only touches the model's copy of your message, so without help you would never see
-it. `ctx.post_message` fixes that: when a rewrite happens, the plugin posts it into the chat
-as its own block, fenced with one backtick more than the longest run inside, so a snippet in
-the prompt cannot close the block early.
-
-Two labels, never both:
-
-* **the model received this instead of your message** — the swap happened; what is shown is
-  byte for byte what the agent read, plus the model and token count.
-* **your wording went through untouched: the rewrite left N open question(s)** — the rewrite
-  was paid for and declined, and the block shows what it wanted to send. That is how you find
-  out the plugin is asking you for the context it could not invent.
-
-`auto.show: false` silences the notice. The `improve_prompt` tool takes `show: true` for the
-same effect on demand. A failed post costs nothing: the swap stands either way, and the log
-says why it was not shown.
-
 ## Two doors
 
 | Door | Use |
@@ -75,7 +56,6 @@ edits code: the turn continues with the author's own words.
 | Key | Default | Meaning |
 |---|---|---|
 | `auto.enabled` | `true` | The automatic pass. False disables it entirely. |
-| `auto.show` | `true` | Post the rewrite (or the reason it was kept) into the chat. |
 | `voice` | `structured` | Shape used by the rewrite: `structured`, `concise` or `detailed`. |
 | `max_words` | `220` | Word budget given to the model. |
 
@@ -114,5 +94,5 @@ agent to read your words raw.
 plugin.yaml        manifest
 __init__.py        registration, tool, middleware, rewrite call, code gate
 analysis.py        deterministic pass: intent, structure, vague terms, asks, code, scaffold
-tests/             43 tests, no network: python3 tests/test_improve_prompt.py
+tests/             35 tests, no network: python3 tests/test_improve_prompt.py
 ```
