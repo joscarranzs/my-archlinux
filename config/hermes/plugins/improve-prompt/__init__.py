@@ -8,7 +8,7 @@ Three doors, one cheap rewrite:
 * tool ``improve_prompt``     — the agent calls it on a prompt it was given.
 * command ``/improve <text>`` — you call it on your own message: the rewrite is
   submitted as your next turn (`ctx.inject_message`), as if you had typed it and
-  pressed Enter. It uses the submission voice, which never leaves ``[TODO]``
+  pressed Enter. It uses the submission system prompt, which never leaves ``[TODO]``
   markers because the text is sent, not filled in.
 
 Cost model, deliberately split in two:
@@ -53,21 +53,33 @@ _CACHE_LIMIT = 32
 _CACHE: dict[str, str] = {}
 
 
-VOICES = {
-    "structured": (
-        "Use exactly these sections, skipping any that the request does not need: "
-        "'## Goal' (one sentence), '## Context', '## Constraints', '## Output', "
-        "'## Done when'. Constraints are bullets that can be checked, not adjectives."
-    ),
-    "concise": (
-        "Keep it under 60 words in one paragraph: what to do, on what, and how it "
-        "will be judged. No headings."
-    ),
-    "detailed": (
-        "Use the structured sections, and add '## Plan' with at most five ordered "
-        "steps and '## Risks' with the two most likely ways this goes wrong."
-    ),
-}
+# The one shape every rewrite uses: seven headings, single '#', Spanish wording byte
+# for byte. Four are always present; three are optional and dropped when the author
+# gave no detail that fits them. Order never changes, content is never invented.
+SHAPE = (
+    "Use exactly these seven headings, each on its own line with a single '#', in "
+    "this order. The heading wording is literal and stays in Spanish even when the "
+    "prompt is written in another language; only the prose under them follows the "
+    "author's language. "
+    "'# TIPO DE PETICIÓN' — the nature of the ask: question, research, analysis, "
+    "coding, debugging, writing. "
+    "'# CONTEXTO' — background, relevant facts and circumstances needed to read the "
+    "request correctly. "
+    "'# OBJETIVO' — what must be achieved, solved or produced: the expected result. "
+    "'# ALCANCE Y CRITERIOS' (optional) — what is in and out of scope, plus the "
+    "conditions, standards and quality criteria the result must meet. "
+    "'# INSTRUCCIONES' (optional) — how to approach it: particular directions, "
+    "priorities and considerations to respect. "
+    "'# FORMATO DE SALIDA' — how the result is presented: structure, length, level "
+    "of detail, language, format. "
+    "'# RESTRICCIONES' (optional) — what to avoid, what must not be assumed, and "
+    "the limits to respect. "
+    "The three headings marked optional are dropped entirely when the author gave no "
+    "detail that fits them: no heading, no placeholder, no '—'. The four not marked "
+    "optional are always present, and under one of those where the author said "
+    "nothing, write a single '—' rather than guessing. Keep the order of whatever "
+    "is kept."
+)
 
 SYSTEM = """You rewrite a prompt so a coding agent can act on it without guessing.
 
@@ -148,8 +160,8 @@ def _usage_dict(usage: Any) -> Any:
         return str(usage)
 
 
-def _cache_key(text: str, voice: str, max_words: int) -> str:
-    return hashlib.sha256(f"{voice}|{max_words}|{text}".encode("utf-8")).hexdigest()[:32]
+def _cache_key(text: str, max_words: int) -> str:
+    return hashlib.sha256(f"{max_words}|{text}".encode("utf-8")).hexdigest()[:32]
 
 
 def _cache_put(key: str, value: str) -> None:
@@ -158,16 +170,15 @@ def _cache_put(key: str, value: str) -> None:
     _CACHE[key] = value
 
 
-def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis,
+def _build_messages(text: str, max_words: int, found: an.Analysis,
                     system: str = SYSTEM) -> list[dict[str, str]]:
     gaps = ", ".join(found.missing) or "none"
     vague = ", ".join(found.vague) or "none"
-    style = VOICES.get(voice, VOICES["structured"])
     user = (
         f"Rewrite the text of this prompt. Word budget: {max_words}.\n"
         "Code policy: every fenced block, inline snippet, command and config line is "
         "reproduced byte for byte. Rewrite only the prose around it.\n"
-        f"Structure to use: {style}\n"
+        f"Structure to use: {SHAPE}\n"
         f"The deterministic pass found these blocks missing: {gaps}.\n"
         f"It flagged these vague terms: {vague}.\n"
         f"Detected asks: {found.asks} (rank them if more than one).\n\n"
@@ -179,14 +190,14 @@ def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis,
     ]
 
 
-def _rewrite(ctx: Any, text: str, voice: str, max_words: int, found: an.Analysis,
+def _rewrite(ctx: Any, text: str, max_words: int, found: an.Analysis,
              system: str = SYSTEM) -> dict[str, Any]:
     """One auxiliary completion. Returns the text plus attribution for the audit."""
-    key = _cache_key(f"{system[:64]}|{text}", voice, max_words)
+    key = _cache_key(f"{system[:64]}|{text}", max_words)
     if key in _CACHE:
         return {"text": _CACHE[key], "cached": True, "model": "", "provider": "", "usage": None}
     result = ctx.llm.complete(
-        messages=_build_messages(text, voice, max_words, found, system=system),
+        messages=_build_messages(text, max_words, found, system=system),
         task=AUX_TASK,
         temperature=0.2,
         max_tokens=min(1400, 160 + max_words * 3),
@@ -206,11 +217,11 @@ def _rewrite(ctx: Any, text: str, voice: str, max_words: int, found: an.Analysis
     }
 
 
-def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220,
+def improve(ctx: Any, text: str, max_words: int = 220,
             rewrite: bool = True, no_placeholders: bool = False) -> dict[str, Any]:
     """Analyse, then optionally rewrite. The single entry point for every door.
 
-    ``no_placeholders`` switches to the submission voice: the result is meant to be
+    ``no_placeholders`` switches to the submission system prompt: the result is meant to be
     sent as the user's own message, so it may not carry open questions. The
     ``ready`` gate then only enforces the code-preservation rule.
     """
@@ -242,7 +253,7 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
         payload["note"] = f"no rewrite: {found.verdict}"
         return payload
     try:
-        rewritten = _rewrite(ctx, raw, voice, max_words, found,
+        rewritten = _rewrite(ctx, raw, max_words, found,
                              system=SUBMIT_SYSTEM if no_placeholders else SYSTEM)
     except Exception as exc:  # a plugin must fail open, never eat the user's prompt
         logger.warning("improve-prompt: rewrite failed: %s", exc)
@@ -280,8 +291,9 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
 SCHEMA = {
     "name": "improve_prompt",
     "description": (
-        "Rewrite a user's prompt into a structure a coding agent can act on: task first, "
-        "then context, checkable constraints, output shape and a verification criterion. "
+        "Rewrite a user's prompt into one fixed shape: the heading 'TIPO DE PETICIÓN', "
+        "then CONTEXTO, OBJETIVO, optionally ALCANCE Y CRITERIOS, INSTRUCCIONES and "
+        "RESTRICCIONES, and FORMATO DE SALIDA. "
         "Runs a free deterministic analysis first and skips the rewrite when the prompt is "
         "fine. The llm_request middleware already rewrites every vague user message "
         "automatically; call the tool only when you need the rewrite as data instead of "
@@ -291,11 +303,6 @@ SCHEMA = {
         "type": "object",
         "properties": {
             "prompt": {"type": "string", "description": "The prompt to improve, verbatim."},
-            "voice": {
-                "type": "string",
-                "enum": ["structured", "concise", "detailed"],
-                "description": "Target shape. Default structured.",
-            },
             "max_words": {
                 "type": "integer",
                 "description": "Word budget for the rewrite. Default 220.",
@@ -316,7 +323,6 @@ def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
     out = improve(
         ctx,
         str(params.get("prompt") or ""),
-        voice=str(params.get("voice") or "structured"),
         max_words=int(params.get("max_words") or 220),
         rewrite=bool(params.get("rewrite", True)),
     )
@@ -351,7 +357,6 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         out = improve(
             _CTX,
             body,
-            voice=str(_CTX.get_config("voice", "structured") or "structured"),
             max_words=int(_CTX.get_config("max_words", 220) or 220),
             rewrite=True,
         )
@@ -421,9 +426,8 @@ def _handle_command(raw_args: str = "") -> str:
         return COMMAND_USAGE
     if _CTX is None:
         return "/improve: el plugin no tiene contexto de sesión; reinicia Hermes."
-    voice = str(_CTX.get_config("voice", "structured") or "structured")
     max_words = int(_CTX.get_config("max_words", 220) or 220)
-    out = improve(_CTX, text, voice=voice, max_words=max_words, rewrite=True,
+    out = improve(_CTX, text, max_words=max_words, rewrite=True,
                   no_placeholders=True)
     if not out.get("success"):
         return f"/improve: {out.get('error') or 'no se pudo analizar el texto'}"
@@ -465,7 +469,7 @@ def register(ctx: Any) -> None:
     ctx.register_auxiliary_task(
         key=AUX_TASK,
         display_name="Improve prompt",
-        description="Rewrite a prompt into a structured, verifiable one.",
+        description="Rewrite a prompt into the fixed seven-heading shape, verifiable.",
         defaults=dict(DEFAULT_ROUTE),
     )
     ctx.register_tool(

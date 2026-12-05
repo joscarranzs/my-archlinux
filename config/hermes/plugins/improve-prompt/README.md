@@ -2,8 +2,9 @@
 
 A prompt is a task statement. Most of them arrive as a shrug — *"arregla eso que se ve
 mal y agrega algo bonito"* — and the agent guesses, because guessing is what it has.
-This plugin turns the shrug into something checkable: task first, context, constraints,
-output shape, and a criterion that decides whether the job is done.
+This plugin turns the shrug into something checkable: the type of ask, its context, the
+goal, the optional scope and criteria, the instructions, the output format and the optional
+restrictions — one fixed shape, seven headings, always the same.
 
 It does it **without being asked**: every user message goes through the middleware, and
 only the ones the free pass calls vague are rewritten. There is no command to type and no
@@ -45,7 +46,7 @@ have.
 | Door | Use |
 |---|---|
 | Command `/improve <text>` | You rewrite your own message. The text goes through the same cheap rewrite (submission voice: no `[TODO]` markers, code untouched) and is then submitted as your next turn via `ctx.inject_message` — as if you had typed it and pressed Enter. Always delivers: if the deterministic pass says the text is already clear, it goes out unchanged. |
-| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, voice, max_words, rewrite}`. Returns the analysis, the scaffold, the rewrite, and whether the code survived. |
+| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, max_words, rewrite}`. Returns the analysis, the scaffold, the rewrite, and whether the code survived. Same fixed shape, no choice to make. |
 | `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and rewritten in place when it deserves it. Off by default (`auto.enabled`). Kept for the day it can satisfy its own gate — see below. |
 
 A message that is short, a plain question, or already structured costs nothing and is left
@@ -61,19 +62,40 @@ sending it.
 It asks the model for `[TODO]` markers when context is missing, then refuses any rewrite
 that still carries one. A vague message is vague *because* context is missing, so the gate
 could never pass: twelve consecutive runs, twelve discards, one paid call per message. The
-command door has no such contradiction — it uses a voice that forbids markers and sends the
-result, and it only runs when you ask.
+command door has no such contradiction — it uses a system prompt that forbids markers and
+sends the result, and it only runs when you ask.
 
 ## Settings
 
 | Key | Default | Meaning |
 |---|---|---|
 | `auto.enabled` | `false` | The automatic pass. |
-| `voice` | `structured` | Shape used by the rewrite: `structured`, `concise` or `detailed`. |
+| `voice` | — | Removed in 0.4.0: there is one shape now. A leftover `voice:` in your config is ignored. |
 | `max_words` | `220` | Word budget given to the model. |
 
 Set them with `hermes plugins config improve-prompt` (or under
 `plugins.entries.improve-prompt.settings`).
+
+## The shape
+
+One shape, no choices. Every rewrite produces the fixed seven-heading skeleton, single `#`
+per heading, wording verbatim in Spanish even when the prompt is in another language. Four
+headings are always written; the three marked optional are dropped whole when the author
+gave no detail that fits them.
+
+| Heading | Meaning |
+|---|---|
+| `# TIPO DE PETICIÓN` | Nature of the ask: question, research, analysis, coding, debugging, writing. |
+| `# CONTEXTO` | Background, relevant facts and circumstances needed to read the request correctly. |
+| `# OBJETIVO` | What must be achieved, solved or produced: the expected result. |
+| `# ALCANCE Y CRITERIOS` *(optional)* | What is in and out of scope, plus the conditions, standards and quality criteria. |
+| `# INSTRUCCIONES` *(optional)* | How to approach it: particular directions, priorities and considerations. |
+| `# FORMATO DE SALIDA` | How the result is presented: structure, length, detail, language, format. |
+| `# RESTRICCIONES` *(optional)* | What to avoid, what must not be assumed, the limits. |
+
+An optional heading with no matching material is dropped whole — no heading, no
+placeholder. A mandatory heading with nothing behind it gets a single `—`, never invented
+content. Dropping a heading does not shift the order of the rest.
 
 ## Cost
 

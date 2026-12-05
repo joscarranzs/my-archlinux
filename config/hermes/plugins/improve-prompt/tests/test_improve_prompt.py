@@ -148,13 +148,38 @@ def test_scaffold_keeps_the_original_words_verbatim():
     out = an.scaffold(text, found)
     assert text in out
     assert "[TODO:" in out
-    assert "## Task" in out
+    assert "# OBJETIVO" in out
 
 
 def test_multiple_asks_are_counted():
     found = an.analyze("arregla el lock screen y luego migra los scripts y también documenta el cambio")
     assert found.asks > 1
-    assert "## Order" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
+    assert "# INSTRUCCIONES" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
+
+
+def test_scaffold_mirrors_the_shape_and_its_optional_set():
+    """The free scaffold and the paid rewrite share one shape; this is the drift guard."""
+    text = "arregla eso que se ve mal y agrega algo bonito"
+    out = an.scaffold(text, an.analyze(text))
+    headings = [line for line in out.splitlines() if line.startswith("# ")]
+    assert headings == sorted(headings, key=an.HEADINGS.index), headings
+    for heading in headings:
+        assert heading in an.HEADINGS
+        assert heading in mod.SHAPE, f"{heading} is not in the paid rewrite's shape"
+    placeholders = [h for h in headings if h in ("# TIPO DE PETICIÓN", "# CONTEXTO", "# OBJETIVO", "# FORMATO DE SALIDA")]
+    assert len(placeholders) == 4, "the mandatory headings must always be written"
+    assert "## " not in out, "no markdown skeleton left in English"
+
+
+def test_scaffold_drops_an_optional_block_with_no_evidence():
+    """When constraints are already in the text, that heading must not appear at all."""
+    text = "revisa el script /home/x.sh y devuelve la salida en json; no toques el original"
+    found = an.analyze(text)
+    assert found.sections["constraints"] and found.sections["output"], found.as_dict()
+    out = an.scaffold(text, found)
+    assert "# RESTRICCIONES" not in out, out
+    assert "# FORMATO DE SALIDA" in out, out  # mandatory, already answered
+    assert "- Ya indicado en la petición original." in out.split("# FORMATO DE SALIDA")[1], out
 
 
 def test_empty_text_is_skipped_not_crashed():
@@ -470,6 +495,24 @@ def test_submission_voice_forbids_markers():
     assert "Never emit" in mod.SUBMIT_SYSTEM
     assert "[TODO: <" not in mod.SUBMIT_SYSTEM
     assert "[TODO: <" in mod.SYSTEM  # the tool door still asks open questions
+
+
+def test_shape_is_the_only_one_and_carries_all_seven_headings():
+    """The fixed skeleton is literal: heading text, order and the optional set travel together."""
+    headings = ["# TIPO DE PETICIÓN", "# CONTEXTO", "# OBJETIVO", "# ALCANCE Y CRITERIOS",
+                "# INSTRUCCIONES", "# FORMATO DE SALIDA", "# RESTRICCIONES"]
+    style = mod.SHAPE
+    positions = [style.index(h) for h in headings]  # raises if one is missing
+    assert positions == sorted(positions), "headings must be listed in order"
+    optional = ["# ALCANCE Y CRITERIOS", "# INSTRUCCIONES", "# RESTRICCIONES"]
+    assert style.count("(optional)") == len(optional), "optional set drifted"
+    for heading in optional:
+        assert f"'{heading}' (optional)" in style, heading
+    assert "no heading, no placeholder" in style, "optional sections must be dropped, not stubbed"
+    assert not hasattr(mod, "VOICES"), "one shape only: no selectable voices left"
+    messages = mod._build_messages(VAGUE, 220, an.analyze(VAGUE))
+    assert style in messages[1]["content"], "the shape never reaches the model"
+    assert "voice" not in mod.SCHEMA["parameters"]["properties"], "no voice knob to drift"
 
 
 def _run_all() -> int:
