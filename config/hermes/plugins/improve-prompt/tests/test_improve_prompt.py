@@ -23,6 +23,9 @@ sys.modules[PKG] = mod
 _spec.loader.exec_module(mod)
 an = importlib.import_module(f"{PKG}.analysis")
 
+VAGUE = "arregla eso que se ve mal y agrega algo bonito"
+FENCE = "```bash\nls -la | grep -i hermes\n```"
+
 
 class FakeUsage:
     """Mimics agent.plugin_llm.PluginLlmUsage: an object, not a dict."""
@@ -81,7 +84,9 @@ class FakeCtx:
         return lambda: None
 
 
-# --- deterministic analysis --------------------------------------------------
+def _request(content: str) -> dict:
+    return {"messages": [{"role": "system", "content": "sys"}, {"role": "user", "content": content}]}
+
 
 try:  # pytest isolation; the plain runner clears the cache itself
     import pytest
@@ -94,6 +99,9 @@ try:  # pytest isolation; the plain runner clears the cache itself
 
 except ImportError:  # pragma: no cover - pytest not installed
     pass
+
+
+# --- deterministic analysis --------------------------------------------------
 
 
 def test_short_message_is_not_improved():
@@ -145,6 +153,56 @@ def test_empty_text_is_skipped_not_crashed():
     assert an.analyze("").verdict == "skip:short"
 
 
+# --- code is a payload -------------------------------------------------------
+
+
+def test_fenced_and_inline_code_are_extracted():
+    text = f"mira esto {FENCE} y tambien `uv run pytest -q`"
+    blocks = an.extract_code(text)
+    assert FENCE in blocks
+    assert "`uv run pytest -q`" in blocks
+
+
+def test_code_is_preserved_when_it_survives_verbatim():
+    rewrite = f"## Goal\nFix it.\n\n## Context\n{FENCE}\n"
+    intact, missing = an.code_preserved(f"arregla esto\n\n{FENCE}", rewrite)
+    assert intact is True
+    assert missing == []
+
+
+def test_reindented_code_is_not_preserved():
+    original = "arregla esto\n\n```python\ndef f():\n    return 1\n```"
+    rewrite = "```python\ndef f():\nreturn 1\n```"
+    intact, missing = an.code_preserved(original, rewrite)
+    assert intact is False
+    assert len(missing) == 1
+
+
+def test_dropped_inline_code_is_not_preserved():
+    intact, missing = an.code_preserved("corre `make test` antes de seguir", "run the tests first")
+    assert intact is False
+    assert missing == ["`make test`"]
+
+
+def test_inline_code_containing_a_command_is_not_a_fence():
+    blocks = an.extract_code("usa `git commit -m 'x'` y ya")
+    assert blocks == ["`git commit -m 'x'`"]
+
+
+def test_indented_code_block_is_code_too():
+    original = "arregla esto\n\n    def f():\n        return 1\n"
+    assert an.extract_code(original) == ["    def f():\n        return 1"]
+    assert an.code_preserved(original, "run this\n\n    def f():\n        return 1\n")[0] is True
+    assert an.code_preserved(original, "    def f():\n        return 2\n")[0] is False
+
+
+def test_a_duplicated_block_must_survive_twice():
+    block = "`git status`"
+    intact, missing = an.code_preserved(f"corre {block} y luego {block}", "run `git status` once")
+    assert intact is False
+    assert missing == [block]
+
+
 # --- plugin behaviour --------------------------------------------------------
 
 
@@ -158,7 +216,7 @@ def test_analysis_only_makes_no_model_call():
 
 def test_rewrite_calls_the_auxiliary_task_once():
     ctx = FakeCtx(llm_text="## Goal\nFix the lock screen contrast to 4.5:1.")
-    out = mod.improve(ctx, "arregla eso que se ve mal y agrega algo bonito")
+    out = mod.improve(ctx, VAGUE)
     assert out["success"] is True
     assert out["improved"].startswith("## Goal")
     assert len(ctx.llm.calls) == 1
@@ -166,6 +224,15 @@ def test_rewrite_calls_the_auxiliary_task_once():
     assert call["task"] == "improve_prompt"
     assert call["purpose"] == "improve-prompt.rewrite"
     assert "PROMPT START" in call["messages"][-1]["content"]
+
+
+def test_the_model_is_told_to_rewrite_prose_only():
+    ctx = FakeCtx()
+    mod.improve(ctx, VAGUE)
+    system = ctx.llm.calls[0]["messages"][0]["content"]
+    user = ctx.llm.calls[0]["messages"][-1]["content"]
+    assert "byte for byte" in system
+    assert "Code policy" in user
 
 
 def test_second_identical_call_is_served_from_cache():
@@ -199,59 +266,56 @@ def test_oversized_prompt_is_refused():
 
 
 def test_llm_failure_fails_open_with_the_scaffold():
-    class Broken(FakeCtx):
-        pass
-
-    ctx = Broken()
+    ctx = FakeCtx()
 
     def boom(**kwargs):
         raise RuntimeError("provider down")
 
     ctx.llm.complete = boom
-    out = mod.improve(ctx, "arregla eso que se ve mal y agrega algo bonito")
+    out = mod.improve(ctx, VAGUE)
     assert out["success"] is True
     assert out["improved"] is None
     assert "provider down" in out["error"]
     assert "[TODO:" in out["scaffold"]
 
 
+def test_rewrite_that_keeps_code_is_ready():
+    text = f"{VAGUE}\n\n{FENCE}"
+    ctx = FakeCtx(llm_text=f"## Goal\nFix the panel.\n\n## Context\n{FENCE}")
+    out = mod.improve(ctx, text)
+    assert out["code_blocks"] == 1
+    assert out["code_intact"] is True
+    assert out["ready"] is True
+
+
+def test_rewrite_that_edits_code_is_never_ready():
+    text = f"{VAGUE}\n\n{FENCE}"
+    ctx = FakeCtx(llm_text="## Goal\nFix the panel.\n\n```bash\nls -la|grep -i hermes\n```")
+    out = mod.improve(ctx, text)
+    assert out["code_intact"] is False
+    assert out["ready"] is False
+    assert "code block" in out["note"]
+
+
+def test_placeholder_heavy_rewrite_is_not_ready():
+    ctx = FakeCtx(llm_text="## Goal\n[TODO: what is broken?]\n[TODO: what is 'nice'?]")
+    out = mod.improve(ctx, "arregla eso y que se vea bonito enseguida")
+    assert out["placeholders"] == 2
+    assert out["ready"] is False
+    assert "open question" in out["note"]
+
+
 # --- registration ------------------------------------------------------------
 
 
-def test_register_wires_tool_command_and_middleware():
+def test_register_wires_tool_and_middleware_only():
     ctx = FakeCtx()
     mod.register(ctx)
     assert [t["name"] for t in ctx.tools] == ["improve_prompt"]
-    assert ctx.commands[0][0] == "improve"
+    assert ctx.commands == []  # the manual /improve door is gone on purpose
     assert ctx.middleware[0][0] == "llm_request"
     assert ctx.aux[0]["key"] == "improve_prompt"
     assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
-
-
-def test_command_wraps_the_prompt_in_a_pastable_fence():
-    ctx = FakeCtx(llm_text="## Goal\nFix the contrast of the lock screen to 4.5:1.")
-    mod.register(ctx)
-    out = mod._handle_command("arregla eso que se ve mal y agrega algo bonito")
-    lines = out.splitlines()
-    assert lines[0].startswith("```"), out
-    assert lines[0] == lines[-2] or lines[-2] == lines[0], out
-    assert "## Goal" in out
-    assert lines[-1].startswith("fake-provider/fake-model"), out
-    assert "usage:" not in out  # provenance is one compact line, not four keys
-
-
-def test_command_bare_prints_only_the_prompt():
-    ctx = FakeCtx(llm_text="## Goal\nOnly the text.")
-    mod.register(ctx)
-    assert mod._handle_command("--bare arregla eso que se ve mal y agrega algo bonito") == "## Goal\nOnly the text."
-
-
-def test_command_fence_grows_around_embedded_backticks():
-    ctx = FakeCtx(llm_text="## Goal\nRun ``python -m x`` then ```shell\nls\n```")
-    mod.register(ctx)
-    out = mod._handle_command("arregla eso que se ve mal y agrega algo bonito")
-    fence = out.splitlines()[0]
-    assert len(fence) > 3, out
 
 
 def test_tool_returns_valid_json_when_usage_is_an_object():
@@ -263,86 +327,63 @@ def test_tool_returns_valid_json_when_usage_is_an_object():
     assert parsed["usage"]["total_tokens"] == 42
 
 
-def test_placeholder_heavy_rewrite_is_not_ready():
-    ctx = FakeCtx(llm_text="## Goal\n[TODO: what is broken?]\n[TODO: what is 'nice'?]")
-    out = mod.improve(ctx, "arregla eso y que se vea bonito enseguida")
-    assert out["placeholders"] == 2
-    assert out["ready"] is False
-    assert "open question" in out["note"]
-
-
-def test_middleware_keeps_original_when_rewrite_has_todos():
-    ctx = FakeCtx(
-        settings={"auto.enabled": True},
-        llm_text="## Goal\n[TODO: which panel?]\n[TODO: define 'nice']",
-    )
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    result = handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito"))
-    assert result is not None
-    assert result["request"]["messages"][-1]["content"] == "arregla eso que se ve mal y agrega algo bonito"
-    assert "trigger stripped" in result["reason"]
-
-
-def test_default_trigger_is_not_a_bang_command():
-    """A leading ! is eaten by the CLI shell mode before any plugin sees it."""
-    ctx = FakeCtx(settings={"auto.enabled": True})
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    assert handler(request=_request(":: hola")) is not None
-    assert handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito")) is not None
-    assert handler(request=_request("!! arregla eso")) is None
-
-
-def test_trigger_needs_a_space_so_css_is_not_eaten():
-    """`::before { color: red }` is code the user pasted, not a rewrite request."""
-    ctx = FakeCtx(settings={"auto.enabled": True})
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    assert handler(request=_request("::before { color: red }")) is None
-    assert handler(request=_request(":: hover state on the launcher")) is not None
-    assert handler(request=_request("::")) is None
-
-
-def test_skipped_prompt_loses_the_trigger_without_spending_a_call():
-    ctx = FakeCtx(settings={"auto.enabled": True})
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    result = handler(request=_request(":: hola"))
-    assert result is not None
-    assert result["request"]["messages"][-1]["content"] == "hola"
-    assert result["reason"] == "improve-prompt trigger stripped"
-    assert ctx.llm.calls == []
-
-
 # --- middleware --------------------------------------------------------------
 
 
-def _request(content: str) -> dict:
-    return {"messages": [{"role": "system", "content": "sys"}, {"role": "user", "content": content}]}
-
-
-def test_middleware_is_off_by_default():
-    ctx = FakeCtx()
+def test_middleware_rewrites_without_any_trigger():
+    ctx = FakeCtx(llm_text="## Goal\nRewritten in place.")
     mod.register(ctx)
     handler = ctx.middleware[0][1]
-    assert handler(request=_request(":: arregla eso")) is None
-    assert ctx.llm.calls == []
-
-
-def test_middleware_rewrites_only_the_triggered_message():
-    ctx = FakeCtx(settings={"auto.enabled": True}, llm_text="## Goal\nRewritten in place.")
-    mod.register(ctx)
-    handler = ctx.middleware[0][1]
-    result = handler(request=_request(":: arregla eso que se ve mal y agrega algo bonito"))
+    result = handler(request=_request(VAGUE))
     assert result is not None
     assert result["request"]["messages"][-1]["content"] == "## Goal\nRewritten in place."
     assert result["request"]["messages"][0]["content"] == "sys"
-    assert handler(request=_request("arregla eso sin trigger")) is None
+    assert result["reason"] == "improve-prompt rewrite"
+
+
+def test_middleware_can_be_turned_off():
+    ctx = FakeCtx(settings={"auto.enabled": False})
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request(VAGUE)) is None
+    assert ctx.llm.calls == []
+
+
+def test_middleware_leaves_short_and_structured_messages_alone():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request("hola")) is None
+    assert handler(request=_request(
+        "## Goal\nFix the badge\n## Output\ndiff\n## Done when\npytest passes"
+    )) is None
+    assert ctx.llm.calls == []
+
+
+def test_middleware_ignores_a_trailing_tool_message():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request={"messages": [{"role": "tool", "content": "ok"}]}) is None
+
+
+def test_middleware_keeps_the_original_when_the_rewrite_edits_code():
+    text = f"{VAGUE}\n\n{FENCE}"
+    ctx = FakeCtx(llm_text="## Goal\nFix it.\n\n```bash\nls -la|grep hermes\n```")
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request(text)) is None  # untouched, no silent code edit
+
+
+def test_middleware_keeps_original_when_rewrite_has_todos():
+    ctx = FakeCtx(llm_text="## Goal\n[TODO: which panel?]\n[TODO: define 'nice']")
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request(VAGUE)) is None
 
 
 def test_middleware_fails_open_on_error():
-    ctx = FakeCtx(settings={"auto.enabled": True})
+    ctx = FakeCtx()
     mod.register(ctx)
 
     def boom(**kwargs):
@@ -350,11 +391,15 @@ def test_middleware_fails_open_on_error():
 
     ctx.llm.complete = boom
     handler = ctx.middleware[0][1]
-    # fail open: the turn survives, the text survives, only our marker goes away
-    result = handler(request=_request(":: arregla eso que se ve mal"))
-    assert result is not None
-    assert result["request"]["messages"][-1]["content"] == "arregla eso que se ve mal"
-    assert result["reason"] == "improve-prompt trigger stripped"
+    assert handler(request=_request(VAGUE)) is None  # the turn survives untouched
+
+
+def test_middleware_never_touches_oversized_messages():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    handler = ctx.middleware[0][1]
+    assert handler(request=_request("arregla esto ya " * 1000)) is None
+    assert ctx.llm.calls == []
 
 
 def _run_all() -> int:

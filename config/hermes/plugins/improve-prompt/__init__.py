@@ -1,11 +1,11 @@
 """improve-prompt — rewrite a prompt into a structure that survives a real agent.
 
-Three doors, one cheap rewrite:
+Two doors, one cheap rewrite:
 
+* middleware ``llm_request``  — on by default: every user message is analysed
+  and, when the verdict says so, rewritten *in place* before the model sees it.
+  There is no trigger to type; ``auto.enabled: false`` is the kill switch.
 * tool ``improve_prompt``     — the agent calls it on a prompt it was given.
-* command ``/improve``        — you paste a draft, you get the rewritten prompt back.
-* middleware ``llm_request``  — optional and off by default: a message that starts
-  with a trigger (``!!``) is rewritten *in place* before the model sees it.
 
 Cost model, deliberately split in two:
 
@@ -17,8 +17,12 @@ Cost model, deliberately split in two:
    ``auxiliary.improve_prompt`` and defaults to the cheapest usable model on this
    machine. No second "scoring" call: the analysis already knows what was missing.
 
-The rewrite never invents facts. Anything it must guess is marked
-``[assumption: ...]``, and every gap the analysis found stays a ``[TODO: ...]``.
+The rewrite never invents facts and never edits code. Anything it must guess is
+marked ``[assumption: ...]``, every gap the analysis found stays a
+``[TODO: ...]``, and every code payload (fenced or inline) must come back byte
+for byte — ``analysis.code_preserved`` checks it, and a rewrite that altered code
+is discarded. A rewrite that still carries ``[TODO]``s is never swapped in
+either: the author's own words beat a form full of open questions.
 """
 
 from __future__ import annotations
@@ -27,7 +31,6 @@ import dataclasses
 import hashlib
 import json
 import logging
-import re
 from typing import Any
 
 from . import analysis as an
@@ -64,6 +67,9 @@ VOICES = {
 
 SYSTEM = """You rewrite a prompt so a coding agent can act on it without guessing.
 
+You edit the wording, nothing else. You rewrite the prose of the prompt; the code
+inside it is not yours to touch and comes back exactly as it arrived.
+
 Rules, all mandatory:
 1. Preserve the author's intent, language, facts, names, numbers, paths and code
    verbatim. You are not allowed to invent requirements, files, APIs or data.
@@ -78,8 +84,11 @@ Rules, all mandatory:
    length, which language.
 6. State how the result will be verified: a command, a test, a measurement, an
    observation. If the author gave none, ask for one as a [TODO], do not invent it.
-7. Keep commands, code fences, flags, identifiers and quoted strings exactly as
-   they appear.
+7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
+   JSON, SQL, config — is literal payload: copy it byte for byte, including
+   indentation, comments and typos. Never reformat, reindent, rename, translate,
+   "fix" or summarize it, even when it looks wrong. Describe the change around
+   the code; never perform it inside the code.
 8. No preamble, no flattery, no persona, no "think step by step" boilerplate.
 9. If the original is a question, the rewrite is still a question.
 10. Output only the rewritten prompt, in the author's language, within the word
@@ -114,7 +123,9 @@ def _build_messages(text: str, voice: str, max_words: int, found: an.Analysis) -
     vague = ", ".join(found.vague) or "none"
     style = VOICES.get(voice, VOICES["structured"])
     user = (
-        f"Rewrite this prompt. Word budget: {max_words}.\n"
+        f"Rewrite the text of this prompt. Word budget: {max_words}.\n"
+        "Code policy: every fenced block, inline snippet, command and config line is "
+        "reproduced byte for byte. Rewrite only the prose around it.\n"
         f"Structure to use: {style}\n"
         f"The deterministic pass found these blocks missing: {gaps}.\n"
         f"It flagged these vague terms: {vague}.\n"
@@ -200,8 +211,18 @@ def improve(ctx: Any, text: str, voice: str = "structured", max_words: int = 220
     # to the agent hides the real request behind placeholders, so it is not ready
     # to replace anything — the user has to answer those questions first.
     payload["placeholders"] = rewritten["text"].count("[TODO")
-    payload["ready"] = payload["placeholders"] == 0
-    if not payload["ready"]:
+    # Code is the one thing a rewrite may not touch. Verified, not trusted: a
+    # reindented snippet or a dropped fence disqualifies the whole rewrite, even
+    # when the surrounding prose is perfect.
+    intact, altered = an.code_preserved(raw, rewritten["text"])
+    payload["code_blocks"] = len(an.extract_code(raw))
+    payload["code_intact"] = intact
+    payload["ready"] = payload["placeholders"] == 0 and intact
+    if not intact:
+        payload["note"] = (
+            f"the rewrite changed {len(altered)} code block(s); the original text stands"
+        )
+    elif not payload["ready"]:
         payload["note"] = (
             f"{payload['placeholders']} open question(s) left: answer them, then run it again"
         )
@@ -214,8 +235,9 @@ SCHEMA = {
         "Rewrite a user's prompt into a structure a coding agent can act on: task first, "
         "then context, checkable constraints, output shape and a verification criterion. "
         "Runs a free deterministic analysis first and skips the rewrite when the prompt is "
-        "fine. Use it when a request is vague, mixes several asks, or lacks an output "
-        "format or acceptance criterion."
+        "fine. The llm_request middleware already rewrites every vague user message "
+        "automatically; call the tool only when you need the rewrite as data instead of "
+        "as the next turn's input."
     ),
     "parameters": {
         "type": "object",
@@ -253,83 +275,19 @@ def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
     return json.dumps(out, ensure_ascii=False, default=str)
 
 
-def _fence_for(text: str) -> str:
-    """A code fence longer than any run of backticks inside *text*.
-
-    A prompt may quote shell or markdown that already contains ```; opening and
-    closing with one more backtick keeps the block intact when it is pasted.
-    """
-    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
-    return "`" * max(3, longest + 1)
-
-
-def _meta_line(out: dict[str, Any]) -> str:
-    """One dim line of provenance, so copying the block does not drag it along."""
-    parts: list[str] = []
-    if out.get("model"):
-        who = f"{out['provider']}/{out['model']}" if out.get("provider") else out["model"]
-        parts.append(who)
-    usage = out.get("usage")
-    if isinstance(usage, dict):
-        tokens = usage.get("total_tokens")
-        if tokens:
-            parts.append(f"{tokens} tokens")
-    if out.get("placeholders"):
-        parts.append(f"{out['placeholders']} pregunta(s) abierta(s)")
-    elif out.get("note"):
-        parts.append(out["note"])
-    return " · ".join(parts)
-
-
-def _handle_command(raw_args: str, **kwargs: Any) -> str:
-    del kwargs
-    text = (raw_args or "").strip()
-    if not text:
-        return (
-            "Usage: /improve <prompt>\n"
-            "  /improve --raw <prompt>    analysis + scaffold, no model call\n"
-            "  /improve --bare <prompt>   the rewritten prompt only, nothing else\n"
-            "Rewrites with the auxiliary task 'improve_prompt' "
-            "(pin it in auxiliary.improve_prompt)."
-        )
-    rewrite = True
-    bare = False
-    while True:
-        if text.startswith("--raw"):
-            rewrite = False
-            text = text[len("--raw"):].strip()
-        elif text.startswith("--bare"):
-            bare = True
-            text = text[len("--bare"):].strip()
-        else:
-            break
-    if not text:
-        return "error: empty prompt"
-    voice = str(_CTX.get_config("voice", "structured") or "structured")
-    max_words = int(_CTX.get_config("max_words", 220) or 220)
-    out = improve(_CTX, text, voice=voice, max_words=max_words, rewrite=rewrite)
-    if not out.get("success"):
-        return f"error: {out.get('error')}"
-    body = (out.get("improved") or out.get("scaffold") or "").rstrip()
-    if bare:
-        return body
-    fence = _fence_for(body)
-    lines = [fence, body, fence]
-    meta = _meta_line(out)
-    if meta:
-        lines.append(meta)
-    if out.get("error"):
-        lines.append(f"warning: {out['error']}")
-    return "\n".join(lines)
-
-
 def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any:
-    """Opt-in in-place rewrite: only messages that start with the trigger."""
+    """Rewrite the last user message in place, before the model sees it.
+
+    On by default and with no trigger: the deterministic pass is the gate, so a
+    short message, a plain question or an already-structured prompt costs nothing
+    and is left exactly as written. ``auto.enabled: false`` turns it all off.
+    """
     del kwargs
+    if _CTX is None:
+        return None
     try:
-        if not _CTX.get_config("auto.enabled", False):
+        if not _CTX.get_config("auto.enabled", True):
             return None
-        trigger = str(_CTX.get_config("auto.trigger", "::") or "::")
         messages = (request or {}).get("messages")
         if not isinstance(messages, list) or not messages:
             return None
@@ -339,15 +297,7 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         content = last.get("content")
         if not isinstance(content, str):
             return None
-        stripped = content.lstrip()
-        if not stripped.startswith(trigger):
-            return None
-        rest = stripped[len(trigger):]
-        # The trigger must stand on its own: "::before { color: red }" is CSS the user
-        # pasted, not a request to rewrite. A space (or nothing) after it is the marker.
-        if rest and not rest[0].isspace():
-            return None
-        body = rest.strip()
+        body = content.strip()
         if not body:
             return None
         out = improve(
@@ -358,24 +308,30 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
             rewrite=True,
         )
         improved = out.get("improved")
-        # Swap the message only when there is a real rewrite to swap in. A skipped
-        # verdict (short, plain question, already structured) or a rewrite full of
-        # [TODO]s is not better than the author's own words — but the trigger must
-        # still be dropped, or the model reads "---" as a horizontal rule.
-        swap = bool(out.get("ready")) and bool(improved) and improved != body
-        patched = [dict(m) for m in messages[:-1]]
-        if swap:
+        # Swap only when there is a rewrite worth swapping in. A skipped verdict
+        # (short, plain question, already structured), a failed call or a rewrite
+        # full of [TODO]s is not better than the author's own words, so the
+        # request goes through untouched: returning None changes nothing.
+        if out.get("success") and out.get("ready") and improved and improved != body:
+            patched = [dict(m) for m in messages[:-1]]
             patched.append({**last, "content": improved})
-            logger.info("improve-prompt: rewrote a %s-char message in place", len(body))
+            logger.info(
+                "improve-prompt: rewrote a %s-char message in place (%s)",
+                len(body),
+                out.get("model") or "cache",
+            )
             return {"request": {**(request or {}), "messages": patched},
-                    "reason": "improve-prompt trigger"}
-        patched.append({**last, "content": body})
-        logger.info(
-            "improve-prompt: kept the original text (%s, %s open question(s))",
-            out.get("note") or "no rewrite", out.get("placeholders"),
-        )
-        return {"request": {**(request or {}), "messages": patched},
-                "reason": "improve-prompt trigger stripped"}
+                    "reason": "improve-prompt rewrite"}
+        if out.get("verdict") == "rewrite":
+            # The call was paid for and still declined the result: say why, or the
+            # spend looks like a no-op in the log.
+            logger.info(
+                "improve-prompt: kept the original text (%s)",
+                out.get("note") or out.get("error") or "unchanged",
+            )
+        else:
+            logger.debug("improve-prompt: left as written (%s)", out.get("note") or "unchanged")
+        return None
     except Exception as exc:  # never break a turn because a rewrite failed
         logger.warning("improve-prompt middleware skipped: %s", exc)
         return None
@@ -400,11 +356,5 @@ def register(ctx: Any) -> None:
         schema=SCHEMA,
         handler=_handle_tool,
         description="Structured rewrite of a prompt, cheap auxiliary call, analysis first",
-    )
-    ctx.register_command(
-        "improve",
-        handler=_handle_command,
-        description="Rewrite a prompt into a structured one (cheap auxiliary call).",
-        args_hint="<prompt> | --raw <prompt>",
     )
     ctx.register_middleware("llm_request", _on_llm_request)

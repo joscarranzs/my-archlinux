@@ -5,12 +5,12 @@ version: 0.1.0
 author: joscarranzs
 description: >
   Rewrites a prompt so an agent can act on it: task first, then context,
-  checkable constraints, output shape and a verification criterion. A free
-  deterministic pass runs first and refuses to spend a token on short messages,
-  plain questions or prompts that are already structured; only then does one
-  cheap auxiliary-model call produce the rewrite. Three doors: the
-  improve_prompt tool, the /improve command, and an opt-in llm_request
-  middleware that rewrites a message starting with a trigger in place.
+  checkable constraints, output shape and a verification criterion. Fully
+  automatic: the llm_request middleware analyses every user message and
+  rewrites it in place only when the free deterministic pass says it is vague —
+  short messages, plain questions and already-structured prompts cost nothing
+  and pass through untouched. No trigger to type; auto.enabled is the kill
+  switch. The improve_prompt tool exposes the same rewrite as data.
 requires_hermes: ">=0.23"
 provides_tools:
   - improve_prompt
@@ -18,16 +18,11 @@ provides_middleware:
   - llm_request
 config_keys:
   - auto.enabled
-  - auto.trigger
 config_schema:
   auto.enabled:
     type: bool
-    default: false
-    description: Rewrite messages that start with the trigger, in place, before the model sees them.
-  auto.trigger:
-    type: str
-    default: "::"
-    description: Prefix that marks a message for in-place rewriting. Must not start with ! (IDE shell mode) or / (command).
+    default: true
+    description: Rewrite every questionable user message in place, before the model sees it. False disables the automatic pass entirely.
   voice:
     type: str
     default: structured

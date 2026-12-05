@@ -17,6 +17,7 @@ marks the gaps with ``[TODO: ...]`` so a human sees exactly what is unknown.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -76,6 +77,51 @@ IMPERATIVE_STARTS = (
 # clause starts and explicit joiners ("y luego", "and also", "además").
 _JOINERS = re.compile(r"\b(?:y también|y luego|y despues|y después|and also|and then|además|ademas)\b", re.I)
 _SENTENCE_START = re.compile(r"(?:^|[.;:]\s+|\n\s*[-*]\s+)([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)")
+
+# Code is a payload, not prose: a rewrite that reindents a snippet has changed
+# the answer, no matter how good the surrounding English reads. Everything fenced
+# and everything inline is extracted verbatim and checked again after the rewrite.
+_FENCE = re.compile(r"(?P<fence>`{3,}|~{3,})[^\n]*\n(?P<body>.*?)(?P=fence)", re.S)
+_INLINE = re.compile(r"(?<!`)`+(?!`)(?:[^`\n]+?)`+(?!`)")
+# Markdown's other code form: four spaces or a tab. Two non-bullet lines minimum,
+# so a normally indented paragraph or a nested list is not mistaken for a snippet.
+_INDENTED = re.compile(r"(?:\A|\n)((?:(?: {4}|\t)[^\n]*\n?)+)")
+_BULLET = re.compile(r"^(?:[-*+>]|\d+[.)])\s")
+
+
+def _indented_code(text: str) -> list[str]:
+    blocks: list[str] = []
+    for match in _INDENTED.finditer(text):
+        block = match.group(1).rstrip("\n")
+        lines = [ln for ln in block.splitlines() if ln.strip()]
+        if len(lines) < 2 or all(_BULLET.match(ln.strip()) for ln in lines):
+            continue
+        blocks.append(block)
+    return blocks
+
+
+def extract_code(text: str) -> list[str]:
+    """Every code payload in *text*, exactly as written: fenced, inline, indented."""
+    blocks = [m.group(0) for m in _FENCE.finditer(text)]
+    rest = _FENCE.sub("", text)
+    blocks += [m.group(0) for m in _INLINE.finditer(rest)]
+    rest = _INLINE.sub("", rest)
+    blocks += _indented_code(rest)
+    return blocks
+
+
+def code_preserved(original: str, rewrite: str) -> tuple[bool, list[str]]:
+    """True when every code payload survived the rewrite byte for byte.
+
+    Presence is checked as a substring count, never by re-parsing the rewrite: a
+    rewrite that wraps the whole prompt in its own fence would confuse the fence
+    regex. Returns the blocks the rewrite dropped or altered, so the caller can
+    say why it refused the result instead of silently keeping the original.
+    """
+    normalized = rewrite.replace("\r\n", "\n")
+    blocks = extract_code(original.replace("\r\n", "\n"))
+    missing = [b for b, need in Counter(blocks).items() if normalized.count(b) < need]
+    return (not missing, missing)
 
 
 @dataclass
