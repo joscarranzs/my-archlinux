@@ -663,14 +663,20 @@ palette in `theme/colors.json` before trusting a colour):
 
 ## 9. Open items (decided by the user, not by the theme)
 
-1. **The wallpaper is `wallpapers/current/moonlit-harbor.jpeg`** (2026-12-04, and the
-   only image in the pool). A moonlit harbour with tall ships and figures hauling a
-   boat ashore: ink-blue night, silver moonlight, one ember of firelight — the
-   farline room's own temperature, so the bar dissolves into the top of the screen
-   and the plaque gold reads as lantern light. It is chosen by hand, not generated:
-   the theme only follows the `default-background` symlink that
+1. **The wallpaper is `wallpapers/current/storm-frigate.jpeg`** (2026-12-05). A
+   full-rigged ship heeling through a heavy sea: ink-black storm cloud across the
+   top two thirds, a pale cream break of light low on the horizon left of centre,
+   teal-green water with whitecaps below. Same charcoal/teal/cream room as farline,
+   and the dark top is what lets the bar dissolve into it. It is 3:2 on a 16:9
+   panel, so `PreserveAspectCrop` trims about 8 % off the top and bottom edge; the
+   horizon and the masts sit inside that. It is chosen by hand, not generated: the
+   theme only follows the `default-background` symlink that
    `scripts/session/switch-wallpaper.sh` moves, and the pool beside it is the set
-   that script cycles through.
+   that script cycles through — alphabetically, so `storm-frigate` → `vigil-hill.png`
+   → `moonlit-harbor.jpeg` → back. `vigil-hill.png` is a flat night scene (a cat and
+   a rooster keeping watch on a hill, stars and a pale moon over charcoal hills) and
+   is the second option; its name is picked so it sorts right after the default,
+   because the cycle is alphabetical and there is no order file.
 2. **Resolved (2026-11-23): the launcher cell is 112 px and the icon is 48.**
    The cell was widened from 96 (panel 632 → 728 logical, 38 % of 1920) and the
    icon moved off `iconSizeXs` (16 — the rung the bar uses for its status glyphs)
