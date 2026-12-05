@@ -40,22 +40,35 @@ semicolon or dropped a fence, the whole rewrite is discarded and the original me
 through untouched. Silently "improving" code is the one failure this plugin refuses to
 have.
 
-## Two doors
+## Three doors
 
 | Door | Use |
 |---|---|
-| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and rewritten in place when it deserves it. On by default; `auto.enabled: false` is the kill switch. |
+| Command `/improve <text>` | You rewrite your own message. The text goes through the same cheap rewrite (submission voice: no `[TODO]` markers, code untouched) and is then submitted as your next turn via `ctx.inject_message` — as if you had typed it and pressed Enter. Always delivers: if the deterministic pass says the text is already clear, it goes out unchanged. |
 | Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, voice, max_words, rewrite}`. Returns the analysis, the scaffold, the rewrite, and whether the code survived. |
+| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and rewritten in place when it deserves it. Off by default (`auto.enabled`). Kept for the day it can satisfy its own gate — see below. |
 
 A message that is short, a plain question, or already structured costs nothing and is left
 exactly as written. So does a message whose rewrite fails, exceeds the character cap, or
 edits code: the turn continues with the author's own words.
 
+`/improve` needs `plugins.entries.improve-prompt.allow_gateway_injection: true`, because
+submitting a turn is plugin injection. Without it the command prints the rewrite instead of
+sending it.
+
+## Why the middleware is off
+
+It asks the model for `[TODO]` markers when context is missing, then refuses any rewrite
+that still carries one. A vague message is vague *because* context is missing, so the gate
+could never pass: twelve consecutive runs, twelve discards, one paid call per message. The
+command door has no such contradiction — it uses a voice that forbids markers and sends the
+result, and it only runs when you ask.
+
 ## Settings
 
 | Key | Default | Meaning |
 |---|---|---|
-| `auto.enabled` | `true` | The automatic pass. False disables it entirely. |
+| `auto.enabled` | `false` | The automatic pass. |
 | `voice` | `structured` | Shape used by the rewrite: `structured`, `concise` or `detailed`. |
 | `max_words` | `220` | Word budget given to the model. |
 
@@ -80,13 +93,14 @@ auxiliary:
     model: beam-free
 ```
 
-## Why there is no trigger
+## Why a command and not only an automatic pass
 
-A trigger is a thing you forget, and a rewrite that only happens when you remember to ask
-for it is a rewrite that does not happen. The deterministic pass is the real gate: it is
-free, it is testable without a network, and it is what keeps an automatic pass from
-doubling the cost of every conversation. `auto.enabled` exists for the day you want the
-agent to read your words raw.
+A trigger is a thing you forget — that was the argument for the automatic pass, and the
+automatic pass is exactly what could not pass its own gate. The command keeps the useful
+half of the idea: the deterministic pass is still the gate, so it is free, testable without
+a network, and a message that is already clear costs nothing. What changes is who pays for
+the rewrite: it is one call, on request, instead of one call per vague message that gets
+thrown away.
 
 ## Files
 

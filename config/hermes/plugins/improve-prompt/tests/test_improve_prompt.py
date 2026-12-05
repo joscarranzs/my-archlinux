@@ -63,9 +63,17 @@ class FakeCtx:
         self.commands: list[tuple] = []
         self.middleware: list[tuple] = []
         self.aux: list[dict] = []
+        self.injected: list[str] = []
+        self.inject_ok = True
 
     def get_config(self, key: str, default=None):
         return self.settings.get(key, default)
+
+    def inject_message(self, content, role="user", **kwargs):
+        if not self.inject_ok:
+            return False
+        self.injected.append(content)
+        return True
 
     def register_tool(self, **kwargs):
         self.tools.append(kwargs)
@@ -308,11 +316,11 @@ def test_placeholder_heavy_rewrite_is_not_ready():
 # --- registration ------------------------------------------------------------
 
 
-def test_register_wires_tool_and_middleware_only():
+def test_register_wires_tool_command_and_middleware():
     ctx = FakeCtx()
     mod.register(ctx)
     assert [t["name"] for t in ctx.tools] == ["improve_prompt"]
-    assert ctx.commands == []  # the manual /improve door is gone on purpose
+    assert [c[0] for c in ctx.commands] == ["improve"]
     assert ctx.middleware[0][0] == "llm_request"
     assert ctx.aux[0]["key"] == "improve_prompt"
     assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
@@ -400,6 +408,68 @@ def test_middleware_never_touches_oversized_messages():
     handler = ctx.middleware[0][1]
     assert handler(request=_request("arregla esto ya " * 1000)) is None
     assert ctx.llm.calls == []
+
+
+def test_command_is_registered_under_improve():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    names = [c[0] for c in ctx.commands]
+    assert "improve" in names, names
+
+
+def test_command_without_args_shows_usage_and_calls_nothing():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    assert handler("") == mod.COMMAND_USAGE
+    assert ctx.llm.calls == []
+    assert ctx.injected == []
+
+
+def test_command_rewrites_then_injects_the_message():
+    ctx = FakeCtx(llm_text="## Goal\nFix the wifi script so the interface comes up.")
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    answer = handler("arregla el bug del script de wifi que no levanta la interfaz")
+    assert ctx.injected == ["## Goal\nFix the wifi script so the interface comes up."], ctx.injected
+    assert answer.startswith("enviado"), answer
+
+
+def test_command_sends_the_original_when_the_deterministic_pass_says_skip():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    ready = ("## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures.\n\n"
+             "## Done when\n`python -m unittest discover -s tests` is green.")
+    answer = handler(ready)
+    assert ctx.injected == [ready], ctx.injected
+    assert "tal cual" in answer, answer
+    assert ctx.llm.calls == []
+
+
+def test_command_refuses_a_rewrite_that_left_placeholders():
+    ctx = FakeCtx(llm_text="## Goal\n[TODO: which script?]")
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    answer = handler("arregla el bug del script de wifi que no levanta la interfaz")
+    assert ctx.injected == [], ctx.injected
+    assert "pregunta(s) abierta(s)" in answer, answer
+
+
+def test_command_reports_a_failed_injection_instead_of_swallowing_it():
+    ctx = FakeCtx(llm_text="## Goal\nFix the wifi script.")
+    ctx.inject_ok = False
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    answer = handler("arregla el bug del script de wifi que no levanta la interfaz")
+    assert "allow_gateway_injection" in answer, answer
+    assert "Fix the wifi script." in answer, answer
+
+
+def test_submission_voice_forbids_markers():
+    assert "Never emit" in mod.SUBMIT_SYSTEM
+    assert "[TODO: <" not in mod.SUBMIT_SYSTEM
+    assert "[TODO: <" in mod.SYSTEM  # the tool door still asks open questions
 
 
 def _run_all() -> int:
