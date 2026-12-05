@@ -31,6 +31,7 @@ import dataclasses
 import hashlib
 import json
 import logging
+import re
 from typing import Any
 
 from . import analysis as an
@@ -256,10 +257,59 @@ SCHEMA = {
                 "type": "boolean",
                 "description": "false returns analysis and scaffold only, with no model call.",
             },
+            "show": {
+                "type": "boolean",
+                "description": "Post the rewrite into the chat so the user can read it, not only the agent.",
+            },
         },
         "required": ["prompt"],
     },
 }
+
+
+MAX_NOTICE_CHARS = 4000
+
+
+def _notice(improved: str, out: dict[str, Any], swapped: bool) -> str:
+    """The chat-side copy of the rewrite.
+
+    Fenced with one backtick more than the longest run inside, so a snippet in the
+    prompt cannot close the block early and re-render as chat markdown.
+    """
+    model = out.get("model") or "cache"
+    usage = out.get("usage")
+    tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
+    meta = f"{model} · {tokens} tokens" if tokens else model
+    if swapped:
+        head = f"the model received this instead of your message ({meta})"
+    else:
+        head = (
+            f"your wording went through untouched: the rewrite left "
+            f"{out.get('placeholders', 0)} open question(s) ({meta})"
+        )
+    longest = max((len(run) for run in re.findall(r"`+", improved)), default=0)
+    fence = "`" * max(3, longest + 1)
+    body = improved if len(improved) <= MAX_NOTICE_CHARS else improved[:MAX_NOTICE_CHARS] + "\n…"
+    return f"**improve-prompt** — {head}:\n\n{fence}\n{body}\n{fence}"
+
+
+def _announce(ctx: Any, improved: str, out: dict[str, Any], swapped: bool) -> None:
+    """Post the rewrite into the chat so the user can see what the agent got.
+
+    ``ctx.post_message`` refuses outside a bound session and never raises; a
+    failed post must not cost the turn, so the swap stands either way.
+    """
+    try:
+        if not ctx.get_config("auto.show", True):
+            return
+        handle = ctx.post_message(_notice(improved, out, swapped))
+        if not getattr(handle, "ok", False):
+            logger.info(
+                "improve-prompt: rewrite not shown in chat (%s)",
+                getattr(handle, "error", "unknown"),
+            )
+    except Exception as exc:
+        logger.debug("improve-prompt: posting the rewrite failed: %s", exc)
 
 
 def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
@@ -272,6 +322,9 @@ def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
         max_words=int(params.get("max_words") or 220),
         rewrite=bool(params.get("rewrite", True)),
     )
+    improved = out.get("improved")
+    if params.get("show") and improved:
+        _announce(ctx, improved, out, bool(out.get("ready")))
     return json.dumps(out, ensure_ascii=False, default=str)
 
 
@@ -320,11 +373,14 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
                 len(body),
                 out.get("model") or "cache",
             )
+            _announce(_CTX, improved, out, True)
             return {"request": {**(request or {}), "messages": patched},
                     "reason": "improve-prompt rewrite"}
         if out.get("verdict") == "rewrite":
             # The call was paid for and still declined the result: say why, or the
             # spend looks like a no-op in the log.
+            if improved:
+                _announce(_CTX, improved, out, False)
             logger.info(
                 "improve-prompt: kept the original text (%s)",
                 out.get("note") or out.get("error") or "unchanged",
