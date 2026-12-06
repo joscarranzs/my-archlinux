@@ -5,7 +5,7 @@ seam where the bytes enter context, and leaves a note saying exactly what it
 did and where the original is.
 
 ```
-[saver-tokens: log · 27.2K→8.4K B (-69.2%) · est 7,777→2,402 tok · full: /home/u/.hermes/cache/saver-tokens/1796440715-1781-log.txt]
+[saver-tokens: log -69.2% · full: /home/u/.hermes/cache/saver-tokens/1796440715-1781-log.txt]
 ```
 
 That path always exists. When the copy cannot be written, the note says so and
