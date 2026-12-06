@@ -57,6 +57,15 @@ edits code: the turn continues with the author's own words.
 submitting a turn is plugin injection. Without it the command prints the rewrite instead of
 sending it.
 
+## The echo is the client's, not the plugin's
+
+Before the command runs, the Ink TUI already painted what you typed as a local `slash` row
+(`appendMessage({ kind: 'slash', … })` in `src/app/useSubmission.ts`), so the raw prompt sits
+on screen next to the rewrite. That row is never persisted and never reaches the model — in
+`state.db` there is not one `user` row starting with `/improve`, only the injected rewrite.
+It is cosmetic, and no plugin seam can delete it: see `docs/hermes-tui-slash-echo.md` for the
+local source patch that drops the row for `improve` alone.
+
 ## Why the middleware is off
 
 It asks the model for `[TODO]` markers when context is missing, then refuses any rewrite
@@ -70,6 +79,7 @@ sends the result, and it only runs when you ask.
 | Key | Default | Meaning |
 |---|---|---|
 | `auto.enabled` | `false` | The automatic pass. |
+| `status.show` | `false` | Print the `enviado · chars · model · tok` line after `/improve`. Off by default: that line then only goes to the log. |
 | `voice` | — | Removed in 0.4.0: there is one shape now. A leftover `voice:` in your config is ignored. |
 | `max_words` | `220` | Word budget given to the model. |
 

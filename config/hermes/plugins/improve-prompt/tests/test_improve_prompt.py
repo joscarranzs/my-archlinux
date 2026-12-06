@@ -460,7 +460,23 @@ def test_command_rewrites_then_injects_the_message():
     handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
     answer = handler("arregla el bug del script de wifi que no levanta la interfaz")
     assert ctx.injected == ["## Goal\nFix the wifi script so the interface comes up."], ctx.injected
+    assert answer == mod.SILENT_ROW, answer
+
+
+def test_command_status_line_is_opt_in():
+    ctx = FakeCtx(llm_text="## Goal\nFix the wifi script so the interface comes up.",
+                  settings={"status.show": True})
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    answer = handler("arregla el bug del script de wifi que no levanta la interfaz")
     assert answer.startswith("enviado"), answer
+
+
+def test_silent_row_is_invisible_but_not_empty():
+    # The TUI turns an empty command result into "(no output)", so the quiet path
+    # must return something truthy that renders as no glyphs at all.
+    assert mod.SILENT_ROW == "\u200b"
+    assert mod.SILENT_ROW != ""
 
 
 def test_command_sends_the_original_when_the_deterministic_pass_says_skip():
@@ -471,7 +487,7 @@ def test_command_sends_the_original_when_the_deterministic_pass_says_skip():
              "## Done when\n`python -m unittest discover -s tests` is green.")
     answer = handler(ready)
     assert ctx.injected == [ready], ctx.injected
-    assert "tal cual" in answer, answer
+    assert answer == mod.SILENT_ROW, answer
     assert ctx.llm.calls == []
 
 
