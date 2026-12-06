@@ -24,14 +24,23 @@ of it.
 
 ## The patch
 
-`scripts/hermes/tui-patch.py` wraps that call in a guard, for `improve` only:
+`scripts/hermes/tui-patch.py` hoists the parse, wraps the call in a guard for `improve` only,
+and leaves every other slash untouched:
 
 ```ts
-if (parseSlashCommand(full).name !== 'improve')
+const parsed = parseSlashCommand(full)
+
+// `/improve` rewrites the draft into its own message, so echoing the
+// command line would print the same words twice in the transcript.
+if (parsed.name !== 'improve') {
   appendMessage({ kind: 'slash', role: 'system', text: slash.display })
+}
 ```
 
-Every other slash (`/model`, `/plugins`, `/compress`) keeps its echo byte for byte.
+Every other slash (`/model`, `/plugins`, `/compress`) keeps its echo byte for byte. The
+replacement is one anchor instead of two: with a second anchored edit the tree could end up
+half-patched when upstream drifts, and the guard reuses the parse that already happened two
+lines below, so the anchor has to span both.
 
 Target the **source**, never `ui-tui/dist/entry.js`: the launcher compares source and bundle
 timestamps and rebuilds the bundle when the sources are newer, which silently reverted a
