@@ -196,12 +196,15 @@ Steps 2 and 6 are what survive a reboot; steps 3–5 are the transition.
 
 | Script | Role | Refuses when |
 |---|---|---|
-| `wifi-rescue.sh` | **Panic button.** No arguments. Phase A: NM + wpa_supplicant (rebuilds the profile from iwd's PSK if the secret is missing). Phase B: delegates to the emergency script. Prints `✔ ONLINE` only when `nmcli` reports the device connected *and* the gateway answers. | not root |
-| `wifi-emergency.sh` | Returns to the historical stack: iwd + systemd-networkd, NM and wpa_supplicant off. Rebuilds `20-wlan.network` from an embedded copy; verifies with `ip`/`iwctl` only, so it works with NM dead. | not root |
+| `wifi-rescue.sh` | **Panic button.** No arguments. Forces the `wpa_supplicant` backend, restarts NM, rebuilds the profile from the stored PSK when the secret is missing, and prints `✔ ONLINE` only when `nmcli` reports the device connected *and* the gateway answers. No second phase: it never brings iwd or networkd back. | not root |
 | `wifi-single-owner.sh` | Converges to NM as the only owner: moves networkd's wlan profile, keeps NM's connection, then retires iwd and re-activates the profile. | backend is not `wpa_supplicant`, NM not connected, or the quirk is missing |
 | `wifi-boot-fix.sh` | Pre-reboot coherence check: removes the iwd drop-in and asserts eight facts about the boot path. | not root |
 | `nm-wifi-backend.sh` | The original one-way switch to `wpa_supplicant` (copies the PSK, removes the drop-in, verifies, rolls back). | profile without a secret |
 | `nm-iwd-switch.sh` | The historical switch to NM's **iwd** backend. Kept for reference; it writes the drop-in that `wifi-boot-fix.sh` removes. | — |
+`wifi-emergency.sh` is gone: it rebuilt the iwd + systemd-networkd stack that
+this document retired, so it was a recovery path that undid the recovery. The
+single owner is NetworkManager.
+
 
 The panic button is the one to remember: `sudo ~/.dotfiles/scripts/system/wifi-rescue.sh`.
 A copy of all of them plus the then-current state lives in `~/.local/share/wifi-backup/`.
