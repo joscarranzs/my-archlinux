@@ -24,17 +24,20 @@ style = "bold {{accent.primaryInk}}"
 [git_status]
 style = "bold {{text.inkMuted}}"
 
-# Icons por estado de git (color inline, paleta {{palette.name}})
-conflicted = "[bold {{signal.red}}]="
-ahead = "[bold {{accent.primaryInk}}]⇡${count}"
-behind = "[bold {{accent.primaryInk}}]⇣${count}"
-diverged = "[bold {{accent.neutral}}]⇕"
-untracked = "[bold {{accent.primaryInk}}]?"
-stashed = "[bold {{signal.yellow}}]📦"
-modified = "[bold {{signal.red}}]!"
-staged = "[bold {{accent.secondary}}]++$count"
-renamed = "[bold {{accent.neutral}}]»"
-deleted = "[bold {{signal.red}}]✘"
+# Symbols are plain text with an optional $count: starship does not parse them as
+# format strings, so a `[bold #hex]` prefix is not a style, it is garbage that
+# makes the whole segment disappear (it warned about `untracked` and rendered
+# nothing). One colour comes from `style` above; the glyph carries the state.
+conflicted = "="
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕"
+untracked = "?"
+stashed = "📦"
+modified = "!"
+staged = "++$count"
+renamed = "»"
+deleted = "✘"
 
 [cmd_duration]
 min_time = 500

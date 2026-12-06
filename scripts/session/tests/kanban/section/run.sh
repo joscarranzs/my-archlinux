@@ -3,7 +3,7 @@
 #
 # Like the card harness: the section, the card and the tokens are copied from the
 # repo on every run (never edited here), with `import ".."` rewritten to the local
-# module and the generated Appearance.qml stripped of `import Quickshell`, which a
+# module and the generated Appearance.qml stripped of `import Quickshell` and `import Quickshell.*`, which a
 # plain QQuickView cannot resolve.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ for name in KanbanSection KanbanCard CategoryChip; do
 	grep -q '^import "."$' "$HERE/$name.qml"
 done
 
-sed -e '/^import Quickshell$/d' "$TOKENS" > "$HERE/Appearance.qml"
+sed -e '/^import Quickshell\(\..*\)\?$/d' "$TOKENS" > "$HERE/Appearance.qml"
 grep -q 'readonly property int fieldHeight' "$HERE/Appearance.qml"
 
 cd "$HERE"

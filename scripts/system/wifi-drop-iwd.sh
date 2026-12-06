@@ -54,7 +54,7 @@ link_ok() {
 }
 
 status_line() {
-	info "iface=$(iface_exists && echo sí || echo NO) ip=$(have_ip && ip -4 -o addr show dev "$DEV" | awk '{print $4}' || echo none) gw=$(link_ok && echo ok || echo no)"
+	info "iface=$(iface_exists && echo yes || echo NO) ip=$(have_ip && ip -4 -o addr show dev "$DEV" | awk '{print $4}' || echo none) gw=$(link_ok && echo ok || echo no)"
 }
 
 wait_link() {
@@ -72,7 +72,7 @@ wait_link() {
 backend() { grep -E '^wifi\.backend=' "$NM_CONF" 2>/dev/null | cut -d= -f2; }
 
 recover() {
-	say "RECOVERY: devolviendo la red por la vía que ya funciona (iwd + networkd)"
+	say "RECOVERY: restoring the network the way that already works (iwd + networkd)"
 	systemctl enable --now iwd 2>/dev/null
 	systemctl restart systemd-networkd 2>/dev/null
 	if wait_link 12; then
@@ -80,18 +80,18 @@ recover() {
 		status_line
 		return 0
 	fi
-	warn "no volvió con iwd; corré: sudo ~/.dotfiles/scripts/system/wifi-emergency.sh"
+	warn "did not come back with iwd; run: sudo ~/.dotfiles/scripts/system/wifi-rescue.sh"
 	return 1
 }
 
 if [ "$DRY_RUN" = "1" ]; then
 	say "dry run — nothing will be changed"
-	info "iwd config: $IWD_CONF $([ -f "$IWD_CONF" ] && echo '(existe)' || echo '(no existe)')"
-	info "NetworkManager backend: $(backend || echo '(sin conf)')"
-	info "plan: escribir [DriverQuirks] DefaultInterface=true -> restart iwd -> verificar"
-	info "      -> si el link sigue: disable --now iwd -> verificar otra vez"
-	info "      -> si algo se cae: enable --now iwd + restart systemd-networkd (recuperación probada)"
-	say "ahora"; status_line
+	info "iwd config: $IWD_CONF $([ -f "$IWD_CONF" ] && echo '(exists)' || echo '(missing)')"
+	info "NetworkManager backend: $(backend || echo '(no config)')"
+	info "plan: write [DriverQuirks] DefaultInterface=true -> restart iwd -> verify"
+	info "      -> if the link survives: disable --now iwd -> verify again"
+	info "      -> if something drops: enable --now iwd + restart systemd-networkd (proven recovery)"
+	say "now"; status_line
 	for u in iwd wpa_supplicant NetworkManager systemd-networkd; do
 		info "$u: $(systemctl is-active "$u" 2>&1)/$(systemctl is-enabled "$u" 2>&1)"
 	done
@@ -101,15 +101,15 @@ fi
 [ "$(id -u)" = "0" ] || { echo "run as root: sudo $0" >&2; exit 1; }
 
 if [ "$ASSUME_YES" != "1" ]; then
-	printf 'Esto le dice a iwd que no destruya la interfaz, reinicia iwd una vez y después lo\ndesactiva. Cada paso se verifica y, si el link se cae, se recupera por la vía que ya\nequivale a tu configuración actual. Continuar? [y/N] '
+	printf 'This tells iwd not to destroy the interface, restarts it once and then disables\nit. Every step is verified and, if the link drops, it is restored the way that already\nworks on this machine. Continue? [y/N] '
 	read -r answer
 	[[ "$answer" == [yY]* ]] || { echo "aborted"; exit 1; }
 fi
 
 # Refuse to run on a backend that needs iwd: stopping it would be the whole problem.
 if [ "$(backend)" = "iwd" ]; then
-	warn "NetworkManager todavía está en el backend iwd ($NM_CONF)"
-	warn "parar iwd con ese backend deja la placa sin supplicant: primero cambiá el backend"
+	warn "NetworkManager is still on the iwd backend ($NM_CONF)"
+	warn "stopping iwd with that backend leaves the radio with no supplicant: change the backend first"
 	exit 1
 fi
 
@@ -120,7 +120,7 @@ for unit in iwd wpa_supplicant NetworkManager systemd-networkd; do
 done >"$STATE_DIR/units.txt"
 info "backup en $STATE_DIR"
 
-say "1/4 iwd deja de ser dueño del netdev"
+say "1/4 iwd stops owning the netdev"
 mkdir -p /etc/iwd
 cat >"$IWD_CONF" <<-'CONF'
 	# Do not let iwd destroy and re-create the wireless interface. Without this, stopping
@@ -134,23 +134,23 @@ cat >"$IWD_CONF" <<-'CONF'
 CONF
 info "wrote $IWD_CONF"
 
-say "2/4 reinicio iwd (la interfaz tiene que sobrevivir)"
+say "2/4 restarting iwd (the interface has to survive)"
 systemctl restart iwd
 info "iwd: $(systemctl is-active iwd)"
 if ! wait_link 8; then
-	warn "el link no volvió tras reiniciar iwd"
+	warn "the link did not come back after restarting iwd"
 	recover || exit 3
 	exit 2
 fi
-info "el link sigue vivo después del restart de iwd"
+info "the link is still alive after the iwd restart"
 
-say "3/4 ahora sí: desactivo iwd"
+say "3/4 now: disabling iwd"
 systemctl disable --now iwd
 info "iwd: $(systemctl is-active iwd)/$(systemctl is-enabled iwd 2>&1)"
 
-say "4/4 verificando que la red sobreviva a la salida de iwd"
+say "4/4 verifying the network survives iwd leaving"
 if wait_link 10; then
-	say "LISTO — iwd fuera del camino y la red intacta"
+	say "DONE — iwd out of the path and the network intact"
 	status_line
 	info "backend: $(backend)"
 	info "wpa_supplicant: $(systemctl is-active wpa_supplicant 2>&1)/$(systemctl is-enabled wpa_supplicant 2>&1)"
@@ -158,6 +158,6 @@ if wait_link 10; then
 	exit 0
 fi
 
-warn "la red no sobrevivió a la salida de iwd"
+warn "the network did not survive iwd leaving"
 recover || exit 3
 exit 2

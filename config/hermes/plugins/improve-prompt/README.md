@@ -2,9 +2,9 @@
 
 A prompt is a task statement. Most of them arrive as a shrug — *"arregla eso que se ve
 mal y agrega algo bonito"* — and the agent guesses, because guessing is what it has.
-This plugin turns the shrug into something checkable: the type of ask, its context, the
-goal, the optional scope and criteria, the instructions, the output format and the optional
-restrictions — one fixed shape, seven headings, always the same.
+This plugin turns the shrug into something checkable: context, goal, the concrete task,
+the optional instructions, the optional restrictions, and a closing output line that is
+always the same — one fixed shape, six labelled blocks, always the same.
 
 It does it **without being asked**: every user message goes through the middleware, and
 only the ones the free pass calls vague are rewritten. There is no command to type and no
@@ -78,24 +78,24 @@ Set them with `hermes plugins config improve-prompt` (or under
 
 ## The shape
 
-One shape, no choices. Every rewrite produces the fixed seven-heading skeleton, single `#`
-per heading, wording verbatim in Spanish even when the prompt is in another language. Four
-headings are always written; the three marked optional are dropped whole when the author
-gave no detail that fits them.
+One shape, no choices. Every rewrite produces the fixed six-label skeleton, each label on its
+own line in square brackets, wording verbatim in Spanish even when the prompt is in another
+language. Four labels are always written; the two marked optional are dropped whole when the
+author gave no detail that fits them.
 
-| Heading | Meaning |
+| Label | Meaning |
 |---|---|
-| `# TIPO DE PETICIÓN` | Nature of the ask: question, research, analysis, coding, debugging, writing. |
-| `# CONTEXTO` | Background, relevant facts and circumstances needed to read the request correctly. |
-| `# OBJETIVO` | What must be achieved, solved or produced: the expected result. |
-| `# ALCANCE Y CRITERIOS` *(optional)* | What is in and out of scope, plus the conditions, standards and quality criteria. |
-| `# INSTRUCCIONES` *(optional)* | How to approach it: particular directions, priorities and considerations. |
-| `# FORMATO DE SALIDA` | How the result is presented: structure, length, detail, language, format. |
-| `# RESTRICCIONES` *(optional)* | What to avoid, what must not be assumed, the limits. |
+| `[Contexto]` | Role, background and base data of the scenario: what is needed to read the request correctly. |
+| `[Objetivo]` | The final purpose or global goal of the interaction. |
+| `[Tarea]` | The exact, concrete action to execute right now. |
+| `[Instrucciones]` *(optional)* | Specific steps, method or process rules. |
+| `[Restricciones]` *(optional)* | Limits, exclusions and negative conditions. |
+| `[Salida]` | Always the same closing sentence: deliver only the final result, brief, no greetings or unsolicited explanation. Any format the author asked for is kept after it. |
 
-An optional heading with no matching material is dropped whole — no heading, no
-placeholder. A mandatory heading with nothing behind it gets a single `—`, never invented
-content. Dropping a heading does not shift the order of the rest.
+An optional label with no matching material is dropped whole — no label, no placeholder. A
+mandatory label with nothing behind it gets a single `—`, never invented content. Dropping a
+label does not shift the order of the rest. `[Salida]` is fixed on purpose: asking a model to
+paraphrase a sentence that never varies only adds a chance to drift.
 
 ## Cost
 

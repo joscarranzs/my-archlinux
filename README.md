@@ -26,21 +26,26 @@ Personal Arch Linux dotfiles for Hyprland + Quickshell.
 ```bash
 git clone git@github.com:joscarranzs/my-archlinux.git ~/.dotfiles
 cd ~/.dotfiles
-# symlink configs (manual or via stow). config/hermes is skipped by the loop: the
-# agent reads it from ~/.hermes, not from ~/.config.
+# symlink configs (manual or via stow). Two entries are skipped: config/hermes
+# (the agent reads it from ~/.hermes) and config/systemd, because the live
+# ~/.config/systemd also holds the CLI-written hermes-gateway.service, so only
+# the hand-written drop-in is linked below.
 for d in ~/.dotfiles/config/*; do
-  [ "$(basename "$d")" = hermes ] && continue
+  case "$(basename "$d")" in hermes|systemd) continue ;; esac
   ln -s "$d" ~/.config/
 done
+ln -s ~/.dotfiles/config/systemd/user/xdg-desktop-portal.service.d \
+  ~/.config/systemd/user/xdg-desktop-portal.service.d
 ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: the two local plugins. Hermes resolves these paths, so the
+# Hermes agent: the three local plugins. Hermes resolves these paths, so the
 # symlinks (not copies) are what keeps them editable here.
 mkdir -p ~/.hermes/plugins
-ln -s ~/.dotfiles/config/hermes/plugins/caveman-shrink ~/.hermes/plugins/caveman-shrink
-ln -s ~/.dotfiles/config/hermes/plugins/caveman-voice ~/.hermes/plugins/caveman-voice
+for p in improve-prompt saver-tokens task-intake; do
+  ln -sfn ~/.dotfiles/config/hermes/plugins/$p ~/.hermes/plugins/$p
+done
 
 # apply theme
 ./scripts/theme/apply-theme.py
@@ -72,6 +77,15 @@ provenance and update records live in `~/.hermes/plugins/.install-metadata.json`
 Reinstall them with `hermes plugins install advanced-delegation`. The Hermes hub
 index cache (`.hub/`, ~52 MB) is ignored on purpose.
 
+`~/.hermes/config.yaml` is **not** tracked here either, and that is deliberate: the
+agent rewrites it on almost every `hermes config set`, so a symlink into this
+repository would commit a machine-specific, constantly changing file. What is
+versioned is the part a human edits — `config/hermes/plugins/` (symlinked into
+`~/.hermes/plugins/`), `config/hermes/skins/` and `config/hermes/SOUL.md`.
+Restoring a machine means reinstalling Hermes and re-applying the few settings
+that matter (`hermes config set browser.engine auto`, model and provider), not
+copying a 112 KB file full of paths and comments.
+
 The Neovim config is **not** tracked here and is not a submodule: it lives in its
 own repository, `joscarranzs/neovim-config`. Clone it separately:
 
@@ -79,8 +93,9 @@ own repository, `joscarranzs/neovim-config`. Clone it separately:
 git clone git@github.com:joscarranzs/neovim-config.git ~/.config/nvim
 ```
 
-`scripts/theme/apply-theme.py` writes `~/.config/nvim/theme.lua` only when that
-directory already exists, so the order of both steps does not matter.
+The editor keeps its own colourscheme (`~/.config/nvim/theme.lua`, hand-owned):
+the desktop palette is pitched for large surfaces, and its muted accents do not
+survive as running text. `apply-theme.py` does not touch that file.
 
 ## Theme
 
@@ -92,22 +107,36 @@ Colors, look, and animations are defined in `theme/`. Edit any JSON and run:
 
 ## Hyprland
 
-Config entry point: `config/hypr/hyprland.lua`. Validate with:
+Config entry point: `config/hypr/hyprland.lua`. In the live session, reload and
+read the errors:
 
 ```bash
-hyprland --verify-config -c ~/.config/hypr/hyprland.lua
+hyprctl reload && hyprctl configerrors
 ```
 
-## Idle / Lock (suspend disabled)
+`hyprland --verify-config -c ~/.config/hypr/hyprland.lua` also parses a file
+without a session, but it **runs the config**: the `exec_cmd` lines launch the
+bar, the wallpaper renderer and the captive-portal watcher as a side effect. Use
+it when the compositor is not up; their locks keep the duplicates out.
 
-**Suspend is disabled for now** (`etc/systemd/logind.conf.d/00-suspend.conf`):
-`HandleLidSwitch`, `HandleLidSwitchExternalPower`, `HandleLidSwitchDocked` and
-`HandleSuspendKey` are all `ignore`. The machine lives on AC and the lid/sleep
-flow is going to be rebuilt from scratch. Closing the lid does nothing;
-`systemctl suspend` still works by hand, only the automatic triggers are off.
+## Idle / Lock / Suspend
+
+logind does not act on the lid (`etc/systemd/logind.conf.d/00-suspend.conf`):
+`HandleLidSwitch*`, `HandleSuspendKey` and `IdleAction` are `ignore`, because
+logind freezing `user.slice` before anything can lock is what made the desktop
+flash on every resume. The lid is owned by the Hyprland switch bind instead:
+
+```
+lid close -> scripts/session/lock-and-suspend.sh -> lock -> wait for the lock
+surface's marker -> systemctl suspend
+```
+
+`locked = true` on that bind means a second lid close while locked still
+suspends. Manual `systemctl suspend` works but skips the lock; route it through
+the script if the session must be locked first.
 
 Idle is handled by **hypridle** (`config/hypr/hypridle.conf`, user unit
-`hypridle.service`), which only locks now:
+`hypridle.service`), which only locks — it never sleeps the machine:
 
 - Battery: lock after 9 min (`timeout = 540`, conditional on `scripts/session/on-battery.sh`).
 - AC power: lock after 24 min (`timeout = 1440`).

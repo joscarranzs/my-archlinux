@@ -54,13 +54,17 @@ for family in "${RETIRED[@]}"; do
 done
 
 # --- the mirror the greeter reads -------------------------------------------
+# The mirror is not expected to be empty: it carries the faces the desktop does
+# not ship but documents need (Aptos, Carlito for Calibri-metric docs). What it
+# must not carry is anything from a retired family.
 if [ -d "$HOME/.local/share/fonts" ]; then
-  left=$(find "$HOME/.local/share/fonts" -type f \( -name '*.ttf' -o -name '*.otf' -o -name '*.ttc' \) | wc -l)
+  left=$(find "$HOME/.local/share/fonts" -type f \( -name '*.ttf' -o -name '*.otf' -o -name '*.ttc' \) \
+    | grep -icE 'space ?grotesk|space ?mono|fraunces|eb ?garamond|noto ?sans ?jp' || true)
 else
   left=0
 fi
 [ "$left" = 0 ]
-check $? "~/.local/share/fonts holds no font files (found $left)"
+check $? "~/.local/share/fonts holds no retired face (found $left)"
 
 MANIFEST=/usr/share/fonts/TTF/.mirrored-fonts
 if [ -e "$MANIFEST" ]; then

@@ -2,9 +2,10 @@
 #
 # ~/.bashrc
 #
-# Personal shell config (Catppuccin Latte palette: cool paper, mauve accent).
-# Sources: theme/colors.json · config/kitty/theme.conf · config/starship.toml
-# Palette from theme/colors.json; BAT_THEME follows the flavour.
+# Personal shell config. The palette lives in theme/colors.json and reaches the
+# shell through the generated files it names: config/kitty/theme.conf and the
+# prompt written to ~/.config/starship.toml. Nothing here pins a colour, because
+# a hand-picked name outlives the palette it belonged to.
 
 # ── User local binaries, prepended once per shell ──
 for dir in "$HOME/.local/bin" "$HOME/.npm-global/bin"; do
@@ -18,7 +19,6 @@ unset dir
 # ── Editor and pager ──
 export EDITOR=nvim
 export VISUAL=nvim
-export BAT_THEME="Catppuccin Latte"
 
 # ── Interactive-only guard ──
 # Skip anything below for non-interactive shells (scripts / cron / remote).

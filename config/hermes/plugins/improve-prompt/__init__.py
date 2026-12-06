@@ -53,32 +53,30 @@ _CACHE_LIMIT = 32
 _CACHE: dict[str, str] = {}
 
 
-# The one shape every rewrite uses: seven headings, single '#', Spanish wording byte
-# for byte. Four are always present; three are optional and dropped when the author
-# gave no detail that fits them. Order never changes, content is never invented.
+# The one shape every rewrite uses: six labels in square brackets, literal Spanish
+# wording byte for byte. Four are always present; two are dropped when the author gave
+# no detail that fits them. Order never changes, content is never invented.
 SHAPE = (
-    "Use exactly these seven headings, each on its own line with a single '#', in "
-    "this order. The heading wording is literal and stays in Spanish even when the "
-    "prompt is written in another language; only the prose under them follows the "
-    "author's language. "
-    "'# TIPO DE PETICIÓN' — the nature of the ask: question, research, analysis, "
-    "coding, debugging, writing. "
-    "'# CONTEXTO' — background, relevant facts and circumstances needed to read the "
-    "request correctly. "
-    "'# OBJETIVO' — what must be achieved, solved or produced: the expected result. "
-    "'# ALCANCE Y CRITERIOS' (optional) — what is in and out of scope, plus the "
-    "conditions, standards and quality criteria the result must meet. "
-    "'# INSTRUCCIONES' (optional) — how to approach it: particular directions, "
-    "priorities and considerations to respect. "
-    "'# FORMATO DE SALIDA' — how the result is presented: structure, length, level "
-    "of detail, language, format. "
-    "'# RESTRICCIONES' (optional) — what to avoid, what must not be assumed, and "
-    "the limits to respect. "
-    "The three headings marked optional are dropped entirely when the author gave no "
-    "detail that fits them: no heading, no placeholder, no '—'. The four not marked "
-    "optional are always present, and under one of those where the author said "
-    "nothing, write a single '—' rather than guessing. Keep the order of whatever "
-    "is kept."
+    "Use exactly these six labels, each on its own line, in square brackets, in this "
+    "order. The label wording is literal and stays in Spanish even when the prompt is "
+    "written in another language; only the prose under each label follows the author's "
+    "language. "
+    "'[Contexto]' — the role, the background and the base data of the scenario: what a "
+    "reader must know to interpret the request correctly. "
+    "'[Objetivo]' — the final purpose or global goal of the interaction: where the "
+    "author wants to end up. "
+    "'[Tarea]' — the exact, concrete action to execute right now. "
+    "'[Instrucciones]' (optional) — specific steps, methodology or process rules the "
+    "author asks to follow. "
+    "'[Restricciones]' (optional) — limits, exclusions and negative conditions imposed "
+    "by the author. "
+    "'[Salida]' — always present, and always opens with this sentence copied verbatim: "
+    f"'{an.SALIDA_LINE}' After it, keep only the output requirements the author gave "
+    "(file, diff, length, language), verbatim; add none of your own. "
+    "The two labels marked optional are dropped entirely when the author gave no detail "
+    "that fits them: no label, no placeholder, no '—'. The other four are always "
+    "present, and where the author said nothing behind one of them, write a single '—' "
+    "rather than guessing. Keep the order of whatever is kept."
 )
 
 SYSTEM = """You rewrite a prompt so a coding agent can act on it without guessing.
@@ -92,14 +90,17 @@ Rules, all mandatory:
 2. If something is genuinely unknown and matters, leave a short
    `[TODO: <what to decide>]` marker. If you must assume, write
    `[assumption: <assumption>]` inline. Never fill a gap silently.
-3. Lead with the task. If there are several requests, keep the primary one first
-   and rank the rest explicitly.
+3. Keep the split honest: [Objetivo] is where the author wants to end up, [Tarea]
+   is the one concrete action of this turn. Never copy one into the other. If
+   there are several requests, the primary one is the [Tarea] and the rest are
+   ranked explicitly under [Instrucciones].
 4. Replace vague words (better, clean, nice, optimiza, arregla eso) with the
    measurable property the author probably means, or leave the [TODO] marker.
-5. Make the deliverable explicit: which file or artifact, what format, what
-   length, which language.
-6. State how the result will be verified: a command, a test, a measurement, an
-   observation. If the author gave none, ask for one as a [TODO], do not invent it.
+5. [Salida] always opens with the fixed sentence the shape gives you; after it,
+   only the author's own output requirements. Never invent a format.
+6. If the author said how the result will be checked, keep it in [Tarea] or
+   [Objetivo] using their own command, test or measurement. Never invent one, and
+   never add a label for it.
 7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
    JSON, SQL, config — is literal payload: copy it byte for byte, including
    indentation, comments and typos. Never reformat, reindent, rename, translate,
@@ -125,17 +126,19 @@ Rules, all mandatory:
 2. Never emit "[TODO", "TODO:", "[assumption" or any other marker. This text is
    submitted, so an open question would become a question the author never asked.
    When one detail is genuinely unknown, leave it out and write nothing about it:
-   an absent section is honest, a placeholder is not.
-3. Lead with the task. If there are several requests, keep the primary one first
-   and rank the rest explicitly.
+   an absent section is honest, a placeholder is not. A mandatory label with
+   nothing to say carries a single '—', never a question.
+3. Keep the split honest: [Objetivo] is the destination, [Tarea] the one concrete
+   action of this turn; never copy one into the other. With several requests, the
+   primary one is the [Tarea] and the rest are ranked under [Instrucciones].
 4. Replace vague words (better, clean, nice, optimiza, arregla eso) with the
    measurable property the author probably means. If you cannot name it, describe
    the outcome to observe instead of inventing a metric.
-5. Make the deliverable explicit: which file or artifact, what format, what
-   length, which language — but only from what the author already said.
-6. State how the result will be verified: a command, a test, a measurement, an
-   observation. If the author gave none, say plainly that it will be checked by
-   running it, and never invent a test suite.
+5. [Salida] always opens with the fixed sentence the shape gives you; after it,
+   only the author's own output requirements — never a format they did not ask for.
+6. If the author said how the result will be checked, keep it in [Tarea] or
+   [Objetivo] using their own command, test or measurement. Never invent a test
+   suite and never add a label for it.
 7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
    JSON, SQL, config — is literal payload: copy it byte for byte, including
    indentation, comments and typos. Never reformat, reindent, rename, translate,
@@ -291,9 +294,9 @@ def improve(ctx: Any, text: str, max_words: int = 220,
 SCHEMA = {
     "name": "improve_prompt",
     "description": (
-        "Rewrite a user's prompt into one fixed shape: the heading 'TIPO DE PETICIÓN', "
-        "then CONTEXTO, OBJETIVO, optionally ALCANCE Y CRITERIOS, INSTRUCCIONES and "
-        "RESTRICCIONES, and FORMATO DE SALIDA. "
+        "Rewrite a user's prompt into one fixed shape: [Contexto], [Objetivo], [Tarea], "
+        "optionally [Instrucciones] and [Restricciones], and a [Salida] that closes with "
+        "the fixed 'only the final result' sentence. "
         "Runs a free deterministic analysis first and skips the rewrite when the prompt is "
         "fine. The llm_request middleware already rewrites every vague user message "
         "automatically; call the tool only when you need the rewrite as data instead of "
@@ -469,7 +472,7 @@ def register(ctx: Any) -> None:
     ctx.register_auxiliary_task(
         key=AUX_TASK,
         display_name="Improve prompt",
-        description="Rewrite a prompt into the fixed seven-heading shape, verifiable.",
+        description="Rewrite a prompt into the fixed six-label shape, verifiable.",
         defaults=dict(DEFAULT_ROUTE),
     )
     ctx.register_tool(

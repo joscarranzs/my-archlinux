@@ -78,7 +78,7 @@ QtObject {
     // Gold only where the user has to act, red where the machine is about to
     // decide for him; charging stays muted because it is not a problem to solve.
     readonly property color glyphColor: root.level === "critical" ? root.look.danger
-        : (root.level === "alert" ? root.look.accent : root.look.textMuted)
+        : (root.level === "alert" ? root.look.accentInk : root.look.textMuted)
 
     // The glyph carries the level. Charging has its own family, and the bands are
     // the ones the font actually publishes: battery_0_bar .. battery_6_bar,

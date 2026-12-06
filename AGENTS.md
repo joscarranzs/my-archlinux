@@ -51,11 +51,12 @@ more than $19.50.
 - One fresh session per task. `/new` is free; a 200-message session is not.
 - Never pull a whole large file into the parent context. Grep, then read the
   range you actually need.
-- Load the existing skill (`quickshell-panel`, `hermes-agent`, `wayland-session-lock`,
-  ...) instead of re-deriving the conventions from scratch — but only the one this
+- Load the existing skill (`clean-code`, `hermes-agent`, `hermes-plugin-craft`,
+  `dotfiles-release`, `security`, ...) instead of re-deriving the conventions from
+  scratch — but only the one this
   task needs. **A loaded body stays in the transcript and is re-read on every
   API call**, so its size is a recurring cost: keep bodies under ~5k tok and push
-  the depth into `references/`. Loading a 60 KB skill "por si acaso" cost ~21k
+  the depth into `references/`. Loading a 60 KB skill "just in case" cost ~21k
   tokens on every call of the session that did it.
 - Check `/usage` once a session passes ~50 turns, or when the monthly quota
   looks like it is draining faster than the work justifies.

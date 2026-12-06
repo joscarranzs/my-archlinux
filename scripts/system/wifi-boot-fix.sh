@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Dejar el arranque de la red coherente antes de reiniciar.
+# Leave the network boot path coherent before rebooting.
 #
-# Qué arregla: NetworkManager puede tener un drop-in que lo hace arrancar después de
-# iwd y, peor, arrastrarlo (`After=iwd.service` + `Wants=iwd.service`). Con el backend
-# en wpa_supplicant, eso pone a iwd y a wpa_supplicant a pelear por la misma placa en
-# cada arranque. El drop-in lo escriben los scripts de prueba de backend iwd; sobra en
-# un sistema que ya usa wpa_supplicant.
+# What it fixes: NetworkManager can carry a drop-in that starts it after iwd and,
+# worse, drags iwd along (`After=iwd.service` + `Wants=iwd.service`). With the
+# wpa_supplicant backend that puts iwd and wpa_supplicant fighting over the same
+# interface on every boot. The iwd backend test scripts wrote it; it is surplus on
+# a system that already runs wpa_supplicant.
 #
-# No toca la conexión actual: sólo archivos de configuración de arranque.
+# It does not touch the current connection: only boot-time configuration files.
 #
 # Uso: sudo wifi-boot-fix.sh [--dry-run]
 set -uo pipefail
@@ -23,53 +23,53 @@ DRY_RUN=0
 say() { printf '\n== %s\n' "$*"; }
 info() { printf '   %s\n' "$*"; }
 fail=0
-check() { # check <descripción> <condición ya evaluada: ok/ko>
+check() { # check <description> <already evaluated condition: ok/ko>
 	if [ "$2" = "ok" ]; then info "✔ $1"; else info "✘ $1"; fail=$((fail + 1)); fi
 }
 
 if [ "$DRY_RUN" = "1" ]; then
 	say "dry run — nothing will be changed"
 	if [ -f "$DROPIN" ]; then
-		info "quitaría $DROPIN ($(systemctl show NetworkManager -p Wants -p After | tr ' ' '\n' | grep -c iwd) referencias a iwd)"
+		info "would remove $DROPIN ($(systemctl show NetworkManager -p Wants -p After | tr ' ' '\n' | grep -c iwd) references to iwd)"
 	else
-		info "el drop-in ya no está"
+		info "the drop-in is not there"
 	fi
 	exit 0
 fi
 
-[ "$(id -u)" = "0" ] || { echo "corré: sudo $0" >&2; exit 1; }
+[ "$(id -u)" = "0" ] || { echo "run: sudo $0" >&2; exit 1; }
 
-say "quitando el drop-in que arrastra iwd al arranque"
+say "removing the drop-in that drags iwd into boot"
 if [ -f "$DROPIN" ]; then
 	rm -f "$DROPIN"
 	info "borrado $DROPIN"
-	rmdir "$DROPIN_DIR" 2>/dev/null && info "directorio vacío eliminado"
+	rmdir "$DROPIN_DIR" 2>/dev/null && info "empty directory removed"
 else
-	info "no estaba"
+	info "it was not there"
 fi
 systemctl daemon-reload
 
-say "verificación del camino de arranque"
-check "backend de NetworkManager es wpa_supplicant" \
+say "checking the boot path"
+check "NetworkManager backend is wpa_supplicant" \
 	"$([ "$(grep -E '^wifi\.backend=' "$NM_CONF" 2>/dev/null | cut -d= -f2)" = "wpa_supplicant" ] && echo ok || echo ko)"
-check "NetworkManager ya no menciona iwd (Wants/After)" \
+check "NetworkManager no longer mentions iwd (Wants/After)" \
 	"$([ "$(systemctl show NetworkManager -p Wants -p After | tr ' ' '\n' | grep -c iwd)" = "0" ] && echo ok || echo ko)"
-check "iwd deshabilitado (no arranca solo)" \
+check "iwd disabled (does not start on its own)" \
 	"$([ "$(systemctl is-enabled iwd 2>&1)" = "disabled" ] && echo ok || echo ko)"
 check "NetworkManager habilitado" \
 	"$([ "$(systemctl is-enabled NetworkManager 2>&1)" = "enabled" ] && echo ok || echo ko)"
 check "wpa_supplicant habilitado" \
 	"$([ "$(systemctl is-enabled wpa_supplicant 2>&1)" = "enabled" ] && echo ok || echo ko)"
-check "systemd-networkd no tiene perfil para wlan" \
+check "systemd-networkd has no profile for wlan" \
 	"$([ ! -f "$NETWORKD_WLAN" ] && echo ok || echo ko)"
 psk=$(nmcli -f 802-11-wireless-security.psk connection show LIB-2396867-5GHz 2>/dev/null | grep -c '<hidden>')
-check "el perfil conserva la contraseña" "$([ "$psk" -ge 1 ] && echo ok || echo ko)"
-check "el perfil tiene autoconnect" \
+check "the profile still carries the password" "$([ "$psk" -ge 1 ] && echo ok || echo ko)"
+check "the profile has autoconnect" \
 	"$([ "$(nmcli -g connection.autoconnect connection show LIB-2396867-5GHz 2>/dev/null)" = "yes" ] && echo ok || echo ko)"
 
 if [ "$fail" = "0" ]; then
-	printf '\n   ✔ arranque coherente: NetworkManager + wpa_supplicant, sin iwd en el medio\n\n'
+	printf '\n   ✔ coherent boot path: NetworkManager + wpa_supplicant, no iwd in between\n\n'
 	exit 0
 fi
-printf '\n   ✘ %s chequeo(s) fallaron: no reinicies todavía\n\n' "$fail"
+printf '\n   ✘ %s check(s) failed: do not reboot yet\n\n' "$fail"
 exit 2

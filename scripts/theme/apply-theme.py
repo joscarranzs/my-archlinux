@@ -14,6 +14,12 @@ ANIMATIONS = ROOT / "theme" / "animations.json"
 TYPOGRAPHY = ROOT / "theme" / "typography.json"
 TEMPLATES = ROOT / "scripts" / "theme" / "templates"
 
+# --check: render everything, compare with what is on disk, write nothing and
+# leave gsettings alone. This is the only way to answer "are the generated
+# surfaces in sync with theme/*.json" without rewriting the desktop.
+CHECK = "--check" in sys.argv[1:]
+DRIFT: list[Path] = []
+
 # Flatten colors into a dot-accessible dict: group.key -> value
 with COLORS.open() as f:
     data = json.load(f)
@@ -152,7 +158,18 @@ def write_atomic(path: Path, text: str) -> None:
     window reads an empty QML file and the whole shell -- the bar included --
     dies with a load error. os.replace is atomic on one filesystem: the watcher
     sees old or new, never a half-written file.
+
+    Under --check nothing is written: the rendered text is compared with what is
+    on disk and a difference is reported as drift.
     """
+    if CHECK:
+        current = path.read_text() if path.exists() else None
+        if current != text:
+            DRIFT.append(path)
+            print(f"DRIFT {path}")
+        else:
+            print(f"ok    {path}")
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(text)
@@ -1011,7 +1028,11 @@ for retired in RETIRED_HERDR_THEMES:
     for directory in (herdr_theme_out.parent, herdr_theme_mirror_out.parent):
         stale = directory / retired
         if stale.name != herdr_theme_out.name and stale.exists():
-            stale.unlink()
+            if CHECK:
+                print(f"DRIFT {stale} (would be removed)")
+                DRIFT.append(stale)
+            else:
+                stale.unlink()
 yazi_theme_out.parent.mkdir(parents=True, exist_ok=True)
 write_atomic(yazi_theme_out, render(yazi_theme_tpl))
 write_atomic(starship_out, render(starship_tpl))
@@ -1026,7 +1047,11 @@ for stale_skin in hermes_skin_out.parent.glob("*.yaml"):
         continue
     try:
         if GENERATED_MARKER in stale_skin.read_text(errors="ignore"):
-            stale_skin.unlink()
+            if CHECK:
+                print(f"DRIFT {stale_skin} (name no longer matches the palette)")
+                DRIFT.append(stale_skin)
+            else:
+                stale_skin.unlink()
     except OSError as exc:
         print(f"apply-theme.py: could not retire {stale_skin}: {exc}", file=sys.stderr)
 
@@ -1035,8 +1060,16 @@ for stale_skin in hermes_skin_out.parent.glob("*.yaml"):
 # and no second palette to keep in step through a script.
 
 # The Neovim config is a separate repository (joscarranzs/neovim-config), not a
-# submodule: clone it on its own. The theme generator only writes `theme.lua`
-# when that directory already exists.
+# submodule: clone it on its own. Its colourscheme is hand-owned there, because
+# the desktop palette is pitched for large surfaces and does not work as running
+# text; nothing here writes into that repository.
+
+if CHECK:
+    if DRIFT:
+        print(f"\n{len(DRIFT)} generated file(s) out of sync with theme/*.json")
+        sys.exit(1)
+    print("\nall generated files in sync with theme/*.json")
+    sys.exit(0)
 
 print(f"Wrote {hypr_color_out}")
 print(f"Wrote {hypr_look_out}")
