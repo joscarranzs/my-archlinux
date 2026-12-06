@@ -8,7 +8,7 @@ herdr-core
 hermes
 hermes-acp
 hermes-agent
-# Manual script: compact the Hermes state.db (see tools-hermes skill)
+# Manual script: compact the Hermes state.db (scripts/system, documented in README)
 hermes-db-compact
 # jq: static binary dropped into ~/.local/bin (not the pacman package)
 jq

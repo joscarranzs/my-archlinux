@@ -84,8 +84,9 @@ own repository, `joscarranzs/neovim-config`. Clone it separately:
 git clone git@github.com:joscarranzs/neovim-config.git ~/.config/nvim
 ```
 
-`scripts/theme/apply-theme.py` writes `~/.config/nvim/theme.lua` only when that
-directory already exists, so the order of both steps does not matter.
+The editor keeps its own colourscheme (`~/.config/nvim/theme.lua`, hand-owned):
+the desktop palette is pitched for large surfaces, and its muted accents do not
+survive as running text. `apply-theme.py` does not touch that file.
 
 ## Theme
 
@@ -97,22 +98,36 @@ Colors, look, and animations are defined in `theme/`. Edit any JSON and run:
 
 ## Hyprland
 
-Config entry point: `config/hypr/hyprland.lua`. Validate with:
+Config entry point: `config/hypr/hyprland.lua`. In the live session, reload and
+read the errors:
 
 ```bash
-hyprland --verify-config -c ~/.config/hypr/hyprland.lua
+hyprctl reload && hyprctl configerrors
 ```
 
-## Idle / Lock (suspend disabled)
+`hyprland --verify-config -c ~/.config/hypr/hyprland.lua` also parses a file
+without a session, but it **runs the config**: the `exec_cmd` lines launch the
+bar, the wallpaper renderer and the captive-portal watcher as a side effect. Use
+it when the compositor is not up; their locks keep the duplicates out.
 
-**Suspend is disabled for now** (`etc/systemd/logind.conf.d/00-suspend.conf`):
-`HandleLidSwitch`, `HandleLidSwitchExternalPower`, `HandleLidSwitchDocked` and
-`HandleSuspendKey` are all `ignore`. The machine lives on AC and the lid/sleep
-flow is going to be rebuilt from scratch. Closing the lid does nothing;
-`systemctl suspend` still works by hand, only the automatic triggers are off.
+## Idle / Lock / Suspend
+
+logind does not act on the lid (`etc/systemd/logind.conf.d/00-suspend.conf`):
+`HandleLidSwitch*`, `HandleSuspendKey` and `IdleAction` are `ignore`, because
+logind freezing `user.slice` before anything can lock is what made the desktop
+flash on every resume. The lid is owned by the Hyprland switch bind instead:
+
+```
+lid close -> scripts/session/lock-and-suspend.sh -> lock -> wait for the lock
+surface's marker -> systemctl suspend
+```
+
+`locked = true` on that bind means a second lid close while locked still
+suspends. Manual `systemctl suspend` works but skips the lock; route it through
+the script if the session must be locked first.
 
 Idle is handled by **hypridle** (`config/hypr/hypridle.conf`, user unit
-`hypridle.service`), which only locks now:
+`hypridle.service`), which only locks — it never sleeps the machine:
 
 - Battery: lock after 9 min (`timeout = 540`, conditional on `scripts/session/on-battery.sh`).
 - AC power: lock after 24 min (`timeout = 1440`).

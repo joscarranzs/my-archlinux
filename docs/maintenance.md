@@ -21,10 +21,10 @@ branch and the backup kept the same tree hash, and only the dead blobs went
 away. Every commit hash changed, so anything else that tracks this branch must
 re-clone instead of pull.
 
-The pre-rewrite history stays reachable on the remote as the tags
-`archive/2026-09-24-pre-rewrite` and `snapshot/pre-rewrite-config` (the old
-`backup/pre-rewrite-20261111` branch was retired in favour of tags); keep them
-until no clone is behind, otherwise the old blobs stay served there.
+The pre-rewrite history was served as the tags `archive/2026-09-24-pre-rewrite`
+and `snapshot/pre-rewrite-config`. Both are gone from this clone and from
+`origin` (`git tag` and `git ls-remote --tags origin` are empty), so the old
+blobs are no longer served anywhere — the rewrite is final.
 
 `wallpapers/list/` is gitignored now: image collections live outside the
 repository (they are dropped into `~/.wallpapers/current`), because a single
