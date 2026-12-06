@@ -214,11 +214,13 @@ def report(window_s: int | None = None, label: str = "") -> str:
 
 
 def _note(kind: str, before: int, after: int, spill_path: Path | None, recovery: str) -> str:
+    """The provenance stamp. Short on purpose: it rides every compacted result.
+
+    The percentage is the whole claim; byte counts and a token estimate said the
+    same thing three times, at ~90 bytes per result.
+    """
     saved = _pct(before, after)
-    text = (
-        f"{STAMP} {kind} · {C.fmt_bytes(before)}→{C.fmt_bytes(after)} B (-{saved})"
-        f" · est {before // 4:,}→{after // 4:,} tok"
-    )
+    text = f"{STAMP} {kind} -{saved.lstrip('-')}"
     if spill_path:
         text += f" · full: {spill_path}"
     else:
@@ -228,10 +230,10 @@ def _note(kind: str, before: int, after: int, spill_path: Path | None, recovery:
 
 def _recovery_hint(tool: str) -> str:
     if tool in ("terminal", "process_manage"):
-        return "the full text was not saved; re-run with a narrower filter"
+        return "re-run narrower"
     if tool == "read_file":
-        return "the full text was not saved; re-read with offset/limit for the rest"
-    return "the full text was not saved; re-run with a tighter argument"
+        return "re-read with offset/limit"
+    return "re-run tighter"
 
 
 def _decorate(shrink: C.Shrink, original: str, tool: str, spill_path: Path | None) -> str:

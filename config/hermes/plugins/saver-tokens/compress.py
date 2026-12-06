@@ -434,6 +434,31 @@ def shrink_jsonl(text: str) -> str | None:
 # --------------------------------------------------------------------------- #
 
 
+# Lines longer than this are cut in the middle when they carry no failure.
+# A journal line from docker/k8s re-states context in a 300-char JSON; the head
+# identifies who spoke and the tail carries the detail. The middle is padding.
+_ELIDE_OVER = 190
+_ELIDE_HEAD = 105
+_ELIDE_TAIL = 70
+
+
+def elide_middle(line: str) -> str:
+    """Cut the middle of an over-long, non-decisive line, and say how much went.
+
+    Never applied to a line that carries a failure or a severity token: those
+    must survive character for character (``test_sparse_log_keeps_every_error_verbatim``).
+    """
+    size = len(line)
+    if size <= _ELIDE_OVER or _HARD.search(line):
+        return line
+    if re.search(r"\b(?:ERROR|FATAL|CRITICAL|PANIC|SEVERE|WARN|WARNING|Traceback)\b", line):
+        return line
+    dropped = size - _ELIDE_HEAD - _ELIDE_TAIL
+    if dropped < 40:
+        return line
+    return f"{line[:_ELIDE_HEAD]} …[{dropped} chars elided]… {line[-_ELIDE_TAIL:]}".strip()
+
+
 def shrink_log(text: str) -> str | None:
     """Keep decisive lines plus local context; collapse repeats.
 
@@ -454,7 +479,7 @@ def shrink_log(text: str) -> str | None:
     for start, end in spans[:200]:
         if kept:
             kept.append("  ...")
-        kept.extend(_dedupe(lines[start : end + 1]))
+        kept.extend(elide_middle(line) for line in _dedupe(lines[start : end + 1]))
     if len(spans) > 200:
         kept.append(f"  ... and {len(spans) - 200} more spans")
 
@@ -586,12 +611,55 @@ def _common_dir_prefix(lines: list[str]) -> str:
     return prefix if shared >= len(lines) * 0.9 else ""
 
 
+_VERSION = re.compile(r"^(?:[rv]?\d[\w.+~:]*|\d+)(?:[.\-+~:][\w.+~:\-]+)+$")
+_TWO_COL = re.compile(r"^(\S+)[ \t]+(\S+)$")
+
+
+def shrink_name_version(text: str) -> str | None:
+    """``pacman -Q`` / ``pip freeze`` / ``npm ls``: every name, versions elided.
+
+    The names are the payload — they answer "is X installed". The version column
+    is half the bytes and is re-derivable with one targeted query, which is
+    cheaper than shipping 400 versions the model will not read.
+
+    Three guards keep prose and metric dumps out: every row two columns, every
+    second column a dotted/separated version string, every name distinct. A list
+    of ``cpu 12.5`` samples repeats its first column and is declined.
+    """
+    lines = [ln for ln in _lines(text) if ln.strip()]
+    if len(lines) < 40:
+        return None
+    names: list[str] = []
+    for line in lines:
+        match = _TWO_COL.match(line.strip())
+        if not match or not _VERSION.match(match.group(2)):
+            return None
+        names.append(match.group(1))
+    if len(set(names)) != len(names):
+        return None
+    head = (f"name list: {_num(len(names))} entries, versions elided "
+            f"(query one name for its version):")
+    body = [head, *names]
+    return "\n".join(_budget(body, MAX_SUMMARY_BYTES, "names dropped to fit", at=1))
+
+
+def _dir_tally(paths: list[str]) -> list[tuple[str, int]]:
+    counts: dict[str, int] = {}
+    for path in paths:
+        key = path.rsplit("/", 1)[0] + "/" if "/" in path else "."
+        counts[key] = counts.get(key, 0) + 1
+    return sorted(counts.items(), key=lambda kv: -kv[1])
+
+
 def shrink_prefix(text: str) -> str | None:
     """Lossless: emit a repeated path prefix once, then the bare suffixes.
 
     ``find`` and ``grep -rn`` repeat the same 40-char directory on every line.
     Printing it once and stripping it is a pure win: any path is reconstructible
     exactly, so nothing is lost.
+
+    With many distinct directories no single prefix exists; then the listing is
+    grouped by directory with every path of a thin directory kept whole.
     """
     lines = [ln for ln in _lines(text) if ln.strip()]
     if len(lines) < 30:
@@ -599,6 +667,27 @@ def shrink_prefix(text: str) -> str | None:
     prefix = _common_dir_prefix(lines)
     if not prefix:
         return None
+    tally = _dir_tally(lines)
+    if len(tally) >= 8:
+        # Grouped form: the shape of the tree is what is being asked for.
+        out = [f"path list: {_num(len(lines))} entries in {_num(len(tally))} directories:"]
+        rest = []
+        for directory, count in tally:
+            if count >= 4:
+                out.append(f"  {count:>4}  {directory}")
+            else:
+                rest.append(directory)
+        shown = [ln for ln in lines if (ln.rsplit("/", 1)[0] + "/" if "/" in ln else ".") in rest]
+        if shown:
+            short = _common_dir_prefix(shown) or ""
+            out.append(f"  {_num(len(shown))} entries in {_num(len(rest))} thin directories "
+                       f"(prefix `{short}` elided):" if short else
+                       f"  {_num(len(shown))} entries in {_num(len(rest))} thin directories:")
+            cut = [ln[len(short):] if short and ln.startswith(short) else ln for ln in shown]
+            out.extend(f"    {ln}" for ln in cut[:80])
+            if len(cut) > 80:
+                out.append(f"    ... and {_num(len(cut) - 80)} more")
+        return "\n".join(_budget(out, MAX_SUMMARY_BYTES, "entries dropped to fit", at=1))
     bare = [ln[len(prefix):] if ln.startswith(prefix) else ln for ln in lines]
     head = f"path list: {_num(len(lines))} entries under `{prefix}`"
     out = _budget([head, *bare], MAX_SUMMARY_BYTES, "entries dropped to fit")
@@ -684,7 +773,7 @@ _UNIT = {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}
 
 
 def shrink_size_list(text: str) -> str | None:
-    """``du``/``ls -lS`` output: the largest entries, verbatim, plus the count."""
+    """``du``/``ls -lS`` output: totals per directory, then the largest entries."""
     lines = [ln for ln in _lines(text) if ln.strip()]
     parsed = []
     for line in lines:
@@ -692,15 +781,41 @@ def shrink_size_list(text: str) -> str | None:
         if not match:
             continue
         size = float(match.group(1)) * _UNIT.get(match.group(2).upper(), 1)
-        parsed.append((size, line.strip()))
+        parsed.append((size, line.strip(), match.group(3).strip()))
     if len(parsed) < 40 or len(parsed) < len(lines) * 0.8:
         return None
+
+    tally = _dir_tally([path for _, _, path in parsed])
+    total = sum(size for size, _, _ in parsed)
+    if len(tally) >= 8:
+        kept = [f"size list: {_num(len(parsed))} entries, {_fmt_units(total)} total, "
+                f"per directory:"]
+        sums: dict[str, float] = {}
+        for size, _, path in parsed:
+            key = path.rsplit("/", 1)[0] + "/" if "/" in path else "."
+            sums[key] = sums.get(key, 0.0) + size
+        for directory, _ in tally[:15]:
+            kept.append(f"  {_fmt_units(sums[directory]):>9}  {directory}")
+        if len(tally) > 15:
+            kept.append(f"  ... and {_num(len(tally) - 15)} more directories")
+        parsed.sort(key=lambda pair: -pair[0])
+        kept.append("largest entries:")
+        kept.extend(line for _, line, _ in parsed[:12])
+        return "\n".join(_budget(kept, MAX_SUMMARY_BYTES, "entries dropped to fit"))
+
     parsed.sort(key=lambda pair: -pair[0])
     kept = [f"size list: {_num(len(parsed))} entries, largest 60 first:"]
-    kept.extend(line for _, line in parsed[:60])
+    kept.extend(line for _, line, _ in parsed[:60])
     if len(parsed) > 60:
         kept.append(f"  ... and {_num(len(parsed) - 60)} smaller entries")
     return "\n".join(_budget(kept, MAX_SUMMARY_BYTES, "entries dropped to fit"))
+
+
+def _fmt_units(size: float) -> str:
+    for unit, scale in (("G", 1e9), ("M", 1e6), ("K", 1e3)):
+        if size >= scale:
+            return f"{size / scale:.1f}{unit}"
+    return f"{int(size)}B"
 
 
 # --------------------------------------------------------------------------- #
@@ -781,6 +896,10 @@ def shrink_text(text: str, *, path: str | None = None, command: str | None = Non
         out = shrink_log(text)
         if out:
             return Shrink(out, "log")
+
+    out = shrink_name_version(text)
+    if out:
+        return Shrink(out, "names", "version column elided, every name kept")
 
     out = shrink_systemd(text)
     if out:

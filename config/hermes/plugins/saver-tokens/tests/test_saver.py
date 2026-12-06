@@ -319,5 +319,55 @@ class TestHooks(unittest.TestCase):
         self.assertIsNone(out)
 
 
+class TestListings(unittest.TestCase):
+    """The three shape-specific passes added for inventories and trees."""
+
+    def test_name_version_keeps_every_name_and_drops_versions(self):
+        rows = [f"pkg-{i} 1.{i}.0-{i % 3}" for i in range(120)]
+        names = {r.split()[0] for r in rows}
+        shrink = C.compress("\n".join(rows))
+        assert shrink is not None
+        self.assertEqual(shrink.kind, "names")
+        for name in names:
+            self.assertIn(name, shrink.text)
+        self.assertNotIn("1.7.0-1", shrink.text)
+
+    def test_two_column_prose_is_not_an_inventory(self):
+        rows = [f"word{i} definition{i}" for i in range(120)]
+        shrink = C.compress("\n".join(rows))
+        if shrink is not None:
+            self.assertNotEqual(shrink.kind, "names")
+
+    def test_repeated_metric_column_is_not_an_inventory(self):
+        rows = [f"cpu {i % 90 + 1}.5" for i in range(120)]
+        shrink = C.compress("\n".join(rows))
+        if shrink is not None:
+            self.assertNotEqual(shrink.kind, "names")
+
+    def test_path_list_groups_by_directory(self):
+        paths = [f"/home/u/proj/dirs/d{sub}/file_{i}.py"
+                 for sub in range(12) for i in range(6)]
+        shrink = C.compress("\n".join(paths))
+        assert shrink is not None
+        self.assertIn("directories", shrink.text)
+        self.assertLess(C.byte_len(shrink.text), C.byte_len("\n".join(paths)) * 0.75)
+
+    def test_size_list_groups_by_directory(self):
+        rows = [f"{i % 900 + 1}.0K\t/home/u/proj/dirs/d{sub}/blob{i}" for sub in range(10) for i in range(12)]
+        shrink = C.compress("\n".join(rows))
+        assert shrink is not None
+        self.assertEqual(shrink.kind, "sizes")
+        self.assertIn("total", shrink.text)
+
+    def test_single_directory_paths_keep_every_name(self):
+        base = "/home/u/.dotfiles/config/hermes/plugins/saver-tokens/"
+        paths = [f"{base}module_{i}.py" for i in range(200)]
+        shrink = C.compress("\n".join(paths))
+        assert shrink is not None
+        self.assertNotIn("directories:", shrink.text)
+        for path in paths:
+            self.assertIn(path[len(base):], shrink.text)
+
+
 if __name__ == "__main__":
     unittest.main()
