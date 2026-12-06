@@ -28,7 +28,7 @@ That is the only way the separation is real rather than a prompt asking nicely.
 
 | Role | Model | Toolset | Cannot |
 |---|---|---|---|
-| `analyst` | `deepseek/deepseek-v4-pro` | web, file, skills, vision | write product code, run commands |
+| `analyst` | `deepseek/deepseek-v4-pro-0813` | web, file, skills, vision | write product code, run commands |
 | `writer` | `tencent/hy4-flash` | file, search, skills | run commands |
 | `executor` | `tencent/hy4-flash` | terminal | edit code |
 | `documenter` | `tencent/hy4-flash` | file, skills | touch anything but docs |
