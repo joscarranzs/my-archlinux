@@ -32,3 +32,33 @@ and neither a bare `xterm-256color` nor Ghostty changed behaviour.
 
 The desktop app needed no patch: `apps/desktop/src/app/chat/composer/index.tsx` already
 submits only when `!event.shiftKey`.
+
+## 0002 — Priority is a rank: one active card per rank
+
+Two active cards could share a priority. `task_intake` checked before filing, the CLI did not,
+and `kanban edit --priority` could collide with either. The panel paints the rank as the order
+of the list, so a duplicate reorders it silently.
+
+The invariant now lives where it cannot be bypassed — a partial unique index on `priority` —
+and the dialog stays in the CLI, where the caller can act on it:
+
+| File | Symbol |
+| --- | --- |
+| `hermes_cli/kanban_db_connect.py` | `_migrate_add_optional_columns` (index + legacy dedupe) |
+| `hermes_cli/kanban.py` | `_priority_holder`, used by `_cmd_create` and `_cmd_edit` |
+| `tests/hermes_cli/test_kanban_unique_priority.py` | the six cases below |
+
+The index is partial on status (`priority > 0 AND status NOT IN ('done','archived')`), so a
+finished card keeps its rank while freeing the slot. A board written before the constraint may
+already hold duplicates, so the migration demotes all but the earliest (`created_at`, then `id`)
+first: without that pass the index insert fails and the board never opens.
+
+Verified: six new pytest cases (create, edit, editing to its own rank, `done` freeing the rank,
+legacy dedupe plus index, the DB layer refusing a second holder) and the existing kanban CLI
+suite, 16 passed together; the patch round-trips through `apply.sh` on a clean tree, rebuilt
+`dist` included; a live `hermes kanban create --priority 2` answers
+`priority P2 already in use by t_…; reprioritize first` and writes nothing.
+
+A status change back from `done` is guarded by the index alone — a raw `IntegrityError` rather
+than a sentence. No CLI path does that today, so no speculative check was added.
+

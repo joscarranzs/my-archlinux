@@ -26,10 +26,10 @@ name="${1:-$(basename "$0" .sh)}"
 
 case "$name" in
 	launcher | webapp) mode=plain ;;
-	calendar | brightness | wifi | tokens | battery | monitor | volume) mode=toggle ;;
+	calendar | brightness | wifi | tokens | battery | monitor | volume | power) mode=toggle ;;
 	*)
 		echo "panel.sh: unknown surface '${name}'" >&2
-		echo "known: launcher webapp calendar brightness wifi tokens battery monitor volume" >&2
+		echo "known: launcher webapp calendar brightness wifi tokens battery monitor volume power" >&2
 		exit 2
 		;;
 esac

@@ -16,6 +16,11 @@ every launch: patched -> no-op, fresh tree -> patch it (the next launch
 rebuilds the bundle and keeps it), unknown shape -> leave it alone (fail open:
 a stale echo is not worth a broken TUI).
 
+One anchor, one replacement: a second anchored edit would let the tree end up
+half-patched when upstream drifts. The anchor spans the echo row and the
+`parseSlashCommand` call after it, because the guard reuses that parse instead
+of running it twice.
+
 usage: tui-patch.py [--check] [--revert]
 """
 
@@ -28,13 +33,26 @@ import sys
 from pathlib import Path
 
 ORIGINAL = (
+    "        const slash = prepareSlashSubmission(full, submissionTokens)\n"
+    "\n"
     "        appendMessage({ kind: 'slash', role: 'system', text: slash.display })\n"
+    "        composerActions.pushHistory(toHistory)\n"
+    "\n"
+    "        const parsed = parseSlashCommand(full)\n"
 )
 PATCHED = (
-    "        if (parseSlashCommand(full).name !== 'improve')\n"
+    "        const slash = prepareSlashSubmission(full, submissionTokens)\n"
+    "        const parsed = parseSlashCommand(full)\n"
+    "\n"
+    "        // `/improve` rewrites the draft into its own message, so echoing the\n"
+    "        // command line would print the same words twice in the transcript.\n"
+    "        if (parsed.name !== 'improve') {\n"
     "          appendMessage({ kind: 'slash', role: 'system', text: slash.display })\n"
+    "        }\n"
+    "\n"
+    "        composerActions.pushHistory(toHistory)\n"
 )
-MARKER = "name !== 'improve'"
+MARKER = "if (parsed.name !== 'improve') {"
 
 
 def source_path() -> Path:

@@ -239,6 +239,8 @@ battery_appearance_out = Path.home() / ".config" / "quickshell" / "battery" / "A
 battery_materialicon_out = Path.home() / ".config" / "quickshell" / "battery" / "components" / "MaterialIcon.qml"
 monitor_appearance_out = Path.home() / ".config" / "quickshell" / "monitor" / "Appearance.qml"
 monitor_materialicon_out = Path.home() / ".config" / "quickshell" / "monitor" / "components" / "MaterialIcon.qml"
+power_appearance_out = Path.home() / ".config" / "quickshell" / "power" / "Appearance.qml"
+power_materialicon_out = Path.home() / ".config" / "quickshell" / "power" / "components" / "MaterialIcon.qml"
 # herdr keys its themes by filename and config/herdr-app/settings.json points at
 # this name, so the file follows the palette instead of keeping the name of the
 # palette it used to hold. The previous one is unlinked below: a theme file left
@@ -307,6 +309,7 @@ tokens_appearance_tpl = (TEMPLATES / "tools" / "quickshell-tokens-appearance.qml
 kanban_appearance_tpl = (TEMPLATES / "tools" / "quickshell-kanban-appearance.qml.tpl").read_text()
 battery_appearance_tpl = (TEMPLATES / "tools" / "quickshell-battery-appearance.qml.tpl").read_text()
 monitor_appearance_tpl = (TEMPLATES / "tools" / "quickshell-monitor-appearance.qml.tpl").read_text()
+power_appearance_tpl = (TEMPLATES / "tools" / "quickshell-power-appearance.qml.tpl").read_text()
 herdr_theme_tpl = (TEMPLATES / "tools" / "herdr-theme.json.tpl").read_text()
 yazi_theme_tpl = (TEMPLATES / "tools" / "yazi-theme.toml.tpl").read_text()
 starship_tpl = (TEMPLATES / "tools" / "starship.toml.tpl").read_text()
@@ -838,6 +841,7 @@ TEMPLATE_SPEC = {
     "quickshell-kanban-appearance.qml.tpl": kanban_appearance_tpl,
     "quickshell-battery-appearance.qml.tpl": battery_appearance_tpl,
     "quickshell-monitor-appearance.qml.tpl": monitor_appearance_tpl,
+    "quickshell-power-appearance.qml.tpl": power_appearance_tpl,
     "herdr-theme.json.tpl": herdr_theme_tpl,
     "yazi-theme.toml.tpl": yazi_theme_tpl,
     "starship.toml.tpl": starship_tpl,
@@ -858,6 +862,7 @@ APPEARANCE_TEMPLATES = {
     "kanban": kanban_appearance_tpl,
     "launcher": launcher_appearance_tpl,
     "monitor": monitor_appearance_tpl,
+    "power": power_appearance_tpl,
     "tokens": tokens_appearance_tpl,
     "volume": volume_appearance_tpl,
     "webapp": webapp_appearance_tpl,
@@ -867,11 +872,11 @@ APPEARANCE_TEMPLATES = {
 # legend is the recipe the others were reworked onto, not because it needed a
 # new file.
 LEGEND_PANELS = ("launcher", "brightness", "calendar", "kanban", "battery",
-                 "monitor", "tokens", "volume", "wifi")
+                 "monitor", "power", "tokens", "volume", "wifi")
 # Panels built out of cards. The launcher is a grid and the kanban's lanes own
 # their metric, so neither takes a card; the bar takes one for its toasts.
-CARD_PANELS = ("bar", "battery", "brightness", "calendar", "monitor", "tokens",
-               "volume", "webapp", "wifi")
+CARD_PANELS = ("bar", "battery", "brightness", "calendar", "monitor", "power",
+               "tokens", "volume", "webapp", "wifi")
 check_type_scale(APPEARANCE_TEMPLATES)
 check_metric_roles(APPEARANCE_TEMPLATES)
 GILT_TEMPLATES = dict(APPEARANCE_TEMPLATES)
@@ -1010,6 +1015,10 @@ monitor_appearance_out.parent.mkdir(parents=True, exist_ok=True)
 monitor_materialicon_out.parent.mkdir(parents=True, exist_ok=True)
 write_atomic(monitor_appearance_out, render(monitor_appearance_tpl))
 write_atomic(monitor_materialicon_out, render(launcher_materialicon_tpl))
+power_appearance_out.parent.mkdir(parents=True, exist_ok=True)
+power_materialicon_out.parent.mkdir(parents=True, exist_ok=True)
+write_atomic(power_appearance_out, render(power_appearance_tpl))
+write_atomic(power_materialicon_out, render(launcher_materialicon_tpl))
 for _legend_panel in LEGEND_PANELS:
     _legend_out = (Path.home() / ".config" / "quickshell" / _legend_panel
                    / "components" / "LegendRow.qml")

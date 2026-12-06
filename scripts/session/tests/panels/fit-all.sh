@@ -28,6 +28,7 @@ PANELS=(
 	"volume:VolumePanel"
 	"brightness:BrightnessPanel"
 	"battery:BatteryPanel"
+	"power:PowerPanel"
 )
 
 # The output's own pixel size: the frame every plaque is measured against.
