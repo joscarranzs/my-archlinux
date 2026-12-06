@@ -28,11 +28,16 @@ That is the only way the separation is real rather than a prompt asking nicely.
 
 | Role | Model | Toolset | Cannot |
 |---|---|---|---|
-| `analyst` | `qwen4-max` | web, file, skills, vision | write product code, run commands |
-| `writer` | `kimi-k3.1-pro` | file, search, skills | run commands |
-| `executor` | `mimo-v2.6-flash` | terminal | edit code |
-| `documenter` | `minimax-m4` | file, skills | touch anything but docs |
-| leader | this session | everything | — |
+| `analyst` | `deepseek/deepseek-v4-pro` | web, file, skills, vision | write product code, run commands |
+| `writer` | `tencent/hy4-flash` | file, search, skills | run commands |
+| `executor` | `tencent/hy4-flash` | terminal | edit code |
+| `documenter` | `tencent/hy4-flash` | file, skills | touch anything but docs |
+| leader | `deepseek/deepseek-v4.1-flash-1017` | everything | — |
+
+Three models, five jobs, all on Nous Portal. The pro is spent on the one role
+whose job is thinking; everything mechanical rides the cheap flash. Frontier
+models buy headroom for teams of engineers — one person needs work that
+finishes.
 
 ## The pipeline
 

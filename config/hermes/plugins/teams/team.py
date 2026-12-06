@@ -27,11 +27,21 @@ from pathlib import Path
 # Roles
 # --------------------------------------------------------------------------- #
 
-# model / toolsets / job, and nothing else. Change a model here, run
-# `/teams init` again, and the profile is updated in place.
+# All roles ride Nous Portal. Three models cover five jobs: a cheap flash for
+# the leader and for everything mechanical, a pro for the one role whose job is
+# thinking. Frontier models are for teams of engineers; one person needs work
+# that finishes, not the largest brain in the catalogue.
+PROVIDER = "nous"
+FLASH = "deepseek/deepseek-v4.1-flash-1017"
+HY_FLASH = "tencent/hy4-flash"
+PRO = "deepseek/deepseek-v4-pro"
+
+LEADER_MODEL = FLASH
+
 ROLES: dict[str, dict] = {
     "analyst": {
-        "model": "qwen4-max",
+        "model": PRO,
+        "provider": PROVIDER,
         "toolsets": "web, file, skills, vision",
         "description": "Architecture, requirements and QA. Designs before code exists.",
         "brief": (
@@ -46,7 +56,8 @@ ROLES: dict[str, dict] = {
         ),
     },
     "writer": {
-        "model": "kimi-k3.1-pro",
+        "model": HY_FLASH,
+        "provider": PROVIDER,
         "toolsets": "file, search, skills",
         "description": "Writes and fixes code from a spec. No terminal, no decisions.",
         "brief": (
@@ -58,7 +69,8 @@ ROLES: dict[str, dict] = {
         ),
     },
     "executor": {
-        "model": "mimo-v2.6-flash",
+        "model": HY_FLASH,
+        "provider": PROVIDER,
         "toolsets": "terminal",
         "description": "Runs commands and reports raw output. Never edits code.",
         "brief": (
@@ -71,7 +83,8 @@ ROLES: dict[str, dict] = {
         ),
     },
     "documenter": {
-        "model": "minimax-m4",
+        "model": HY_FLASH,
+        "provider": PROVIDER,
         "toolsets": "file, skills",
         "description": "Writes README, guides and docstrings from the finished code.",
         "brief": (
@@ -233,7 +246,7 @@ def ensure_profile(role: str, *, timeout: int = 180) -> dict:
                     "error": (created.stderr or created.stdout).strip()[-300:]}
         notes.append("created")
     for key, value in (("model.default", spec["model"]),
-                       ("model.provider", "opencode-go"),
+                       ("model.provider", spec.get("provider") or PROVIDER),
                        ("platform_toolsets.cli", f"[{spec['toolsets']}]")):
         subprocess.run([hermes_bin(), "-p", role, "config", "set", key, value],
                        capture_output=True, text=True, timeout=timeout)

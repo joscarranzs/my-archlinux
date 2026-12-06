@@ -67,7 +67,7 @@ def _roles() -> str:
     lines = ["rol        modelo              qué hace", "-" * 74]
     for role, spec in T.ROLES.items():
         lines.append(f"{role:<10} {spec['model']:<19} {spec['description']}")
-    lines.append(f"{T.LEADER:<10} {'(esta sesión)':<19} orquesta, aprueba el lote, responde")
+    lines.append(f"{T.LEADER:<10} {T.LEADER_MODEL:<19} orquesta, aprueba el lote, responde")
     return "\n".join(lines)
 
 

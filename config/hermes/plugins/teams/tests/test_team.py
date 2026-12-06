@@ -53,19 +53,22 @@ class TestRoles(unittest.TestCase):
     def test_every_role_pins_a_model_and_a_toolset(self):
         for role, spec in T.ROLES.items():
             self.assertTrue(spec["model"], role)
+            self.assertTrue(spec["provider"], role)
             self.assertTrue(spec["toolsets"], role)
             self.assertTrue(spec["brief"], role)
+
+    def test_roles_share_three_models_at_most(self):
+        models = {spec["model"] for spec in T.ROLES.values()}
+        self.assertLessEqual(len(models), 3, "three models cover five jobs")
+        self.assertEqual(T.ROLES["analyst"]["model"], T.PRO, "analysis gets the pro")
+        for role in ("writer", "executor", "documenter"):
+            self.assertEqual(T.ROLES[role]["model"], T.HY_FLASH)
 
     def test_executor_cannot_edit_files(self):
         self.assertNotIn("file", T.ROLES["executor"]["toolsets"].split(","))
 
     def test_writer_cannot_run_commands(self):
         self.assertNotIn("terminal", T.ROLES["writer"]["toolsets"])
-
-    def test_models_are_distinct(self):
-        models = [spec["model"] for spec in T.ROLES.values()]
-        self.assertEqual(len(models), len(set(models)), "each role needs its own model")
-
 
 class TestPipeline(unittest.TestCase):
     def setUp(self):
