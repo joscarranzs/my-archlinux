@@ -13,7 +13,8 @@ says how to recover instead of pointing at nothing.
 
 ## Why this exists
 
-`caveman-shrink` proved the idea on one seam (`transform_terminal_output`). It
+`caveman-shrink` (retired now that this plugin covers its seam) proved the idea
+on one seam (`transform_terminal_output`). It
 leaves most of a session's bill untouched: `search_files`, `read_file`,
 `execute_code`, connectors and every MCP tool go through
 `transform_tool_result`, which nothing was watching. `saver-tokens` covers both

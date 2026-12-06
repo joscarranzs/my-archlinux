@@ -36,11 +36,12 @@ ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: the two local plugins. Hermes resolves these paths, so the
+# Hermes agent: the three local plugins. Hermes resolves these paths, so the
 # symlinks (not copies) are what keeps them editable here.
 mkdir -p ~/.hermes/plugins
-ln -s ~/.dotfiles/config/hermes/plugins/caveman-shrink ~/.hermes/plugins/caveman-shrink
-ln -s ~/.dotfiles/config/hermes/plugins/caveman-voice ~/.hermes/plugins/caveman-voice
+for p in improve-prompt saver-tokens task-intake; do
+  ln -sfn ~/.dotfiles/config/hermes/plugins/$p ~/.hermes/plugins/$p
+done
 
 # apply theme
 ./scripts/theme/apply-theme.py
