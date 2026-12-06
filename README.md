@@ -26,12 +26,16 @@ Personal Arch Linux dotfiles for Hyprland + Quickshell.
 ```bash
 git clone git@github.com:joscarranzs/my-archlinux.git ~/.dotfiles
 cd ~/.dotfiles
-# symlink configs (manual or via stow). config/hermes is skipped by the loop: the
-# agent reads it from ~/.hermes, not from ~/.config.
+# symlink configs (manual or via stow). Two entries are skipped: config/hermes
+# (the agent reads it from ~/.hermes) and config/systemd, because the live
+# ~/.config/systemd also holds the CLI-written hermes-gateway.service, so only
+# the hand-written drop-in is linked below.
 for d in ~/.dotfiles/config/*; do
-  [ "$(basename "$d")" = hermes ] && continue
+  case "$(basename "$d")" in hermes|systemd) continue ;; esac
   ln -s "$d" ~/.config/
 done
+ln -s ~/.dotfiles/config/systemd/user/xdg-desktop-portal.service.d \
+  ~/.config/systemd/user/xdg-desktop-portal.service.d
 ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
