@@ -34,7 +34,11 @@ from pathlib import Path
 PROVIDER = "nous"
 FLASH = "deepseek/deepseek-v4.1-flash-1017"
 HY_FLASH = "tencent/hy4-flash"
-PRO = "deepseek/deepseek-v4-pro"
+# The October 17 snapshot, not `v4-pro`: same model, input 10x cheaper
+# ($0.131 vs $1.320 per 1M), and an analyst is almost all input.
+# `~deepseek/deepseek-pro-latest` points at the same rates today, but an alias
+# that rotates is how a pipeline breaks on a Tuesday for no reason.
+PRO = "deepseek/deepseek-v4-pro-0813"
 
 LEADER_MODEL = FLASH
 
