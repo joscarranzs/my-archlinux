@@ -135,6 +135,14 @@ surface's marker -> systemctl suspend
 suspends. Manual `systemctl suspend` works but skips the lock; route it through
 the script if the session must be locked first.
 
+**The lid is broken and permanently open (2026-12).** The hinge no longer opens
+or closes the panel, so `switch:on:Lid Switch` never fires: the flow above is
+correct but unreachable, and shutdown is manual. Nothing needs changing for that
+— leave the bind in place, it costs nothing and comes back to life on a machine
+whose lid works. A mini PC with an external monitor is planned; when it arrives,
+this whole section, `lock-and-suspend.sh` and the logind drop-ins lose their
+subject and should be revisited as one piece.
+
 Idle is handled by **hypridle** (`config/hypr/hypridle.conf`, user unit
 `hypridle.service`), which only locks — it never sleeps the machine:
 
