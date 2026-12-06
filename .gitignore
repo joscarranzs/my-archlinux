@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .bundled_manifest
+# Vendor skill bundle shipped with Hermes (upstream NousResearch/hermes-agent).
+# It lives here only because ~/.hermes/skills is a symlink into this repo, and it
+# carries its own update cycle: versioning it would fight every Hermes upgrade.
+config/hermes/skills/autonomous-ai-agents/
