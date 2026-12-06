@@ -1,14 +1,14 @@
 ---
 name: clean-code
-description: "Use when writing or refactoring code for readability."
-version: 1.0.0
+description: "Use when writing or rewriting code anyone must maintain."
+version: 1.1.0
 author: joscarranzs
 license: MIT
 metadata:
   hermes:
-    tags: [code-quality, refactoring, naming, review, architecture]
+    tags: [code-quality, refactoring, naming, maintainability, technical-debt]
     category: software-development
-    related_skills: [github, design-concepts]
+    related_skills: [code-review, software-testing, project-engineering]
 ---
 
 # Clean code
@@ -17,13 +17,23 @@ Readable beats clever. Maintainable beats dense. The measure is not how it looks
 to the author today, but how fast the next reader can change it without breaking
 it — including you in six months, with no memory of why.
 
+**Purpose.** Code that stays comprehensible, maintainable and scalable for any
+developer who touches it later: fewer defects introduced per change, less
+technical debt per feature, and a lower cost and time to evolve the project.
+Every rule below serves that, not elegance for its own sake — prettiness that
+costs a day is a bad trade; clarity that saves an hour a month for two years is
+an excellent one.
+
 ## When to Use
 
 - Writing a new function, module or file.
 - Rewriting, refactoring or "just cleaning up" existing code.
-- Reviewing a diff before it lands.
 - Any moment you are about to write a comment that explains *what* the code does:
   that is a rename request in disguise.
+
+Out of scope here, and covered elsewhere: judging someone's diff (`code-review`),
+proving behaviour (`software-testing`), and the debt economy of a whole project
+(`project-engineering`). This skill is the code itself.
 
 ## The four laws
 
