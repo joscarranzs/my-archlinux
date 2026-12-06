@@ -410,6 +410,23 @@ COMMAND_USAGE = (
     "como un mensaje tuyo en esta sesión, como si lo hubieras escrito y pulsado Enter."
 )
 
+# A plugin command's return value is rendered by the TUI as a system row, and an
+# empty string is rewritten by it to "(no output)". The rewrite already reaches the
+# transcript as the delivered message, so the status is opt-in (status.show) and the
+# quiet path returns a zero-width space: a row you cannot see beats a row you must read.
+SILENT_ROW = "\u200b"
+
+
+def _report(status: str) -> str:
+    """Console line for a successful rewrite: opt-in, logged when hidden."""
+    try:
+        if _CTX is not None and bool(_CTX.get_config("status.show", False)):
+            return status
+    except Exception:  # never let telemetry break the delivery
+        pass
+    logger.info("improve-prompt: %s", status)
+    return SILENT_ROW
+
 
 def _deliver(text: str) -> bool:
     """Queue *text* as this session's next user turn. Fail open: never raise."""
@@ -461,11 +478,11 @@ def _handle_command(raw_args: str = "") -> str:
                 "plugins.entries.improve-prompt.allow_gateway_injection: true. "
                 "Texto reescrito:\n\n" + improved)
     if unchanged:
-        return "ya estaba claro: enviado tal cual"
+        return _report("ya estaba claro: enviado tal cual")
     usage = out.get("usage")
     spent = usage.get("total_tokens") if isinstance(usage, dict) else None
     tail = f" · {spent} tok" if spent else ""
-    return f"enviado · {len(text)}→{len(improved)} chars · {out.get('model') or 'cache'}{tail}"
+    return _report(f"enviado · {len(text)}→{len(improved)} chars · {out.get('model') or 'cache'}{tail}")
 
 
 _CTX: Any = None

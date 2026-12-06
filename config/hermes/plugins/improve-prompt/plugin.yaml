@@ -1,7 +1,7 @@
 name: improve-prompt
 label: Improve Prompt
 kind: standalone
-version: 0.5.0
+version: 0.6.0
 author: joscarranzs
 description: >
   Rewrites a prompt into one fixed shape: six Spanish labels in square brackets
@@ -20,11 +20,16 @@ provides_middleware:
   - llm_request
 config_keys:
   - auto.enabled
+  - status.show
 config_schema:
   auto.enabled:
     type: bool
     default: false
     description: Rewrite every questionable user message in place, before the model sees it. Off by default; the /improve command covers the same need on demand.
+  status.show:
+    type: bool
+    default: false
+    description: Print the "enviado · chars · model · tok" line after a rewrite. Off by default so the transcript shows only the rewritten prompt; the same line goes to the log.
   max_words:
     type: int
     default: 220

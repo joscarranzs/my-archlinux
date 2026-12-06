@@ -70,6 +70,7 @@ sends the result, and it only runs when you ask.
 | Key | Default | Meaning |
 |---|---|---|
 | `auto.enabled` | `false` | The automatic pass. |
+| `status.show` | `false` | Print the `enviado · chars · model · tok` line after `/improve`. Off by default: the transcript then shows only the rewritten prompt, and the same line goes to the log. |
 | `voice` | — | Removed in 0.4.0: there is one shape now. A leftover `voice:` in your config is ignored. |
 | `max_words` | `220` | Word budget given to the model. |
 
