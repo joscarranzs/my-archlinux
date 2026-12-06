@@ -1,0 +1,70 @@
+# The `/improve` command echo
+
+`/improve <texto>` used to leave the raw prompt on screen, right above the rewrite it
+delivers. This is where that row comes from and how this machine removes it.
+
+## Where it is painted
+
+Not in the plugin, and not in the session history. The Ink TUI appends the typed command as a
+local row before it dispatches anything:
+
+```ts
+// ~/.hermes/hermes-agent/ui-tui/src/app/useSubmission.ts
+if (looksLikeSlashCommand(full)) {
+  const slash = prepareSlashSubmission(full, submissionTokens)
+  appendMessage({ kind: 'slash', role: 'system', text: slash.display })
+```
+
+`prepareSlashSubmission` returns the input verbatim, so the row carries the whole command.
+It is client state only: `select count(*) from messages where role='user' and
+content like '/improve%'` on `~/.hermes/state.db` returns **0** — the model only ever sees the
+injected rewrite, so the echo costs no tokens. It is a cosmetic duplicate, and every plugin
+seam (`inject_message`, `transform_llm_output`, the `llm_request` middleware) sits downstream
+of it.
+
+## The patch
+
+`scripts/hermes/tui-patch.py` wraps that call in a guard, for `improve` only:
+
+```ts
+if (parseSlashCommand(full).name !== 'improve')
+  appendMessage({ kind: 'slash', role: 'system', text: slash.display })
+```
+
+Every other slash (`/model`, `/plugins`, `/compress`) keeps its echo byte for byte.
+
+Target the **source**, never `ui-tui/dist/entry.js`: the launcher compares source and bundle
+timestamps and rebuilds the bundle when the sources are newer, which silently reverted a
+dist-only patch. Patching the source means the build carries the guard into the bundle, and
+the rebuilt `dist` ends up newer than `src`, so the next launches do not rebuild again.
+
+## Staying applied
+
+`hermes update` replaces the whole `~/.hermes/hermes-agent` tree, taking the patch with it.
+The `~/.local/bin/hermes` wrapper therefore runs the patcher before `exec`:
+
+```sh
+"$HOME/.dotfiles/scripts/hermes/tui-patch.py" 2>/dev/null
+exec /home/joscarranzs/.hermes/hermes-agent/.hermes/bin/hermes "$@"
+```
+
+It is idempotent (already patched → no-op, a few milliseconds) and fail-open: if the source no
+longer contains exactly one known echo site, it prints why on stderr and leaves the tree
+untouched — a stale echo is not worth a broken TUI. The pre-patch copy is kept once as
+`useSubmission.ts.pre-echo-patch`.
+
+```sh
+scripts/hermes/tui-patch.py --check     # patched | unpatched
+scripts/hermes/tui-patch.py --revert    # restore the backup, then relaunch
+```
+
+## Verification
+
+- `node --check` on the rebuilt bundle passes; the guard appears exactly once in
+  `dist/entry.js`.
+- A probe launch of the TUI (pty, 25 s) renders with zero `ReferenceError`/`SyntaxError`.
+- The wrapper is a no-op when the patch is already in place.
+
+A live `/improve` after one TUI restart is the end-to-end check: only the rewrite should
+remain. Relaunching is required because the running process holds the previous bundle in
+memory.

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Local shim in front of the Hermes launcher.
+#
+# `hermes update` replaces the whole ~/.hermes/hermes-agent tree, wiping the local
+# TUI patch that silences /improve's command echo (see
+# docs/hermes-tui-slash-echo.md). Re-apply it on every launch: idempotent, a few
+# milliseconds, and fail-open so it can never keep the launcher from starting.
+"$HOME/.dotfiles/scripts/hermes/tui-patch.py" 2>/dev/null
+exec /home/joscarranzs/.hermes/hermes-agent/.hermes/bin/hermes "$@"
