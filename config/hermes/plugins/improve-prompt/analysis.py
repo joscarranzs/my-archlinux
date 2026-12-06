@@ -45,7 +45,8 @@ VAGUE_TERMS = (
 # Section markers already present in the text. Detection is deliberately blunt:
 # a prompt that says "output:" anywhere already learned the lesson.
 SECTION_MARKERS = {
-    "goal": ("goal", "objective", "task:", "objetivo", "tarea:"),
+    "goal": ("goal", "objective", "objetivo", "propósito", "proposito"),
+    "task": ("task:", "tarea", "action:", "acción", "accion"),
     "context": ("context", "contexto", "background", "antecedentes", "currently"),
     "constraints": ("constraint", "restricción", "restriccion", "must not", "no toques",
                     "limitations", "requisitos", "requirements"),
@@ -215,17 +216,17 @@ def count_asks(text: str) -> int:
     return max(1, imperatives, joiners + 1 if joiners else 1)
 
 
-def missing_blocks(sections: dict[str, bool], words: int) -> list[str]:
-    """Which blocks the rewrite should add, in the order they are worth adding."""
+def missing_blocks(sections: dict[str, bool]) -> list[str]:
+    """Which blocks the rewrite should add, in the order they are worth adding.
+
+    [Objetivo] never appears here: the author's own words fill it. [Salida] does not
+    either: it always carries the fixed closing sentence. What can genuinely be
+    missing is where it starts, what to do right now, and what not to touch.
+    """
     missing: list[str] = []
-    if not sections["context"]:
-        missing.append("context")
-    if not sections["constraints"]:
-        missing.append("constraints")
-    if not sections["output"]:
-        missing.append("output")
-    if not sections["acceptance"] and words >= MIN_WORDS_TO_REWRITE:
-        missing.append("acceptance")
+    for gap in ("context", "task", "constraints"):
+        if not sections[gap]:
+            missing.append(gap)
     return missing
 
 
@@ -237,6 +238,10 @@ def analyze(text: str) -> Analysis:
     fmt = detect_format(raw)
     sections = detect_sections(raw)
     intent = detect_intent(raw)
+    # An imperative first verb is proof enough that the message carries an action: the
+    # author should not have to write "Tarea:" for the scaffold to stop asking for one.
+    if intent == "instruction":
+        sections["task"] = True
     vague = find_vague(raw)
     asks = count_asks(raw)
     structured = any(fmt.values()) or sum(sections.values()) >= 3
@@ -257,7 +262,7 @@ def analyze(text: str) -> Analysis:
         format=fmt,
         sections=sections,
         vague=vague,
-        missing=missing_blocks(sections, len(words)),
+        missing=missing_blocks(sections),
         asks=asks,
         verdict=verdict,
     )
@@ -268,63 +273,67 @@ def should_rewrite(analysis: Analysis) -> bool:
 
 
 # The one shape, mirrored from ``SHAPE`` in __init__.py so the free scaffold and the
-# paid rewrite never drift apart. Four headings are mandatory, three are dropped when
-# there is nothing to put in them.
+# paid rewrite never drift apart. Four labels are mandatory, two are dropped when there
+# is nothing to put in them, and [Salida] closes with a fixed sentence.
 HEADINGS = (
-    "# TIPO DE PETICIÓN",
-    "# CONTEXTO",
-    "# OBJETIVO",
-    "# ALCANCE Y CRITERIOS",
-    "# INSTRUCCIONES",
-    "# FORMATO DE SALIDA",
-    "# RESTRICCIONES",
+    "[Contexto]",
+    "[Objetivo]",
+    "[Tarea]",
+    "[Instrucciones]",
+    "[Restricciones]",
+    "[Salida]",
 )
-_MANDATORY = ("# TIPO DE PETICIÓN", "# CONTEXTO", "# OBJETIVO", "# FORMATO DE SALIDA")
+_MANDATORY = ("[Contexto]", "[Objetivo]", "[Tarea]", "[Salida]")
+
+# The closing sentence of every draft, byte for byte: short, direct, no preamble. It is
+# fixed on purpose — it is the part of the request that never varies, so asking a model
+# to paraphrase it would only add noise and a chance to drift.
+SALIDA_LINE = (
+    "Entrega únicamente el resultado final solicitado. La respuesta debe ser breve, "
+    "directa al grano, clara y fácil de entender, omitiendo saludos, introducciones o "
+    "explicaciones no solicitadas."
+)
 
 # A gap the analysis found, and where in the shape it belongs.
 _GAP_BLOCKS = {
-    "context": "# CONTEXTO",
-    "acceptance": "# ALCANCE Y CRITERIOS",
-    "output": "# FORMATO DE SALIDA",
-    "constraints": "# RESTRICCIONES",
+    "context": "[Contexto]",
+    "task": "[Tarea]",
+    "constraints": "[Restricciones]",
 }
 _GAP_HINTS = {
-    "context": "dónde vive esto — stack, archivos o enlace, y el estado actual",
-    "acceptance": "un criterio verificable — un comando, un test, una medida",
-    "output": "forma exacta — archivo, diff, longitud, idioma",
+    "context": "el rol, el escenario y los datos base — archivos, enlaces, estado actual",
+    "task": "la acción exacta de este turno, una sola",
     "constraints": "qué no debe cambiar, límites, lo ya intentado",
 }
-# Only the intent the deterministic pass can prove, never a guess at a finer taxonomy.
-_KINDS = {"question": "consulta", "instruction": "instrucción", "statement": "declaración"}
 
 
 def scaffold(text: str, analysis: Analysis) -> str:
     """Build the shape from the user's own words plus explicit gaps.
 
-    The original text is copied verbatim under ``# OBJETIVO``: nothing is reworded, so
+    The original text is copied verbatim under ``[Objetivo]``: nothing is reworded, so
     the author can spot a misreading immediately. Nothing here is invented — an unknown
-    is a ``[TODO: ...]`` and an optional block with no evidence simply disappears.
+    is a ``[TODO: ...]``, an optional block with no evidence disappears, and [Salida]
+    carries the fixed sentence rather than a guess.
     """
     blocks: dict[str, list[str]] = {heading: [] for heading in HEADINGS}
-    blocks["# TIPO DE PETICIÓN"] = [f"- {_KINDS.get(analysis.intent, 'declaración')}"]
-    blocks["# OBJETIVO"] = [text.strip() or "- [TODO: escribe la petición]"]
+    blocks["[Objetivo]"] = [text.strip() or "- [TODO: escribe el objetivo]"]
+    blocks["[Salida]"] = [SALIDA_LINE]
     for gap in analysis.missing:
-        heading = _GAP_BLOCKS[gap]
-        blocks[heading].append(f"- [TODO: {_GAP_HINTS[gap]}]")
+        blocks[_GAP_BLOCKS[gap]].append(f"- [TODO: {_GAP_HINTS[gap]}]")
     for heading in _MANDATORY:  # present even when the author already answered it
         if not blocks[heading]:
             blocks[heading].append("- Ya indicado en la petición original.")
     if analysis.asks > 1:
-        blocks["# INSTRUCCIONES"].append(
+        blocks["[Instrucciones]"].append(
             f"- [TODO: ordena las {analysis.asks} peticiones; la primera va primero]"
         )
     if analysis.vague:
-        blocks["# ALCANCE Y CRITERIOS"].append(
+        blocks["[Objetivo]"].append(
             f"- Términos vagos detectados: {', '.join(analysis.vague)}. "
             "Di la propiedad medible en su lugar."
         )
     if analysis.words > LONG_PROMPT_WORDS:
-        blocks["# RESTRICCIONES"].append(
+        blocks["[Restricciones]"].append(
             f"- {analysis.words} palabras: conserva las restricciones y recorta la narración."
         )
     lines: list[str] = []

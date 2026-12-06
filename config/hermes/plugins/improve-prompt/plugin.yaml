@@ -1,18 +1,18 @@
 name: improve-prompt
 label: Improve Prompt
 kind: standalone
-version: 0.4.0
+version: 0.5.0
 author: joscarranzs
 description: >
-  Rewrites a prompt into one fixed shape: the seven Spanish headings (tipo de
-  petición, contexto, objetivo, alcance y criterios, instrucciones, formato de
-  salida, restricciones), four always present and three dropped when the author
-  gave nothing for them. Three doors: the /improve command rewrites your own
-  message and submits it as your next turn; the improve_prompt tool hands the
-  same rewrite back as data; the llm_request middleware can do it automatically
-  for every vague message but is off by default (auto.enabled). All of them run a
-  free deterministic pass first, so short, plain or already-structured text never
-  reaches a model.
+  Rewrites a prompt into one fixed shape: six Spanish labels in square brackets
+  (contexto, objetivo, tarea, opcional instrucciones y restricciones, salida).
+  Four are always present, two are dropped when the author gave nothing for
+  them, and [Salida] closes with a fixed sentence instead of a guess. Three
+  doors: the /improve command rewrites your own message and submits it as your
+  next turn; the improve_prompt tool hands the same rewrite back as data; the
+  llm_request middleware can do it automatically for every vague message but is
+  off by default (auto.enabled). All of them run a free deterministic pass first,
+  so short, plain or already-structured text never reaches a model.
 requires_hermes: ">=0.23"
 provides_tools:
   - improve_prompt
