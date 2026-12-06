@@ -1,9 +1,10 @@
 # Binaries installed outside pacman (manual install)
-# herdr-core / herdr-app installed via releases.herdr.dev installer -> ~/.local/bin
+# herdr-core / herdr-app / herdr via releases.herdr.dev installer -> ~/.local/bin
 hc
+herdr
 herdr-app
 herdr-core
-# Hermes Agent installer wrappers (~/.local/bin, point at ~/.hermes/installs)
+# Hermes Agent installer wrappers (~/.local/bin, exec ~/.hermes/hermes-agent)
 hermes
 hermes-acp
 hermes-agent
@@ -11,10 +12,12 @@ hermes-agent
 hermes-db-compact
 # jq: static binary dropped into ~/.local/bin (not the pacman package)
 jq
-# tree-sitter CLI: cargo install --root ~/.local tree-sitter-cli
-# (nvim-treesitter v1.x compiles parsers through it; needs >= 0.26.1)
+# tree-sitter CLI 0.27.x: cargo install --root ~/.local tree-sitter-cli.
+# It shadows the pacman tree-sitter (0.26.9) that neovim pulls in as a
+# dependency: nvim-treesitter v1.x needs >= 0.26.1 to compile parsers.
 tree-sitter
+# uv / uvx: standalone installer into ~/.local/bin (Hermes builds tool venvs)
+uv
+uvx
 # pygount: pipx-style venv at ~/.local/share/pygount-venv, symlinked into ~/.local/bin
 pygount
-# genoffice: symlink to /opt/GenOffice/resources/cli/genoffice (AUR genoffice-bin)
-genoffice
