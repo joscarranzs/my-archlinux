@@ -60,13 +60,14 @@ hl.bind(mainMod .. " + BackSpace", hl.dsp.exit())
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
--- Screenshot: overlay de recorte (region/ventana/pantalla) + editor de
--- anotaciones. La misma tecla abre y cierra.
+-- Screenshot: crop overlay (region/window/output) plus the annotation editor.
+-- The same key opens and closes it.
 hl.bind("PRINT", hl.dsp.exec_cmd("omasnap"))
 hl.bind("F12", hl.dsp.exec_cmd("omasnap"))
 
--- Sin animaciones en el overlay de captura.
--- NO usar no_screen_share: Hyprland pinta de negro la capa excluida y rompe el recorte.
+-- No animation on the capture overlay.
+-- Do NOT add no_screen_share: Hyprland paints the excluded layer black and the
+-- crop comes out empty.
 hl.layer_rule({
     name = "screenshot-overlay-no-anim",
     match = { namespace = "^omasnap$" },
@@ -194,5 +195,6 @@ hl.env("GDK_BACKEND", "wayland")
 hl.env("QT_QPA_PLATFORM", "wayland")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
+hl.env("GDK_SCALE", "1")
 hl.env("GDK_DPI_SCALE", "1")
 hl.env("QT_QPA_PLATFORMTHEME", "gtk2")
