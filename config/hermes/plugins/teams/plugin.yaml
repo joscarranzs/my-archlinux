@@ -1,0 +1,28 @@
+name: teams
+label: Teams
+kind: standalone
+version: 0.1.0
+author: joscarranzs
+description: >
+  A five-role team where each role is a Hermes profile with its own model and
+  its own toolset: analyst (design), code writer (implement), command executor
+  (run), documenter (write it down), and the leader, which is the session you
+  are typing in. `delegate_task` pins one model for every child, so roles would
+  collapse into the same brain; a profile carries its own config, so the
+  separation is real. Manual by design: nothing starts until /teams run, and a
+  run reports the tokens each stage actually spent.
+requires_hermes: ">=0.23"
+provides_tools: []
+provides_commands: [teams]
+config_keys:
+  - team.max_fix_rounds
+  - team.step_timeout
+config_schema:
+  team.max_fix_rounds:
+    type: int
+    default: 2
+    description: How many write/run cycles before the build is reported as failing.
+  team.step_timeout:
+    type: int
+    default: 900
+    description: Seconds allowed per role before that step is abandoned.
