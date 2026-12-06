@@ -148,39 +148,41 @@ def test_scaffold_keeps_the_original_words_verbatim():
     out = an.scaffold(text, found)
     assert text in out
     assert "[TODO:" in out
-    assert "[Objetivo]" in out
+    assert "## Tarea" in out
+    assert "[Objetivo]" not in out, "no bracketed labels survive the markdown shape"
+    assert "## Objetivo" not in out, "the shape no longer separates goal from task"
 
 
 def test_multiple_asks_are_counted():
     found = an.analyze("arregla el lock screen y luego migra los scripts y también documenta el cambio")
     assert found.asks > 1
-    assert "[Instrucciones]" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
+    assert "## Instrucciones" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
 
 
 def test_scaffold_mirrors_the_shape_and_its_optional_set():
     """The free scaffold and the paid rewrite share one shape; this is the drift guard."""
     text = "arregla eso que se ve mal y agrega algo bonito"
     out = an.scaffold(text, an.analyze(text))
-    labels = [ln for ln in out.splitlines() if ln.startswith("[") and ln.endswith("]")]
+    labels = [ln for ln in out.splitlines() if ln.startswith("## ")]
     assert labels == sorted(labels, key=an.HEADINGS.index), labels
     for label in labels:
         assert label in an.HEADINGS
-        assert label in mod.SHAPE, f"{label} is not in the paid rewrite's shape"
-    mandatory = [l for l in labels if l in ("[Contexto]", "[Objetivo]", "[Tarea]", "[Salida]")]
-    assert len(mandatory) == 4, "the mandatory labels must always be written"
-    assert "## " not in out, "no markdown skeleton left in English"
-    assert "# " not in out, "labels are bracketed, not markdown headings"
+        assert label.strip("# ") in mod.SHAPE, f"{label} is not in the paid rewrite's shape"
+    for label in labels:
+        assert not label.startswith("["), "labels are markdown headings, not brackets"
+    assert labels[:2] == ["## Contexto", "## Tarea"], labels
+    assert "[" + "Contexto" + "]" not in out, "no bracketed skeleton left over"
 
 
 def test_scaffold_drops_an_optional_block_with_no_evidence():
-    """When constraints are already in the text, that label must not appear at all."""
+    """A block the author already answered is not repeated as an empty heading."""
     text = "revisa el script /home/x.sh y devuelve la salida en json; no toques el original"
     found = an.analyze(text)
     assert found.sections["constraints"] and found.sections["output"], found.as_dict()
     out = an.scaffold(text, found)
-    assert "[Restricciones]" not in out, out
-    assert "[Salida]" in out, out
-    assert an.SALIDA_LINE in out, "the closing sentence is fixed, not generated"
+    assert "## Restricciones" not in out, out
+    assert "## Salida" not in out, "the natural shape has no fixed closing block"
+    assert an.SALIDA_LINE not in out, "the boilerplate sentence is gone from the scaffold"
 
 
 def test_empty_text_is_skipped_not_crashed():
@@ -498,23 +500,32 @@ def test_submission_voice_forbids_markers():
     assert "[TODO: <" in mod.SYSTEM  # the tool door still asks open questions
 
 
-def test_shape_is_the_only_one_and_carries_all_six_labels():
-    """The fixed skeleton is literal: label text, order and the optional set travel together."""
-    labels = ["[Contexto]", "[Objetivo]", "[Tarea]", "[Instrucciones]", "[Restricciones]",
-              "[Salida]"]
+def test_shape_is_the_only_one_and_is_markdown_not_labels():
+    """The shape is prose with optional markdown headings; no bracketed skeleton left."""
     style = mod.SHAPE
-    positions = [style.index(h) for h in labels]  # raises if one is missing
-    assert positions == sorted(positions), "labels must be listed in order"
-    optional = ["[Instrucciones]", "[Restricciones]"]
-    assert style.count("(optional)") == len(optional), "optional set drifted"
-    for label in optional:
-        assert f"'{label}' (optional)" in style, label
-    assert "no label, no placeholder" in style, "optional sections must be dropped, not stubbed"
-    assert an.SALIDA_LINE in style, "the closing sentence must reach the model verbatim"
+    for heading in ("## Contexto", "## Tarea", "## Restricciones", "## Salida"):
+        assert heading in style, heading
+    for stale in ("[Contexto]", "[Objetivo]", "[Tarea]", "[Instrucciones]", "[Restricciones]"):
+        assert stale not in style, f"{stale} survived the rewrite"
+    assert "plain paragraphs" in style, "small prompts must fall back to prose"
+    assert "Bullets only for three or more" in style, "lists need a floor"
+    assert an.SALIDA_LINE not in style, "no boilerplate closing sentence"
     assert not hasattr(mod, "VOICES"), "one shape only: no selectable voices left"
     messages = mod._build_messages(VAGUE, 220, an.analyze(VAGUE))
     assert style in messages[1]["content"], "the shape never reaches the model"
     assert "voice" not in mod.SCHEMA["parameters"]["properties"], "no voice knob to drift"
+
+
+def test_budget_tracks_the_original_instead_of_a_constant():
+    """A fixed ceiling lets eight words become two hundred; the budget must scale."""
+    short = mod._budget_for("arregla eso", 220)
+    long_text = " ".join(["palabra"] * 300)
+    assert short == 80, short
+    assert mod._budget_for(" ".join(["palabra"] * 100), 220) == 150
+    assert mod._budget_for(long_text, 220) == 220, "the user's cap still wins"
+    messages = mod._build_messages("arregla eso", 220, an.analyze("arregla eso"))
+    assert "Word budget: 80" in messages[1]["content"]
+    assert "hard ceiling" in messages[1]["content"]
 
 
 def _run_all() -> int:

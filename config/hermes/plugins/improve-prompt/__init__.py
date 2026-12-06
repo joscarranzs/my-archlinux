@@ -57,26 +57,18 @@ _CACHE: dict[str, str] = {}
 # wording byte for byte. Four are always present; two are dropped when the author gave
 # no detail that fits them. Order never changes, content is never invented.
 SHAPE = (
-    "Use exactly these six labels, each on its own line, in square brackets, in this "
-    "order. The label wording is literal and stays in Spanish even when the prompt is "
-    "written in another language; only the prose under each label follows the author's "
-    "language. "
-    "'[Contexto]' — the role, the background and the base data of the scenario: what a "
-    "reader must know to interpret the request correctly. "
-    "'[Objetivo]' — the final purpose or global goal of the interaction: where the "
-    "author wants to end up. "
-    "'[Tarea]' — the exact, concrete action to execute right now. "
-    "'[Instrucciones]' (optional) — specific steps, methodology or process rules the "
-    "author asks to follow. "
-    "'[Restricciones]' (optional) — limits, exclusions and negative conditions imposed "
-    "by the author. "
-    "'[Salida]' — always present, and always opens with this sentence copied verbatim: "
-    f"'{an.SALIDA_LINE}' After it, keep only the output requirements the author gave "
-    "(file, diff, length, language), verbatim; add none of your own. "
-    "The two labels marked optional are dropped entirely when the author gave no detail "
-    "that fits them: no label, no placeholder, no '—'. The other four are always "
-    "present, and where the author said nothing behind one of them, write a single '—' "
-    "rather than guessing. Keep the order of whatever is kept."
+    "Write the prompt as prose: what a competent person with limited time would type, in "
+    "the first person, in two to four short paragraphs, in the author's language. No "
+    "bracketed labels, no XML tags, no '—' placeholders, no empty section.\n"
+    "Markdown is allowed only where it carries real structure: '## Contexto' for what the "
+    "reader must know (background, files, current state), '## Tarea' for the one concrete "
+    "action of this turn, '## Restricciones' when the author set limits, '## Salida' when "
+    "the author said what the result must look like. A heading appears only when its block "
+    "has real content underneath: a heading over a stub is worse than no heading. With two "
+    "blocks or fewer, drop the headings and write plain paragraphs — markdown that carries "
+    "no structure is noise. Bullets only for three or more parallel items (steps, files, "
+    "limits); otherwise prose. Never add a section the author did not imply, and never close "
+    "with a boilerplate request for brevity unless the author asked for it."
 )
 
 SYSTEM = """You rewrite a prompt so a coding agent can act on it without guessing.
@@ -90,25 +82,28 @@ Rules, all mandatory:
 2. If something is genuinely unknown and matters, leave a short
    `[TODO: <what to decide>]` marker. If you must assume, write
    `[assumption: <assumption>]` inline. Never fill a gap silently.
-3. Keep the split honest: [Objetivo] is where the author wants to end up, [Tarea]
-   is the one concrete action of this turn. Never copy one into the other. If
-   there are several requests, the primary one is the [Tarea] and the rest are
-   ranked explicitly under [Instrucciones].
+3. Keep the split honest: the context is what exists, the task is the one concrete
+   action of this turn. Never copy one into the other. If there are several requests,
+   the primary one is the task and the rest are ranked explicitly after it.
 4. Replace vague words (better, clean, nice, optimiza, arregla eso) with the
    measurable property the author probably means, or leave the [TODO] marker.
-5. [Salida] always opens with the fixed sentence the shape gives you; after it,
-   only the author's own output requirements. Never invent a format.
-6. If the author said how the result will be checked, keep it in [Tarea] or
-   [Objetivo] using their own command, test or measurement. Never invent one, and
-   never add a label for it.
-7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
+5. Never add a cause, a diagnosis, a requirement or a metric the author did not
+   write. "It only fails sometimes" is the author's sentence; "the bug is in the
+   compaction path" is yours, and yours does not belong in their prompt.
+6. Only state an output format when the author asked for one. Never invent a
+   format, a length or a tone they did not request.
+7. If the author said how the result will be checked, keep their own command, test
+   or measurement, verbatim. Never invent one.
+8. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
    JSON, SQL, config — is literal payload: copy it byte for byte, including
    indentation, comments and typos. Never reformat, reindent, rename, translate,
    "fix" or summarize it, even when it looks wrong. Describe the change around
    the code; never perform it inside the code.
-8. No preamble, no flattery, no persona, no "think step by step" boilerplate.
-9. If the original is a question, the rewrite is still a question.
-10. Output only the rewritten prompt, in the author's language, within the word
+9. No preamble, no flattery, no persona, no "think step by step" boilerplate.
+10. If the original is a question, the rewrite is still a question.
+11. Length: never longer than the author's text plus about 20%. Prefer cutting
+    narration over adding structure.
+12. Output only the rewritten prompt, in the author's language, within the word
     budget you are given.
 """
 
@@ -126,27 +121,30 @@ Rules, all mandatory:
 2. Never emit "[TODO", "TODO:", "[assumption" or any other marker. This text is
    submitted, so an open question would become a question the author never asked.
    When one detail is genuinely unknown, leave it out and write nothing about it:
-   an absent section is honest, a placeholder is not. A mandatory label with
-   nothing to say carries a single '—', never a question.
-3. Keep the split honest: [Objetivo] is the destination, [Tarea] the one concrete
+   an absent section is honest, a placeholder is not. Never emit a heading with
+   nothing under it.
+3. Keep the split honest: the context is what exists, the task is the one concrete
    action of this turn; never copy one into the other. With several requests, the
-   primary one is the [Tarea] and the rest are ranked under [Instrucciones].
+   primary one is the task and the rest are ranked after it.
 4. Replace vague words (better, clean, nice, optimiza, arregla eso) with the
    measurable property the author probably means. If you cannot name it, describe
    the outcome to observe instead of inventing a metric.
-5. [Salida] always opens with the fixed sentence the shape gives you; after it,
-   only the author's own output requirements — never a format they did not ask for.
-6. If the author said how the result will be checked, keep it in [Tarea] or
-   [Objetivo] using their own command, test or measurement. Never invent a test
-   suite and never add a label for it.
-7. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
+5. Never add a cause, a diagnosis, a requirement or a metric the author did not
+   write. Your reading of the problem is not their request.
+6. Only state an output format when the author asked for one — never a format,
+   length or tone they did not request.
+7. If the author said how the result will be checked, keep their own command, test
+   or measurement, verbatim. Never invent a test suite.
+8. Code of any kind — fenced blocks, inline snippets, shell commands, HTML, YAML,
    JSON, SQL, config — is literal payload: copy it byte for byte, including
    indentation, comments and typos. Never reformat, reindent, rename, translate,
    "fix" or summarize it, even when it looks wrong. Describe the change around the
    code; never perform it inside the code.
-8. No preamble, no flattery, no persona, no "think step by step" boilerplate.
-9. If the original is a question, the rewrite is still a question.
-10. Output only the rewritten message, in the author's language, within the word
+9. No preamble, no flattery, no persona, no "think step by step" boilerplate.
+10. If the original is a question, the rewrite is still a question.
+11. Length: never longer than the author's text plus about 20%. Prefer cutting
+    narration over adding structure.
+12. Output only the rewritten message, in the author's language, within the word
     budget you are given.
 """
 
@@ -173,12 +171,26 @@ def _cache_put(key: str, value: str) -> None:
     _CACHE[key] = value
 
 
+def _budget_for(text: str, max_words: int) -> int:
+    """The word ceiling handed to the model: it grows with the original, not to a constant.
+
+    A fixed 220 tells a model that eight words may become two hundred, and it does.
+    Tying the ceiling to the author's own length keeps the rewrite conversational
+    instead of turning it into a document.
+    """
+    words = len((text or "").split())
+    return min(int(max_words), max(80, int(words * 1.5)))
+
+
 def _build_messages(text: str, max_words: int, found: an.Analysis,
                     system: str = SYSTEM) -> list[dict[str, str]]:
     gaps = ", ".join(found.missing) or "none"
     vague = ", ".join(found.vague) or "none"
+    budget = _budget_for(text, max_words)
     user = (
-        f"Rewrite the text of this prompt. Word budget: {max_words}.\n"
+        f"Rewrite the text of this prompt. Word budget: {budget} — a hard ceiling, not a "
+        "target; if you cannot say everything inside it, drop the least important line "
+        "rather than exceed it.\n"
         "Code policy: every fenced block, inline snippet, command and config line is "
         "reproduced byte for byte. Rewrite only the prose around it.\n"
         f"Structure to use: {SHAPE}\n"
