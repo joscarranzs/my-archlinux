@@ -1,6 +1,6 @@
 import QtQuick
 
-// Design tokens for the kanban panel (MD3 roles mapped to the warm-charcoal palette).
+// Design tokens for the kanban panel (MD3 roles mapped to the farline-dark palette).
 // Generated from theme/colors.json + theme/look.json + theme/typography.json.
 // Colour, type and shape roles are shared with the launcher and the lock
 // surface so every Quickshell surface stays one family; chrome metrics (padding,
@@ -8,23 +8,27 @@ import QtQuick
 // the list geometry is the kanban's own block. Names avoid the `on*` prefix
 // reserved by QML.
 QtObject {
+    id: root
     // Color roles
-    readonly property color surface: "#292329"
-    readonly property color surfaceContainer: "#332d33"
-    readonly property color surfaceContainerHigh: "#3e353e"
-    readonly property color outline: "#4a414a"
-    readonly property color text: "#dcd6d6"
-    readonly property color textFaint: "#877887"
-    readonly property color textMuted: "#c9c2c2"
+    readonly property color surface: "#232529"
+    readonly property color surfaceContainer: "#2e3035"
+    readonly property color surfaceContainerHigh: "#393c42"
+    readonly property color outline: "#393c42"
+    readonly property color text: "#d6dcd9"
+    readonly property color textFaint: "#797c80"
+    readonly property color textMuted: "#b7babf"
     // accent paints fills and strokes; accentInk is the same hue used as ink.
-    readonly property color accent: "#a2d2b9"
+    readonly property color accent: "#90bcba"
     // Gilt: the ornament role (header rule and plaque edge) — the gold accent,
     // not the action accent.
-    readonly property color gilt: "#c3b283"
-    readonly property color accentInk: "#dff1e8"
-    readonly property color danger: "#d9aeab"
-    readonly property color warn: "#c3b283"
-    readonly property color ok: "#b5dec9"
+    readonly property color gilt: "#d9d9c9"
+    // Gilt as ink: the ornament tone is a stroke on paper, so gold read as text
+    // takes the deeper step that clears 4.5:1 (the monitor's reset label).
+    readonly property color giltInk: "#e7e5cf"
+    readonly property color accentInk: "#b7d9d7"
+    readonly property color danger: "#ccb8b8"
+    readonly property color warn: "#d9d9c9"
+    readonly property color ok: "#c9d3c0"
     readonly property color scrim: "#000000"
     readonly property real scrimOpacity: 0.45
 
@@ -32,16 +36,29 @@ QtObject {
     // tonal ladder (raisedHigh) plus a gilt hairline; press steps it back down to
     // base. hoverFillHigh is for an object whose resting fill is already
     // raisedHigh and has no rung left below it. Mint stays the action accent.
-    readonly property color hoverFill: "#3e353e"
-    readonly property color hoverFillHigh: "#453c45"
-    readonly property color pressFill: "#292329"
+    readonly property color hoverFill: "#393c42"
+    readonly property color hoverFillHigh: "#44474e"
+    readonly property color pressFill: "#232529"
+
+    // Cards: a plaque is a well and every block on it is a raised card, so the
+    // grouping is elevation instead of a rule between sections. One fill, radius,
+    // inset and gap everywhere; the card's own edge is the system hairline
+    // (outline) because the tonal steps sit 1.14:1 apart and do not group alone.
+    readonly property color cardFill: "#2e3035"
+    readonly property int cardRadius: 8
+    readonly property int cardPad: 16
+    readonly property int cardGap: 12
+    // Usage bars: a consumed fraction. One height and one track alpha everywhere,
+    // so the bar in the battery panel and the bar in the AI plaque are one object.
+    readonly property int usageBarHeight: 4
+    readonly property real usageBarTrack: 0.14
 
     // Opacity
     readonly property real opacityMuted: 0.8
     readonly property real opacityDim: 0.7
     readonly property real opacityFrame: 0.88
     readonly property real opacityStateLayer: 0.09
-    readonly property real opacityPlaceholder: 0.75
+    readonly property real opacityPlaceholder: 0.85
 
     // Typography: one UI face. JetBrainsMono Nerd Font is the only family this
     // desktop draws text with -- titles, values and body alike -- and Material
@@ -66,21 +83,22 @@ QtObject {
     readonly property real letterSpacingLabel: 1.4
     readonly property real letterSpacingCaption: 0.6
     readonly property real letterSpacingDisplay: 0
-
     // Type: one ladder for every surface, read from theme/typography.json.
-    // A panel picks a role; it never picks a size.
-    readonly property int fontSizeMicro: 10
-    readonly property int fontSizeSmall: 11
-    readonly property int fontSizeCaption: 12
-    readonly property int fontSizeBody: 14
-    readonly property int fontSizeTitle: 17
-    readonly property int fontSizeDisplay: 26
-    readonly property int iconSizeXs: 14
-    readonly property int iconSizeSm: 18
-    readonly property int iconSizeMd: 22
-    readonly property int iconSizeLg: 28
-    readonly property int iconSizeXl: 40
-    readonly property int iconSizeTile: 48
+    // A panel picks a role; it never picks a size. The sizes are logical
+    // pixels: the compositor scale is what makes them bigger on screen, so
+    // text stays crisp and no multiplier belongs here.
+    readonly property int fontSizeMicro: 11
+    readonly property int fontSizeSmall: 12
+    readonly property int fontSizeCaption: 13
+    readonly property int fontSizeBody: 15
+    readonly property int fontSizeTitle: 18
+    readonly property int fontSizeDisplay: 24
+    readonly property int iconSizeXs: 15
+    readonly property int iconSizeSm: 19
+    readonly property int iconSizeMd: 23
+    readonly property int iconSizeLg: 29
+    readonly property int iconSizeXl: 41
+    readonly property int iconSizeTile: 49
 
     // Chrome and controls: one set of heights and steps for every surface,
     // read from theme/look.json. A panel picks a role; it never picks a number.

@@ -3,7 +3,7 @@
 #
 # Both the card and its tokens are copied from the repo on every run (never
 # edited here). The card keeps its `import ".."` rewritten to the local module,
-# and the generated Appearance.qml is rendered with its `import Quickshell`
+# and the generated Appearance.qml is rendered with its `import Quickshell`/`import Quickshell.*`
 # removed, which a plain QQuickView cannot resolve. Regenerating the token file
 # is what keeps the harness honest: a card that starts reading a new role fails
 # here instead of passing against a frozen copy of the scale.
@@ -23,7 +23,7 @@ CHIP="${REPO}/config/quickshell/kanban/components/CategoryChip.qml"
 sed 's|^import "\.\."$|import "."|' "$CHIP" > "$HERE/CategoryChip.qml"
 grep -q '^import "."$' "$HERE/CategoryChip.qml"
 
-sed -e '/^import Quickshell$/d' "$TOKENS" > "$HERE/Appearance.qml"
+sed -e '/^import Quickshell\(\..*\)\?$/d' "$TOKENS" > "$HERE/Appearance.qml"
 grep -q 'readonly property int fieldHeight' "$HERE/Appearance.qml"
 
 cd "$HERE"

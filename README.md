@@ -77,6 +77,15 @@ provenance and update records live in `~/.hermes/plugins/.install-metadata.json`
 Reinstall them with `hermes plugins install advanced-delegation`. The Hermes hub
 index cache (`.hub/`, ~52 MB) is ignored on purpose.
 
+`~/.hermes/config.yaml` is **not** tracked here either, and that is deliberate: the
+agent rewrites it on almost every `hermes config set`, so a symlink into this
+repository would commit a machine-specific, constantly changing file. What is
+versioned is the part a human edits — `config/hermes/plugins/` (symlinked into
+`~/.hermes/plugins/`), `config/hermes/skins/` and `config/hermes/SOUL.md`.
+Restoring a machine means reinstalling Hermes and re-applying the few settings
+that matter (`hermes config set browser.engine auto`, model and provider), not
+copying a 112 KB file full of paths and comments.
+
 The Neovim config is **not** tracked here and is not a submodule: it lives in its
 own repository, `joscarranzs/neovim-config`. Clone it separately:
 
