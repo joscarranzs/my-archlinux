@@ -29,6 +29,7 @@ PANELS=(
 	"wifi:WifiPanel"
 	"volume:VolumePanel"
 	"monitor:MonitorPanel"
+	"power:PowerPanel"
 )
 
 status=0
@@ -48,5 +49,13 @@ for entry in "${PANELS[@]}"; do
 		status=1
 	fi
 done
+
+# The power menu is the one plaque whose meaning is more than its pixels: its rows
+# end the session, so the list of ends, the cursor and the key map are asserted
+# separately (nothing is executed there -- the rows only raise signals).
+echo "== power (behaviour)"
+behaviour="$(bash "$HERE/power-behavior.sh" 2>&1)"
+echo "$behaviour"
+echo "$behaviour" | grep -q 'RESULT pass=[0-9]* fail=0' || status=1
 
 exit "$status"

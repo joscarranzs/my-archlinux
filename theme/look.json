@@ -197,6 +197,9 @@
     "metricGap": 18,
     "labelWidth": 96
   },
+  "power": {
+    "width": 320
+  },
   "notifications": {
     "width": 340,
     "offset": 12,

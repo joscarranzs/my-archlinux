@@ -9,6 +9,7 @@ it done), and whether the key hints in its footer actually fit the plaque.
 ./run-all.sh          # every panel, exits non-zero on any failure
 ./fit-all.sh          # every panel at every compositor scale, ditto
 ./fit-launcher.sh     # the launcher at every scale: needs the session
+./power-behavior.sh   # the power menu's list, cursor and key map, offscreen
 ./capture-all.sh DIR  # one grab per plaque, for eyeballing
 ```
 
@@ -17,6 +18,7 @@ it done), and whether the key hints in its footer actually fit the plaque.
 | `entrance-test.qml` | The plaque starts transparent at `motionEntranceOffset`, decelerates, lands on zero over `motionEntranceDuration`, and `mapToItem` puts the paint back on the anchor with it. Every `LegendRow` in the plaque fits the width its row was given. | `quickshell -p` with the real panel inside a window, offscreen |
 | `fit-test.qml` | The plaque fits the frame its shell hands it at a given compositor scale (`availableWidth`/`availableHeight`), and every stack that was clamped owns a scroller taller than its height. | Same, with `VW`/`VH`/`TAG` in the environment and the viewport injected the way the shell does |
 | `fit-launcher.sh` | The launcher fits its frame and its app grid ends on a whole row at every scale. | Live, not offscreen: the launcher is a shell config inside a `PanelWindow`, and the offscreen platform has no layer-shell backend to build one. Its `LAUNCHER_FIT=VWxVH` probe forces the frame, prints one line and quits |
+| `power-behavior.qml` | The power menu holds exactly three ends in least-to-most-destructive order, hibernation is absent, every row raises its own signal alone, the cursor wraps both ways, the key map (`↑`/`↓`/tab/enter/escape) does what the footer promises, an unrelated key is not consumed, and an out-of-range row does nothing. | `quickshell -p` offscreen over the plaque, whose rows only raise signals — the run ends no session |
 
 ## Why the frame is injected and not read
 

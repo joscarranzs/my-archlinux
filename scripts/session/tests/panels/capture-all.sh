@@ -21,6 +21,7 @@ PANELS=(
 	"brightness:BrightnessPanel"
 	"battery:BatteryPanel"
 	"monitor:MonitorPanel"
+	"power:PowerPanel"
 	"volume:VolumePanel"
 	"wifi:WifiPanel"
 	"webapp:WebAppForm"
