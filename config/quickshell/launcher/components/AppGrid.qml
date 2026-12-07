@@ -27,10 +27,11 @@ GridView {
         return root.model[idx];
     }
 
-    // Square tile plus the label line underneath: the cell is taller than it
-    // is wide so the label never gets clipped.
+    // Square tile plus the two-line label block underneath, plus the air before
+    // the next row: the cell is taller than it is wide so the label never gets
+    // clipped and never lands on the row below.
     readonly property int columnSpan: appearance.gridCell
-    readonly property int rowSpan: appearance.gridCell + appearance.spacingXl
+    readonly property int rowSpan: appearance.launcherRowHeight
 
     cellWidth: columnSpan
     cellHeight: rowSpan

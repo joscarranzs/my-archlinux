@@ -19,7 +19,7 @@ Item {
     signal clicked()
 
     width: appearance.gridCell
-    height: appearance.gridCell
+    height: appearance.launcherItemHeight
 
     // The icon sits in a rounded, tonal container (MD3 shape + surface roles).
     // The container is also the hover target: the fill steps one rung up the
@@ -92,17 +92,19 @@ Item {
     }
 
     // Label below the icon container. Two lines, because a 104 px column fits
-    // about fifteen JetBrainsMono characters at 11 px (0.6000 em, against Space
+    // about fifteen JetBrainsMono characters at 12 px (0.6000 em, against Space
     // Mono's 0.6120) and three of the owner's apps are longer ("Yazi File
     // Manager" is seventeen): one line elided them, two lines wrap the name
-    // instead of hiding it, and the cell is 136 px tall so there is room. The
-    // elide stays for the name that needs a third line.
+    // instead of hiding it. The block has a measured height inside the item, so
+    // the second line can never reach the row below; the elide stays for the
+    // name that needs a third line.
     Text {
         id: label
         anchors.top: tile.bottom
         anchors.topMargin: appearance.spacingXs
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - appearance.spacingSmall
+        height: appearance.launcherLabelHeight
         text: root.entry ? (root.entry.name || "") : ""
         font.family: appearance.uiFont
         font.weight: appearance.fontWeightUi
@@ -111,7 +113,8 @@ Item {
         font.letterSpacing: appearance.letterSpacingDisplay
         color: root.selected ? appearance.accentInk : appearance.textMuted
         horizontalAlignment: Text.AlignHCenter
-        maximumLineCount: 2
+        verticalAlignment: Text.AlignTop
+        maximumLineCount: appearance.launcherLabelLines
         wrapMode: Text.Wrap
         elide: Text.ElideRight
     }
