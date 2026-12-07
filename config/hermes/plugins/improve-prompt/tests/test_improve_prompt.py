@@ -470,15 +470,24 @@ def test_silent_row_is_invisible_but_not_empty():
     assert mod.SILENT_ROW != ""
 
 
-def test_command_sends_the_original_when_the_deterministic_pass_says_skip():
-    ctx = FakeCtx()
+def test_command_always_polishes_even_when_the_gate_says_clear():
+    """The gate is a cost filter for the automatic path, not for an explicit ask."""
+    ctx = FakeCtx(llm_text="## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures.")
     mod.register(ctx)
     handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
     ready = ("## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures.\n\n"
-             "## Done when\n`python -m unittest discover -s tests` is green.")
-    answer = handler(ready)
-    assert ctx.injected == [ready], ctx.injected
-    assert answer == mod.SILENT_ROW, answer
+             "## Done when\nthe suite is green.")
+    handler(ready)
+    assert len(ctx.llm.calls) == 1, "an explicit polish must reach the model"
+    assert ctx.injected and ctx.injected[-1] != ready
+
+
+def test_the_automatic_path_still_skips_what_the_gate_calls_clear():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    ready = "## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures."
+    out = mod.improve(ctx, ready)
+    assert out["improved"] == ready
     assert ctx.llm.calls == []
 
 

@@ -159,11 +159,14 @@ def _rewrite(ctx: Any, text: str, max_words: int, found: an.Analysis,
 
 
 def improve(ctx: Any, text: str, max_words: int = 220,
-            rewrite: bool = True) -> dict[str, Any]:
+            rewrite: bool = True, force: bool = False) -> dict[str, Any]:
     """Analyse, then optionally polish. The single entry point for every door.
 
     The rewrite is a polish, not a shape: grammar, spelling, coherence and word
     order, with the author's structure and content untouched.
+
+    ``force`` skips the deterministic gate. The command door passes it: when the
+    author asked for a polish, a verdict of "already clear" is not an answer.
     """
     raw = (text or "").strip()
     if not raw:
@@ -186,7 +189,7 @@ def improve(ctx: Any, text: str, max_words: int = 220,
         payload["improved"] = None
         payload["note"] = "analysis only; no model call was made"
         return payload
-    if not an.should_rewrite(found):
+    if not force and not an.should_rewrite(found):
         payload["improved"] = raw
         payload["ready"] = True
         payload["note"] = f"no rewrite: {found.verdict}"
@@ -387,7 +390,7 @@ def _handle_command(raw_args: str = "") -> str:
     if _CTX is None:
         return "/improve: el plugin no tiene contexto de sesión; reinicia Hermes."
     max_words = int(_CTX.get_config("max_words", 220) or 220)
-    out = improve(_CTX, text, max_words=max_words, rewrite=True)
+    out = improve(_CTX, text, max_words=max_words, rewrite=True, force=True)
     if not out.get("success"):
         return f"/improve: {out.get('error') or 'no se pudo analizar el texto'}"
     improved = (out.get("improved") or "").strip()
