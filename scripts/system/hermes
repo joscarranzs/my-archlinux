@@ -6,4 +6,5 @@
 # docs/hermes-tui-slash-echo.md). Re-apply it on every launch: idempotent, a few
 # milliseconds, and fail-open so it can never keep the launcher from starting.
 "$HOME/.dotfiles/scripts/hermes/tui-patch.py" 2>/dev/null
+export HERMES_AUTO_IMPROVE=1
 exec /home/joscarranzs/.hermes/hermes-agent/.hermes/bin/hermes "$@"

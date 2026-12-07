@@ -69,6 +69,9 @@ class FakeCtx:
     def get_config(self, key: str, default=None):
         return self.settings.get(key, default)
 
+    def set_config(self, key: str, value) -> None:
+        self.settings[key] = value
+
     def inject_message(self, content, role="user", **kwargs):
         if not self.inject_ok:
             return False
@@ -142,47 +145,19 @@ def test_vague_prompt_is_rewritten():
     assert "bonito" in found.vague
 
 
-def test_scaffold_keeps_the_original_words_verbatim():
-    text = "necesito que el panel de batería se vea mejor cuando está al 20%"
-    found = an.analyze(text)
-    out = an.scaffold(text, found)
-    assert text in out
-    assert "[TODO:" in out
-    assert "## Tarea" in out
-    assert "[Objetivo]" not in out, "no bracketed labels survive the markdown shape"
-    assert "## Objetivo" not in out, "the shape no longer separates goal from task"
+def test_the_system_prompt_asks_for_a_polish_not_a_shape() -> None:
+    """Grammar, spelling and coherence; the author's own structure survives."""
+    prompt = mod.SYSTEM
+    assert "Keep the author's structure" in prompt
+    assert "spelling, accents, punctuation, grammar" in prompt
+    assert "Output only the polished text" in prompt
+    for stale in ("## Contexto", "## Tarea", "[Contexto]", "[Tarea]"):
+        assert stale not in prompt, f"{stale} is a shape this plugin no longer builds"
 
 
 def test_multiple_asks_are_counted():
     found = an.analyze("arregla el lock screen y luego migra los scripts y también documenta el cambio")
     assert found.asks > 1
-    assert "## Instrucciones" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
-
-
-def test_scaffold_mirrors_the_shape_and_its_optional_set():
-    """The free scaffold and the paid rewrite share one shape; this is the drift guard."""
-    text = "arregla eso que se ve mal y agrega algo bonito"
-    out = an.scaffold(text, an.analyze(text))
-    labels = [ln for ln in out.splitlines() if ln.startswith("## ")]
-    assert labels == sorted(labels, key=an.HEADINGS.index), labels
-    for label in labels:
-        assert label in an.HEADINGS
-        assert label.strip("# ") in mod.SHAPE, f"{label} is not in the paid rewrite's shape"
-    for label in labels:
-        assert not label.startswith("["), "labels are markdown headings, not brackets"
-    assert labels[:2] == ["## Contexto", "## Tarea"], labels
-    assert "[" + "Contexto" + "]" not in out, "no bracketed skeleton left over"
-
-
-def test_scaffold_drops_an_optional_block_with_no_evidence():
-    """A block the author already answered is not repeated as an empty heading."""
-    text = "revisa el script /home/x.sh y devuelve la salida en json; no toques el original"
-    found = an.analyze(text)
-    assert found.sections["constraints"] and found.sections["output"], found.as_dict()
-    out = an.scaffold(text, found)
-    assert "## Restricciones" not in out, out
-    assert "## Salida" not in out, "the natural shape has no fixed closing block"
-    assert an.SALIDA_LINE not in out, "the boilerplate sentence is gone from the scaffold"
 
 
 def test_empty_text_is_skipped_not_crashed():
@@ -259,7 +234,7 @@ def test_rewrite_calls_the_auxiliary_task_once():
     call = ctx.llm.calls[0]
     assert call["task"] == "improve_prompt"
     assert call["purpose"] == "improve-prompt.rewrite"
-    assert "PROMPT START" in call["messages"][-1]["content"]
+    assert "TEXT START" in call["messages"][-1]["content"]
 
 
 def test_the_model_is_told_to_rewrite_prose_only():
@@ -301,7 +276,7 @@ def test_oversized_prompt_is_refused():
     assert "cap" in out["error"]
 
 
-def test_llm_failure_fails_open_with_the_scaffold():
+def test_llm_failure_fails_open_with_the_original_text():
     ctx = FakeCtx()
 
     def boom(**kwargs):
@@ -312,7 +287,7 @@ def test_llm_failure_fails_open_with_the_scaffold():
     assert out["success"] is True
     assert out["improved"] is None
     assert "provider down" in out["error"]
-    assert "[TODO:" in out["scaffold"]
+    assert "original text stands" in out["note"]
 
 
 def test_rewrite_that_keeps_code_is_ready():
@@ -348,7 +323,7 @@ def test_register_wires_tool_command_and_middleware():
     ctx = FakeCtx()
     mod.register(ctx)
     assert [t["name"] for t in ctx.tools] == ["improve_prompt"]
-    assert [c[0] for c in ctx.commands] == ["improve"]
+    assert [c[0] for c in ctx.commands] == ["improve", "autoimprove"]
     assert ctx.middleware[0][0] == "llm_request"
     assert ctx.aux[0]["key"] == "improve_prompt"
     assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
@@ -454,6 +429,22 @@ def test_command_without_args_shows_usage_and_calls_nothing():
     assert ctx.injected == []
 
 
+def test_autoimprove_reports_state_and_flips_the_gate():
+    ctx = FakeCtx(settings={"auto.enabled": True})
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["autoimprove"]
+
+    assert "auto: on" in handler("")
+    assert "auto: off" in handler("off")
+    assert ctx.settings["auto.enabled"] is False
+    assert "auto: on" in handler("on")
+    assert ctx.settings["auto.enabled"] is True
+    # An unknown verb teaches the two it accepts instead of guessing.
+    assert handler("quizá") == mod.AUTO_USAGE
+    assert ctx.llm.calls == []
+
+
+
 def test_command_rewrites_then_injects_the_message():
     ctx = FakeCtx(llm_text="## Goal\nFix the wifi script so the interface comes up.")
     mod.register(ctx)
@@ -479,15 +470,24 @@ def test_silent_row_is_invisible_but_not_empty():
     assert mod.SILENT_ROW != ""
 
 
-def test_command_sends_the_original_when_the_deterministic_pass_says_skip():
-    ctx = FakeCtx()
+def test_command_always_polishes_even_when_the_gate_says_clear():
+    """The gate is a cost filter for the automatic path, not for an explicit ask."""
+    ctx = FakeCtx(llm_text="## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures.")
     mod.register(ctx)
     handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
     ready = ("## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures.\n\n"
-             "## Done when\n`python -m unittest discover -s tests` is green.")
-    answer = handler(ready)
-    assert ctx.injected == [ready], ctx.injected
-    assert answer == mod.SILENT_ROW, answer
+             "## Done when\nthe suite is green.")
+    handler(ready)
+    assert len(ctx.llm.calls) == 1, "an explicit polish must reach the model"
+    assert ctx.injected and ctx.injected[-1] != ready
+
+
+def test_the_automatic_path_still_skips_what_the_gate_calls_clear():
+    ctx = FakeCtx()
+    mod.register(ctx)
+    ready = "## Goal\nRun the test suite.\n\n## Constraints\n- Do not touch the fixtures."
+    out = mod.improve(ctx, ready)
+    assert out["improved"] == ready
     assert ctx.llm.calls == []
 
 
@@ -510,26 +510,69 @@ def test_command_reports_a_failed_injection_instead_of_swallowing_it():
     assert "Fix the wifi script." in answer, answer
 
 
-def test_submission_voice_forbids_markers():
-    assert "Never emit" in mod.SUBMIT_SYSTEM
-    assert "[TODO: <" not in mod.SUBMIT_SYSTEM
-    assert "[TODO: <" in mod.SYSTEM  # the tool door still asks open questions
+def test_the_prompt_forbids_markers_of_any_kind():
+    """Submitted text cannot carry open questions: nothing invents a gap either."""
+    assert "no placeholders" in mod.SYSTEM
+    assert "[TODO" in mod.SYSTEM and "never" in mod.SYSTEM.lower()
+    assert "[TODO:" not in mod.SYSTEM  # no marker is modelled for the model
 
 
-def test_shape_is_the_only_one_and_is_markdown_not_labels():
-    """The shape is prose with optional markdown headings; no bracketed skeleton left."""
-    style = mod.SHAPE
-    for heading in ("## Contexto", "## Tarea", "## Restricciones", "## Salida"):
-        assert heading in style, heading
-    for stale in ("[Contexto]", "[Objetivo]", "[Tarea]", "[Instrucciones]", "[Restricciones]"):
-        assert stale not in style, f"{stale} survived the rewrite"
-    assert "plain paragraphs" in style, "small prompts must fall back to prose"
-    assert "Bullets only for three or more" in style, "lists need a floor"
-    assert an.SALIDA_LINE not in style, "no boilerplate closing sentence"
-    assert not hasattr(mod, "VOICES"), "one shape only: no selectable voices left"
+def test_the_rewrite_prompt_carries_no_shape():
+    """Nothing tells the model which sections to write: it only polishes."""
     messages = mod._build_messages(VAGUE, 220, an.analyze(VAGUE))
-    assert style in messages[1]["content"], "the shape never reaches the model"
-    assert "voice" not in mod.SCHEMA["parameters"]["properties"], "no voice knob to drift"
+    user = messages[1]["content"]
+    assert "## " not in user, "no headings are dictated to the model"
+    assert "Structure to use" not in user
+    assert "TEXT START" in user
+    assert not hasattr(mod, "SHAPE"), "the fixed shape is gone"
+    assert not hasattr(mod, "SUBMIT_SYSTEM"), "one prompt, not two"
+
+
+def test_a_short_message_only_gets_its_spelling_fixed():
+    """Ten words or fewer is chat, not a task statement: no rephrasing."""
+    short = "No creo que este funcionando apropiadamente"
+    assert len(short.split()) <= mod.SHORT_TEXT_WORDS
+    messages = mod._build_messages(short, 220, an.analyze(short))
+    user = messages[1]["content"]
+    assert "Fix only spelling, accents" in user
+    assert "do not rephrase" in user
+    assert "return the text identical" in user
+    # The opening mark is the one "correction" this author needs most.
+    assert "opening marks" in user
+
+
+def test_a_long_message_gets_the_full_polish():
+    long_text = ("cuando abro el panel de volumen el slider no responde y ademas el icono "
+                 "se queda en mudo aunque el audio siga sonando por los altavoces")
+    assert len(long_text.split()) > mod.SHORT_TEXT_WORDS
+    messages = mod._build_messages(long_text, 220, an.analyze(long_text))
+    user = messages[1]["content"]
+    assert "Polish the prose" in user
+    assert "Fix only spelling" not in user
+
+
+def test_the_tier_boundary_is_ten_words():
+    """Ten words is still chat; eleven is a task statement."""
+    ten = "uno dos tres cuatro cinco seis siete ocho nueve diez"
+    eleven = ten + " once"
+    assert len(ten.split()) == mod.SHORT_TEXT_WORDS == 10
+    assert "Fix only spelling" in mod._build_messages(ten, 220, an.analyze(ten))[1]["content"]
+    assert "Polish the prose" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
+
+
+def test_a_message_the_command_already_polished_is_not_polished_twice():
+    """The injected polish arrives as the next turn; it must not pay again."""
+    ctx = FakeCtx(llm_text="Arregla el panel de volumen, que no sube.")
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    handler("arregla el panel de volumen que no sube")
+    assert len(ctx.llm.calls) == 1
+    polished = ctx.injected[-1]
+
+    middleware = dict((m[0], m[1]) for m in ctx.middleware)["llm_request"]
+
+    assert middleware(_request(polished)) is None
+    assert len(ctx.llm.calls) == 1, "the injected polish must not be polished again"
 
 
 def test_budget_tracks_the_original_instead_of_a_constant():
@@ -540,8 +583,8 @@ def test_budget_tracks_the_original_instead_of_a_constant():
     assert mod._budget_for(" ".join(["palabra"] * 100), 220) == 150
     assert mod._budget_for(long_text, 220) == 220, "the user's cap still wins"
     messages = mod._build_messages("arregla eso", 220, an.analyze("arregla eso"))
-    assert "Word budget: 80" in messages[1]["content"]
-    assert "hard ceiling" in messages[1]["content"]
+    assert "ceiling: 80 words" in messages[1]["content"]
+    assert "stay close to it" in messages[1]["content"]
 
 
 def _run_all() -> int:

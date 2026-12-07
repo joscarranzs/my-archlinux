@@ -77,3 +77,23 @@ scripts/hermes/tui-patch.py --revert    # restore the backup, then relaunch
 A live `/improve` after one TUI restart is the end-to-end check: only the rewrite should
 remain. Relaunching is required because the running process holds the previous bundle in
 memory.
+
+## The automatic door
+
+`/improve` on demand was still typing. The same script now also patches the submit path
+(`auto-improve`, same file): a draft of four words or more that is not an acknowledgement
+("sí", "no, dale", "ok gracias") is submitted as `/improve <draft>`. The plugin then decides
+how much to touch — spelling, accents and punctuation only up to ten words; full polish
+beyond — and delivers the result as the next turn, so with the echo gone the transcript shows
+the rewrite once and never the raw draft.
+
+The filter is the cost control: every wrapped message pays one `glm-5.3-flash` call, so short
+replies ("dale", "sí"), commands and big pastes stay free. The group applies all-or-nothing —
+half of it would leave the client calling an undefined function.
+
+The wrap is opt-in by environment: `~/.local/bin/hermes` exports `HERMES_AUTO_IMPROVE=1` before
+`exec`, and without it the client submits the draft untouched. That is not a feature flag for
+taste — the vendored suite drives `dispatchSubmission` and asserts the text it sends, so
+wrapping unconditionally failed ten of its tests in four files. With the gate, `npx vitest run`
+is 2097/2097 and the behaviour on a real launch is unchanged.
+

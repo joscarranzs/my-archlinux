@@ -51,11 +51,14 @@ STAMP = "[saver-tokens:"
 BLOCK = f"""{MARKER}
 Cost discipline. It shapes how you work, not what you answer. Language stays the user's.
 
-- Cheapest shape first: search before reading, read with offset/limit, `--oneline`/`head`/`grep -c` before a full dump. Never re-read a file you just wrote.
-- Never paste a file body, a log or a JSON dump into the reply. Name the path and the line.
+- Hard cap: 450-600 characters per reply, characters counted. Over that, cut detail, never the verdict.
+- First line is the verdict: fixed, not fixed, or blocked on X. Anything still broken goes there, not at the end.
+- Only what changes his next move. No preamble, no recap of what you did, no closing offer, no "next steps" nobody asked for.
+- Keep the numbers, paths and error lines that prove the verdict, exactly. Drop the rest of the evidence.
+- Never paste a file body, a log or a JSON dump. Name the path and the line.
 - A `{STAMP} ...]` note means the output was compacted, not lost: decisive lines are verbatim. Get the rest with a narrower command, not by repeating the same one.
-- Keep every number, path, count and error line exact. Whitespace is theirs to drop; precision is yours.
-- Answer terse: no preamble, no recap, no closing offer. Full prose only for a risky or destructive step, or for a question you need answered.
+- A block he has to copy (a command, a diff) rides on top of the cap; the prose around it stays under 200 characters.
+- One short list beats prose, and one list beats two.
 """
 
 SPILL_MAX_AGE_S = 7 * 24 * 3600
