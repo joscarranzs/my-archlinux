@@ -77,3 +77,16 @@ scripts/hermes/tui-patch.py --revert    # restore the backup, then relaunch
 A live `/improve` after one TUI restart is the end-to-end check: only the rewrite should
 remain. Relaunching is required because the running process holds the previous bundle in
 memory.
+
+## The automatic door
+
+`/improve` on demand was still typing. The same script now also patches the submit path
+(`auto-improve`, same file): a draft of six words or more, not starting with `/` or `!`, not
+already in the plugin's `[contexto]` shape and under 1200 characters is submitted as
+`/improve <draft>`. The plugin rewrites it and delivers the rewrite as the next turn, so with
+the echo gone the transcript shows the rewrite once and never the raw draft.
+
+The filter is the cost control: every wrapped message pays one `glm-5.3-flash` call, so short
+replies ("dale", "sí"), commands and big pastes stay free. The group applies all-or-nothing —
+half of it would leave the client calling an undefined function.
+

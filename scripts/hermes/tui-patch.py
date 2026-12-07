@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""Keep the TUI patch that silences /improve's command echo across updates.
+"""Keep the TUI patches that this machine wants across `hermes update`.
 
-Why: `/improve <texto>` makes the Ink TUI paint the whole typed command as a
-local system row *before* the plugin delivers the rewrite, so the transcript
-shows the original prompt and then the rewrite. That echo lives in the client
-(src/app/useSubmission.ts) and no plugin seam can reach it. This script only
-drops the row for the `improve` command; every other slash keeps its echo.
+Two groups, each applied as a unit:
 
-Target is the SOURCE, not ui-tui/dist/entry.js: the launcher rebuilds the
-bundle whenever the sources are newer, which silently overwrote a dist-only
-patch. Patching the source means the next build carries it into the bundle.
+1. ``echo`` — `/improve <texto>` makes the Ink TUI paint the whole typed command
+   as a system row *before* the plugin delivers the rewrite, so the transcript
+   showed the original prompt and then the rewrite. That echo lives in the client
+   (src/app/useSubmission.ts) and no plugin seam can reach it.
+2. ``auto-improve`` — a draft worth rewriting is submitted as `/improve <draft>`,
+   which delivers the rewrite as the next turn. With the echo gone, the
+   transcript shows the rewrite once and never the raw draft, so the command does
+   not have to be typed any more. The filter is deliberate: short replies,
+   commands and big pastes never pay for a rewrite.
 
-`hermes update` replaces this tree, so the `hermes` wrapper re-applies it on
-every launch: patched -> no-op, fresh tree -> patch it (the next launch
-rebuilds the bundle and keeps it), unknown shape -> leave it alone (fail open:
-a stale echo is not worth a broken TUI).
+Target is the SOURCE, not ui-tui/dist/entry.js: the launcher rebuilds the bundle
+whenever the sources are newer, which silently overwrote a dist-only patch.
 
-One anchor, one replacement: a second anchored edit would let the tree end up
-half-patched when upstream drifts. The anchor spans the echo row and the
-`parseSlashCommand` call after it, because the guard reuses that parse instead
-of running it twice.
+`hermes update` replaces this tree, so the `hermes` wrapper re-applies this on
+every launch: patched -> no-op, fresh tree -> patch it (the next launch rebuilds
+the bundle and keeps it), unknown shape -> leave that group alone (fail open: a
+stale echo is not worth a broken TUI).
+
+A group is all-or-nothing on purpose. Applying half of ``auto-improve`` would
+leave the client calling an undefined function, which is worse than no patch.
 
 usage: tui-patch.py [--check] [--revert]
 """
@@ -32,7 +35,9 @@ import shutil
 import sys
 from pathlib import Path
 
-ORIGINAL = (
+# --- group: echo ----------------------------------------------------------- #
+
+ECHO_ORIGINAL = (
     "        const slash = prepareSlashSubmission(full, submissionTokens)\n"
     "\n"
     "        appendMessage({ kind: 'slash', role: 'system', text: slash.display })\n"
@@ -40,7 +45,7 @@ ORIGINAL = (
     "\n"
     "        const parsed = parseSlashCommand(full)\n"
 )
-PATCHED = (
+ECHO_PATCHED = (
     "        const slash = prepareSlashSubmission(full, submissionTokens)\n"
     "        const parsed = parseSlashCommand(full)\n"
     "\n"
@@ -52,12 +57,94 @@ PATCHED = (
     "\n"
     "        composerActions.pushHistory(toHistory)\n"
 )
-MARKER = "if (parsed.name !== 'improve') {"
+ECHO_MARKER = "if (parsed.name !== 'improve') {"
+
+# --- group: auto-improve --------------------------------------------------- #
+
+HELPER_ORIGINAL = (
+    "export const shouldInterpolateSubmission = (display: string) => hasInterpolation(display)\n"
+)
+HELPER_PATCHED = HELPER_ORIGINAL + (
+    "\n"
+    "/**\n"
+    " * Which drafts are worth the extra rewrite: a prompt with enough words to be\n"
+    " * vague, no leading slash or bang (those are commands, not prompts), not already\n"
+    " * the shaped output of the plugin, and small enough to rewrite honestly. Short\n"
+    ' * replies ("dale", "sí") and big pastes are left alone.\n'
+    " */\n"
+    "export const shouldAutoImprove = (text: string) => {\n"
+    "  const body = text.trim()\n"
+    "\n"
+    "  if (!body || body.length > 1200) {\n"
+    "    return false\n"
+    "  }\n"
+    "\n"
+    "  if (body.startsWith('/') || body.startsWith('!')) {\n"
+    "    return false\n"
+    "  }\n"
+    "\n"
+    "  if (/^\\[(contexto|objetivo|tarea)\\]/i.test(body)) {\n"
+    "    return false\n"
+    "  }\n"
+    "\n"
+    "  return body.split(/\\s+/).length >= 6\n"
+    "}\n"
+)
+HELPER_MARKER = "export const shouldAutoImprove"
+
+SUBMIT_ORIGINAL = (
+    "      const full = input\n"
+    "\n"
+    "      if (!full.trim()) {\n"
+    "        return\n"
+    "      }\n"
+)
+SUBMIT_PATCHED = (
+    "      let full = input\n"
+    "\n"
+    "      if (!full.trim()) {\n"
+    "        return\n"
+    "      }\n"
+    "\n"
+    "      // A vague prompt is submitted as /improve, which rewrites it and delivers\n"
+    "      // the rewrite as the next turn. The command echo is suppressed, so the\n"
+    "      // transcript shows the rewrite once and never the raw draft.\n"
+    "      if (shouldAutoImprove(full)) {\n"
+    "        full = `/improve ${full}`\n"
+    "      }\n"
+)
+SUBMIT_MARKER = "let full = input"
+
+GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
+    ("echo", [(ECHO_ORIGINAL, ECHO_PATCHED, ECHO_MARKER)]),
+    (
+        "auto-improve",
+        [
+            (HELPER_ORIGINAL, HELPER_PATCHED, HELPER_MARKER),
+            (SUBMIT_ORIGINAL, SUBMIT_PATCHED, SUBMIT_MARKER),
+        ],
+    ),
+]
 
 
 def source_path() -> Path:
     home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
     return home / "hermes-agent" / "ui-tui" / "src" / "app" / "useSubmission.ts"
+
+
+def _state(src: str, group: list[tuple[str, str, str]]) -> str:
+    """``applied`` when every marker is in place, ``fresh`` when every anchor is."""
+    if all(marker in src for _, _, marker in group):
+        return "applied"
+    if all(src.count(anchor) == 1 for anchor, _, _ in group):
+        return "fresh"
+    return "unknown"
+
+
+def _apply(src: str, group: list[tuple[str, str, str]]) -> str:
+    for anchor, replacement, _ in group:
+        src = src.replace(anchor, replacement, 1)
+    return src
 
 
 def main() -> int:
@@ -74,7 +161,8 @@ def main() -> int:
     backup = path.with_name("useSubmission.ts.pre-echo-patch")
 
     if args.check:
-        print(f"{path}: {'patched' if MARKER in src else 'unpatched'}")
+        for name, group in GROUPS:
+            print(f"{name}: {_state(src, group)}")
         return 0
 
     if args.revert:
@@ -85,20 +173,23 @@ def main() -> int:
         print(f"reverted {path}")
         return 0
 
-    if MARKER in src:
-        return 0
-    if src.count(ORIGINAL) != 1:
-        # A new source shape: leave it alone rather than guess.
-        print(
-            f"skip: expected 1 echo site in {path}, found {src.count(ORIGINAL)}",
-            file=sys.stderr,
-        )
-        return 0
+    touched = False
+    for name, group in GROUPS:
+        state = _state(src, group)
+        if state == "applied":
+            continue
+        if state == "unknown":
+            # A new source shape: leave this group alone rather than guess.
+            print(f"skip {name}: anchors do not match the current source", file=sys.stderr)
+            continue
+        if not backup.is_file():
+            shutil.copy2(path, backup)
+        src = _apply(src, group)
+        print(f"patched {name}")
+        touched = True
 
-    if not backup.is_file():
-        shutil.copy2(path, backup)
-    path.write_text(src.replace(ORIGINAL, PATCHED), encoding="utf-8")
-    print(f"patched {path}")
+    if touched:
+        path.write_text(src, encoding="utf-8")
     return 0
 
 
