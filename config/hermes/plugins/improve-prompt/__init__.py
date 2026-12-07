@@ -292,6 +292,11 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
         body = content.strip()
         if not body:
             return None
+        # A message that is already one of this plugin's own rewrites — the
+        # /improve command injects the polish as the next turn — must not pay for
+        # a second pass. The cache holds every rewrite this process produced.
+        if body in _CACHE.values():
+            return None
         out = improve(
             _CTX,
             body,

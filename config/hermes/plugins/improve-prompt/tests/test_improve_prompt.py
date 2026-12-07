@@ -519,6 +519,21 @@ def test_the_rewrite_prompt_carries_no_shape():
     assert not hasattr(mod, "SUBMIT_SYSTEM"), "one prompt, not two"
 
 
+def test_a_message_the_command_already_polished_is_not_polished_twice():
+    """The injected polish arrives as the next turn; it must not pay again."""
+    ctx = FakeCtx(llm_text="Arregla el panel de volumen, que no sube.")
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["improve"]
+    handler("arregla el panel de volumen que no sube")
+    assert len(ctx.llm.calls) == 1
+    polished = ctx.injected[-1]
+
+    middleware = dict((m[0], m[1]) for m in ctx.middleware)["llm_request"]
+
+    assert middleware(_request(polished)) is None
+    assert len(ctx.llm.calls) == 1, "the injected polish must not be polished again"
+
+
 def test_budget_tracks_the_original_instead_of_a_constant():
     """A fixed ceiling lets eight words become two hundred; the budget must scale."""
     short = mod._budget_for("arregla eso", 220)
