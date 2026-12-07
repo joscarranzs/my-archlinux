@@ -551,6 +551,15 @@ def test_a_long_message_gets_the_full_polish():
     assert "Fix only spelling" not in user
 
 
+def test_the_tier_boundary_is_ten_words():
+    """Ten words is still chat; eleven is a task statement."""
+    ten = "uno dos tres cuatro cinco seis siete ocho nueve diez"
+    eleven = ten + " once"
+    assert len(ten.split()) == mod.SHORT_TEXT_WORDS == 10
+    assert "Fix only spelling" in mod._build_messages(ten, 220, an.analyze(ten))[1]["content"]
+    assert "Polish the prose" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
+
+
 def test_a_message_the_command_already_polished_is_not_polished_twice():
     """The injected polish arrives as the next turn; it must not pay again."""
     ctx = FakeCtx(llm_text="Arregla el panel de volumen, que no sube.")
