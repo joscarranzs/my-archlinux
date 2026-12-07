@@ -91,3 +91,9 @@ The filter is the cost control: every wrapped message pays one `glm-5.3-flash` c
 replies ("dale", "sí"), commands and big pastes stay free. The group applies all-or-nothing —
 half of it would leave the client calling an undefined function.
 
+The wrap is opt-in by environment: `~/.local/bin/hermes` exports `HERMES_AUTO_IMPROVE=1` before
+`exec`, and without it the client submits the draft untouched. That is not a feature flag for
+taste — the vendored suite drives `dispatchSubmission` and asserts the text it sends, so
+wrapping unconditionally failed ten of its tests in four files. With the gate, `npx vitest run`
+is 2097/2097 and the behaviour on a real launch is unchanged.
+
