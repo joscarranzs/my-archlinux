@@ -51,6 +51,9 @@ AUX_TASK = "improve_prompt"
 DEFAULT_ROUTE = {"provider": "opencode-go", "model": "glm-5.3-flash", "timeout": 60}
 
 MAX_INPUT_CHARS = 12000  # a prompt, not a transcript; refuse to burn tokens on a paste
+# Up to this many words the model only corrects spelling, accents and punctuation;
+# beyond it the text is a task statement and gets the full polish.
+SHORT_TEXT_WORDS = 10
 _CACHE_LIMIT = 32
 _CACHE: dict[str, str] = {}
 
@@ -117,10 +120,26 @@ def _budget_for(text: str, max_words: int) -> int:
 def _build_messages(text: str, max_words: int, found: an.Analysis,
                     system: str = SYSTEM) -> list[dict[str, str]]:
     budget = _budget_for(text, max_words)
+    words = len((text or "").split())
+    if words <= SHORT_TEXT_WORDS:
+        # A short message is a line of chat, not a task statement: correcting the
+        # spelling is the whole job. Rephrasing "Tengo dudas." teaches nobody
+        # anything and costs the author a second read.
+        mode = (
+            f"This is a short message ({words} words). Fix only spelling, accents, "
+            "punctuation and obvious typos: do not rephrase, do not reorder, do not "
+            "add or remove words. If nothing is wrong, return the text identical.\n"
+        )
+    else:
+        mode = (
+            "Polish the prose: spelling, accents, punctuation, grammar, agreement, "
+            "word order and coherence, within a few words of the original.\n"
+        )
     user = (
-        f"Polish this text. Hard ceiling: {budget} words; the original is shorter, so "
-        "stay close to it instead of filling the ceiling.\n"
-        "Keep the author's own structure, section order and language; add nothing.\n"
+        f"{mode}"
+        f"Hard ceiling: {budget} words; the original is shorter, so stay close to it "
+        "instead of filling the ceiling. Keep the author's own structure, section order "
+        "and language; add nothing.\n"
         "Code policy: every fenced block, inline snippet, command and config line is "
         "reproduced byte for byte. You only touch the prose around it.\n\n"
         f"--- TEXT START ---\n{text}\n--- TEXT END ---"

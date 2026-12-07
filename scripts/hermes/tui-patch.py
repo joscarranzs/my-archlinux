@@ -80,10 +80,10 @@ HELPER_PATCHED = HELPER_ORIGINAL + (
     "}\n"
     "\n"
     "/**\n"
-    ' * Which drafts are worth the extra rewrite. The bar is "at least a sentence":\n'
-    ' * three words and twelve characters, not an acknowledgement ("sí", "no", "dale",\n'
-    ' * "ok, gracias"), not a command, not already the plugin\'s own output, and small\n'
-    ' * enough to polish honestly. Word count alone let "sí, dale" pay for a model call.\n'
+    " * Which drafts are worth the extra call. The floor is four words: three words are\n"
+    ' * an acknowledgement or a fragment ("arregla eso ya"), and the plugin gets to\n'
+    " * decide how much to touch — spelling only up to ten words, full polish beyond.\n"
+    " * Commands, pastes and the plugin's own output never pay.\n"
     " */\n"
     "export const shouldAutoImprove = (text: string) => {\n"
     "  const body = text.trim()\n"
@@ -104,7 +104,7 @@ HELPER_PATCHED = HELPER_ORIGINAL + (
     "    return false\n"
     "  }\n"
     "\n"
-    "  return body.split(/\\s+/).filter(Boolean).length >= 3 && body.length >= 12\n"
+    "  return body.split(/\\s+/).filter(Boolean).length >= 4\n"
     "}\n"
 )
 HELPER_MARKER = "export const shouldAutoImprove"

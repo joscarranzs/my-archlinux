@@ -81,10 +81,11 @@ memory.
 ## The automatic door
 
 `/improve` on demand was still typing. The same script now also patches the submit path
-(`auto-improve`, same file): a draft that reads like a sentence — three words and twelve
-characters, and not an acknowledgement ("sí", "no, dale", "ok gracias") — is submitted as
-`/improve <draft>`. The plugin rewrites it and delivers the rewrite as the next turn, so with
-the echo gone the transcript shows the rewrite once and never the raw draft.
+(`auto-improve`, same file): a draft of four words or more that is not an acknowledgement
+("sí", "no, dale", "ok gracias") is submitted as `/improve <draft>`. The plugin then decides
+how much to touch — spelling, accents and punctuation only up to ten words; full polish
+beyond — and delivers the result as the next turn, so with the echo gone the transcript shows
+the rewrite once and never the raw draft.
 
 The filter is the cost control: every wrapped message pays one `glm-5.3-flash` call, so short
 replies ("dale", "sí"), commands and big pastes stay free. The group applies all-or-nothing —

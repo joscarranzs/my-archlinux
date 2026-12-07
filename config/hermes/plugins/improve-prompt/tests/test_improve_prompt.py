@@ -528,6 +528,27 @@ def test_the_rewrite_prompt_carries_no_shape():
     assert not hasattr(mod, "SUBMIT_SYSTEM"), "one prompt, not two"
 
 
+def test_a_short_message_only_gets_its_spelling_fixed():
+    """Ten words or fewer is chat, not a task statement: no rephrasing."""
+    short = "No creo que este funcionando apropiadamente"
+    assert len(short.split()) <= mod.SHORT_TEXT_WORDS
+    messages = mod._build_messages(short, 220, an.analyze(short))
+    user = messages[1]["content"]
+    assert "Fix only spelling, accents" in user
+    assert "do not rephrase" in user
+    assert "return the text identical" in user
+
+
+def test_a_long_message_gets_the_full_polish():
+    long_text = ("cuando abro el panel de volumen el slider no responde y ademas el icono "
+                 "se queda en mudo aunque el audio siga sonando por los altavoces")
+    assert len(long_text.split()) > mod.SHORT_TEXT_WORDS
+    messages = mod._build_messages(long_text, 220, an.analyze(long_text))
+    user = messages[1]["content"]
+    assert "Polish the prose" in user
+    assert "Fix only spelling" not in user
+
+
 def test_a_message_the_command_already_polished_is_not_polished_twice():
     """The injected polish arrives as the next turn; it must not pay again."""
     ctx = FakeCtx(llm_text="Arregla el panel de volumen, que no sube.")
