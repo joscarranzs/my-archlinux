@@ -537,6 +537,8 @@ def test_a_short_message_only_gets_its_spelling_fixed():
     assert "Fix only spelling, accents" in user
     assert "do not rephrase" in user
     assert "return the text identical" in user
+    # The opening mark is the one "correction" this author needs most.
+    assert "opening marks" in user
 
 
 def test_a_long_message_gets_the_full_polish():

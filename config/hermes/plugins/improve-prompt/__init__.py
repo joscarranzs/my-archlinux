@@ -71,7 +71,9 @@ Rules, all mandatory:
    — fenced, inline, shell, HTML, YAML, JSON, SQL, config — byte for byte, including
    indentation, comments and typos. Never reformat, reindent, rename or translate it.
 3. Keep the author's language, tone and intent. A question stays a question, an order
-   stays an order, and a proper noun keeps its spelling.
+   stays an order, and a proper noun keeps its spelling. In Spanish, every question
+   gets its opening `¿` and every exclamation its opening `¡`, even when the author
+   only wrote the closing mark — that is a spelling fix, not a rewrite.
 4. Never add requirements, explanations, causes, examples, metrics or opinions. A
    missing detail stays missing: no placeholders, no `[TODO]`, no `[assumption]`, no
    questions of your own.
@@ -128,7 +130,9 @@ def _build_messages(text: str, max_words: int, found: an.Analysis,
         mode = (
             f"This is a short message ({words} words). Fix only spelling, accents, "
             "punctuation and obvious typos: do not rephrase, do not reorder, do not "
-            "add or remove words. If nothing is wrong, return the text identical.\n"
+            "add or remove words. Add the Spanish opening marks (`¿`, `¡`) when the "
+            "author wrote only the closing one. If nothing is wrong, return the text "
+            "identical.\n"
         )
     else:
         mode = (
