@@ -66,11 +66,24 @@ HELPER_ORIGINAL = (
 )
 HELPER_PATCHED = HELPER_ORIGINAL + (
     "\n"
+    '/** Replies that carry no text to polish: "sí", "no, dale", "ok gracias". */\n'
+    "const ACKS = new Set([\n"
+    "  'si', 'sí', 'no', 'nop', 'sip', 'ok', 'okay', 'okey', 'vale', 'dale', 'listo',\n"
+    "  'gracias', 'perfecto', 'claro', 'bien', 'ya', 'genial', 'correcto', 'exacto',\n"
+    "  'entendido', 'bueno', 'de', 'acuerdo', 'mejor', 'pues', 'eso', 'es'\n"
+    "])\n"
+    "\n"
+    "export const isAcknowledgement = (body: string) => {\n"
+    "  const words = body.toLowerCase().replace(/[^\\p{L}\\s]/gu, ' ').split(/\\s+/).filter(Boolean)\n"
+    "\n"
+    "  return words.length > 0 && words.length <= 3 && words.every(word => ACKS.has(word))\n"
+    "}\n"
+    "\n"
     "/**\n"
-    " * Which drafts are worth the extra rewrite: a prompt with enough words to be\n"
-    " * vague, no leading slash or bang (those are commands, not prompts), not already\n"
-    " * the shaped output of the plugin, and small enough to rewrite honestly. Short\n"
-    ' * replies ("dale", "sí") and big pastes are left alone.\n'
+    ' * Which drafts are worth the extra rewrite. The bar is "at least a sentence":\n'
+    ' * three words and twelve characters, not an acknowledgement ("sí", "no", "dale",\n'
+    ' * "ok, gracias"), not a command, not already the plugin\'s own output, and small\n'
+    ' * enough to polish honestly. Word count alone let "sí, dale" pay for a model call.\n'
     " */\n"
     "export const shouldAutoImprove = (text: string) => {\n"
     "  const body = text.trim()\n"
@@ -83,11 +96,15 @@ HELPER_PATCHED = HELPER_ORIGINAL + (
     "    return false\n"
     "  }\n"
     "\n"
-    "  if (/^\\[(contexto|objetivo|tarea)\\]/i.test(body)) {\n"
+    "  if (isAcknowledgement(body)) {\n"
     "    return false\n"
     "  }\n"
     "\n"
-    "  return body.split(/\\s+/).length >= 6\n"
+    "  if (body.startsWith('[') && /^\\[(contexto|objetivo|tarea)\\]/i.test(body)) {\n"
+    "    return false\n"
+    "  }\n"
+    "\n"
+    "  return body.split(/\\s+/).filter(Boolean).length >= 3 && body.length >= 12\n"
     "}\n"
 )
 HELPER_MARKER = "export const shouldAutoImprove"

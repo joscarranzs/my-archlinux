@@ -81,8 +81,8 @@ memory.
 ## The automatic door
 
 `/improve` on demand was still typing. The same script now also patches the submit path
-(`auto-improve`, same file): a draft of six words or more, not starting with `/` or `!`, not
-already in the plugin's `[contexto]` shape and under 1200 characters is submitted as
+(`auto-improve`, same file): a draft that reads like a sentence — three words and twelve
+characters, and not an acknowledgement ("sí", "no, dale", "ok gracias") — is submitted as
 `/improve <draft>`. The plugin rewrites it and delivers the rewrite as the next turn, so with
 the echo gone the transcript shows the rewrite once and never the raw draft.
 
