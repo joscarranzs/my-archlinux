@@ -5,13 +5,14 @@ call (one cheap auxiliary LLM call). Keeping the judgement here buys three
 things:
 
 1. A trivial message never reaches the model — "hola" is not a prompt to
-   improve, and paying to find that out is silly.
-2. The rewrite prompt lists what the analysis already found missing, so the
-   model fills gaps deliberately instead of hallucinating structure.
+   improve, and paying to find that out is silly. Short messages, plain questions
+   and prompts that already read well cost nothing.
+2. The polish does not need the analysis to know the answer: it is told what to
+   fix (spelling, grammar, punctuation, coherence) and what to leave alone.
 3. Every rule is testable without a network or a model.
 
-Nothing here invents content: ``scaffold`` copies the user's own words and
-marks the gaps with ``[TODO: ...]`` so a human sees exactly what is unknown.
+Nothing here invents content: the polish keeps the author's own words and
+structure, and a missing detail stays missing.
 """
 
 from __future__ import annotations
@@ -270,75 +271,6 @@ def analyze(text: str) -> Analysis:
 
 def should_rewrite(analysis: Analysis) -> bool:
     return analysis.verdict == "rewrite"
-
-
-# The one shape, mirrored from ``SHAPE`` in __init__.py so the free scaffold and the
-# paid rewrite never drift apart. Four labels are mandatory, two are dropped when there
-# is nothing to put in them, and [Salida] closes with a fixed sentence.
-HEADINGS = (
-    "## Contexto",
-    "## Tarea",
-    "## Instrucciones",
-    "## Restricciones",
-    "## Salida",
-)
-_MANDATORY = ("## Contexto", "## Tarea")
-
-# Fixed, unused by the shape now: a natural prompt closes with the author's own ask,
-# not with a boilerplate sentence. Kept for the audit trail and for callers that still
-# want a terse closing line.
-SALIDA_LINE = (
-    "Entrega únicamente el resultado final solicitado. La respuesta debe ser breve, "
-    "directa al grano, clara y fácil de entender, omitiendo saludos, introducciones o "
-    "explicaciones no solicitadas."
-)
-
-# A gap the analysis found, and where in the shape it belongs.
-_GAP_BLOCKS = {
-    "context": "## Contexto",
-    "task": "## Tarea",
-    "constraints": "## Restricciones",
-}
-_GAP_HINTS = {
-    "context": "el rol, el escenario y los datos base — archivos, enlaces, estado actual",
-    "task": "la acción exacta de este turno, una sola",
-    "constraints": "qué no debe cambiar, límites, lo ya intentado",
-}
-
-
-def scaffold(text: str, analysis: Analysis) -> str:
-    """Build the shape from the user's own words plus explicit gaps.
-
-    The original text is copied verbatim under ``[Objetivo]``: nothing is reworded, so
-    the author can spot a misreading immediately. Nothing here is invented — an unknown
-    is a ``[TODO: ...]``, an optional block with no evidence disappears, and [Salida]
-    carries the fixed sentence rather than a guess.
-    """
-    blocks: dict[str, list[str]] = {heading: [] for heading in HEADINGS}
-    blocks["## Tarea"] = [text.strip() or "- [TODO: escribe la petición]"]
-    for gap in analysis.missing:
-        blocks[_GAP_BLOCKS[gap]].append(f"- [TODO: {_GAP_HINTS[gap]}]")
-    for heading in _MANDATORY:  # present even when the author already answered it
-        if not blocks[heading]:
-            blocks[heading].append("- Ya indicado en la petición original.")
-    if analysis.asks > 1:
-        blocks["## Instrucciones"].append(
-            f"- [TODO: ordena las {analysis.asks} peticiones; la primera va primero]"
-        )
-    if analysis.vague:
-        blocks["## Tarea"].append(
-            f"- Términos vagos detectados: {', '.join(analysis.vague)}. "
-            "Di la propiedad medible en su lugar."
-        )
-    if analysis.words > LONG_PROMPT_WORDS:
-        blocks["## Restricciones"].append(
-            f"- {analysis.words} palabras: conserva las restricciones y recorta la narración."
-        )
-    lines: list[str] = []
-    for heading in HEADINGS:
-        if blocks[heading]:
-            lines += [heading, *blocks[heading], ""]
-    return "\n".join(lines).strip() + "\n"
 
 
 def render_report(text: str, analysis: Analysis) -> str:

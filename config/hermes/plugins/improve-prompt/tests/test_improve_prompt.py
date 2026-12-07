@@ -145,47 +145,19 @@ def test_vague_prompt_is_rewritten():
     assert "bonito" in found.vague
 
 
-def test_scaffold_keeps_the_original_words_verbatim():
-    text = "necesito que el panel de batería se vea mejor cuando está al 20%"
-    found = an.analyze(text)
-    out = an.scaffold(text, found)
-    assert text in out
-    assert "[TODO:" in out
-    assert "## Tarea" in out
-    assert "[Objetivo]" not in out, "no bracketed labels survive the markdown shape"
-    assert "## Objetivo" not in out, "the shape no longer separates goal from task"
+def test_the_system_prompt_asks_for_a_polish_not_a_shape() -> None:
+    """Grammar, spelling and coherence; the author's own structure survives."""
+    prompt = mod.SYSTEM
+    assert "Keep the author's structure" in prompt
+    assert "spelling, accents, punctuation, grammar" in prompt
+    assert "Output only the polished text" in prompt
+    for stale in ("## Contexto", "## Tarea", "[Contexto]", "[Tarea]"):
+        assert stale not in prompt, f"{stale} is a shape this plugin no longer builds"
 
 
 def test_multiple_asks_are_counted():
     found = an.analyze("arregla el lock screen y luego migra los scripts y también documenta el cambio")
     assert found.asks > 1
-    assert "## Instrucciones" in an.scaffold("arregla el lock y migra los scripts y documenta", found)
-
-
-def test_scaffold_mirrors_the_shape_and_its_optional_set():
-    """The free scaffold and the paid rewrite share one shape; this is the drift guard."""
-    text = "arregla eso que se ve mal y agrega algo bonito"
-    out = an.scaffold(text, an.analyze(text))
-    labels = [ln for ln in out.splitlines() if ln.startswith("## ")]
-    assert labels == sorted(labels, key=an.HEADINGS.index), labels
-    for label in labels:
-        assert label in an.HEADINGS
-        assert label.strip("# ") in mod.SHAPE, f"{label} is not in the paid rewrite's shape"
-    for label in labels:
-        assert not label.startswith("["), "labels are markdown headings, not brackets"
-    assert labels[:2] == ["## Contexto", "## Tarea"], labels
-    assert "[" + "Contexto" + "]" not in out, "no bracketed skeleton left over"
-
-
-def test_scaffold_drops_an_optional_block_with_no_evidence():
-    """A block the author already answered is not repeated as an empty heading."""
-    text = "revisa el script /home/x.sh y devuelve la salida en json; no toques el original"
-    found = an.analyze(text)
-    assert found.sections["constraints"] and found.sections["output"], found.as_dict()
-    out = an.scaffold(text, found)
-    assert "## Restricciones" not in out, out
-    assert "## Salida" not in out, "the natural shape has no fixed closing block"
-    assert an.SALIDA_LINE not in out, "the boilerplate sentence is gone from the scaffold"
 
 
 def test_empty_text_is_skipped_not_crashed():
@@ -262,7 +234,7 @@ def test_rewrite_calls_the_auxiliary_task_once():
     call = ctx.llm.calls[0]
     assert call["task"] == "improve_prompt"
     assert call["purpose"] == "improve-prompt.rewrite"
-    assert "PROMPT START" in call["messages"][-1]["content"]
+    assert "TEXT START" in call["messages"][-1]["content"]
 
 
 def test_the_model_is_told_to_rewrite_prose_only():
@@ -304,7 +276,7 @@ def test_oversized_prompt_is_refused():
     assert "cap" in out["error"]
 
 
-def test_llm_failure_fails_open_with_the_scaffold():
+def test_llm_failure_fails_open_with_the_original_text():
     ctx = FakeCtx()
 
     def boom(**kwargs):
@@ -315,7 +287,7 @@ def test_llm_failure_fails_open_with_the_scaffold():
     assert out["success"] is True
     assert out["improved"] is None
     assert "provider down" in out["error"]
-    assert "[TODO:" in out["scaffold"]
+    assert "original text stands" in out["note"]
 
 
 def test_rewrite_that_keeps_code_is_ready():
@@ -529,26 +501,22 @@ def test_command_reports_a_failed_injection_instead_of_swallowing_it():
     assert "Fix the wifi script." in answer, answer
 
 
-def test_submission_voice_forbids_markers():
-    assert "Never emit" in mod.SUBMIT_SYSTEM
-    assert "[TODO: <" not in mod.SUBMIT_SYSTEM
-    assert "[TODO: <" in mod.SYSTEM  # the tool door still asks open questions
+def test_the_prompt_forbids_markers_of_any_kind():
+    """Submitted text cannot carry open questions: nothing invents a gap either."""
+    assert "no placeholders" in mod.SYSTEM
+    assert "[TODO" in mod.SYSTEM and "never" in mod.SYSTEM.lower()
+    assert "[TODO:" not in mod.SYSTEM  # no marker is modelled for the model
 
 
-def test_shape_is_the_only_one_and_is_markdown_not_labels():
-    """The shape is prose with optional markdown headings; no bracketed skeleton left."""
-    style = mod.SHAPE
-    for heading in ("## Contexto", "## Tarea", "## Restricciones", "## Salida"):
-        assert heading in style, heading
-    for stale in ("[Contexto]", "[Objetivo]", "[Tarea]", "[Instrucciones]", "[Restricciones]"):
-        assert stale not in style, f"{stale} survived the rewrite"
-    assert "plain paragraphs" in style, "small prompts must fall back to prose"
-    assert "Bullets only for three or more" in style, "lists need a floor"
-    assert an.SALIDA_LINE not in style, "no boilerplate closing sentence"
-    assert not hasattr(mod, "VOICES"), "one shape only: no selectable voices left"
+def test_the_rewrite_prompt_carries_no_shape():
+    """Nothing tells the model which sections to write: it only polishes."""
     messages = mod._build_messages(VAGUE, 220, an.analyze(VAGUE))
-    assert style in messages[1]["content"], "the shape never reaches the model"
-    assert "voice" not in mod.SCHEMA["parameters"]["properties"], "no voice knob to drift"
+    user = messages[1]["content"]
+    assert "## " not in user, "no headings are dictated to the model"
+    assert "Structure to use" not in user
+    assert "TEXT START" in user
+    assert not hasattr(mod, "SHAPE"), "the fixed shape is gone"
+    assert not hasattr(mod, "SUBMIT_SYSTEM"), "one prompt, not two"
 
 
 def test_budget_tracks_the_original_instead_of_a_constant():
@@ -559,8 +527,8 @@ def test_budget_tracks_the_original_instead_of_a_constant():
     assert mod._budget_for(" ".join(["palabra"] * 100), 220) == 150
     assert mod._budget_for(long_text, 220) == 220, "the user's cap still wins"
     messages = mod._build_messages("arregla eso", 220, an.analyze("arregla eso"))
-    assert "Word budget: 80" in messages[1]["content"]
-    assert "hard ceiling" in messages[1]["content"]
+    assert "ceiling: 80 words" in messages[1]["content"]
+    assert "stay close to it" in messages[1]["content"]
 
 
 def _run_all() -> int:

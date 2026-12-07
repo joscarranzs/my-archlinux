@@ -1,10 +1,10 @@
 # improve-prompt
 
 A prompt is a task statement. Most of them arrive as a shrug — *"arregla eso que se ve
-mal y agrega algo bonito"* — and the agent guesses, because guessing is what it has.
-This plugin turns the shrug into something checkable: context, goal, the concrete task,
-the optional instructions, the optional restrictions, and a closing output line that is
-always the same — one fixed shape, six labelled blocks, always the same.
+mal y agrega algo bonito"* — and the agent has to read through the typos and the broken
+sentences first. This plugin polishes the message: spelling, grammar, punctuation and
+coherence, keeping the author's own structure and every fact exactly as written. No
+template, no labels, nothing added.
 
 It does it **without being asked**: every user message goes through the middleware, and
 only the ones the free pass calls vague are rewritten. There is no command to type and no
@@ -46,8 +46,8 @@ have.
 | Door | Use |
 |---|---|
 | Command `/improve <text>` | You rewrite your own message. The text goes through the same cheap rewrite (submission voice: no `[TODO]` markers, code untouched) and is then submitted as your next turn via `ctx.inject_message` — as if you had typed it and pressed Enter. Always delivers: if the deterministic pass says the text is already clear, it goes out unchanged. |
-| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, max_words, rewrite}`. Returns the analysis, the scaffold, the rewrite, and whether the code survived. Same fixed shape, no choice to make. |
-| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and rewritten in place when it deserves it. Off by default (`auto.enabled`). Kept for the day it can satisfy its own gate — see below. |
+| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, max_words, rewrite}`. Returns the analysis, the polished text and whether the code survived. Same polish, no shape to fill. |
+| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and polished in place when it deserves it. On by default; `/autoimprove off` turns it off. |
 
 A message that is short, a plain question, or already structured costs nothing and is left
 exactly as written. So does a message whose rewrite fails, exceeds the character cap, or
@@ -86,26 +86,17 @@ sends the result, and it only runs when you ask.
 Set them with `hermes plugins config improve-prompt` (or under
 `plugins.entries.improve-prompt.settings`).
 
-## The shape
+## What a rewrite is
 
-One shape, no choices. Every rewrite produces the fixed six-label skeleton, each label on its
-own line in square brackets, wording verbatim in Spanish even when the prompt is in another
-language. Four labels are always written; the two marked optional are dropped whole when the
-author gave no detail that fits them.
+A polish, nothing more: spelling, accents, punctuation, grammar, agreement, word order and the
+coherence of sentences that are hard to follow. The author's structure stays exactly as they
+wrote it — one paragraph stays one paragraph, their headings, lists and tables stay — and the
+rewrite never adds headings, labels, sections or a closing line they did not write.
 
-| Label | Meaning |
-|---|---|
-| `[Contexto]` | Role, background and base data of the scenario: what is needed to read the request correctly. |
-| `[Objetivo]` | The final purpose or global goal of the interaction. |
-| `[Tarea]` | The exact, concrete action to execute right now. |
-| `[Instrucciones]` *(optional)* | Specific steps, method or process rules. |
-| `[Restricciones]` *(optional)* | Limits, exclusions and negative conditions. |
-| `[Salida]` | Always the same closing sentence: deliver only the final result, brief, no greetings or unsolicited explanation. Any format the author asked for is kept after it. |
-
-An optional label with no matching material is dropped whole — no label, no placeholder. A
-mandatory label with nothing behind it gets a single `—`, never invented content. Dropping a
-label does not shift the order of the rest. `[Salida]` is fixed on purpose: asking a model to
-paraphrase a sentence that never varies only adds a chance to drift.
+Nothing is invented: no requirements, causes, examples, metrics or opinions, and no `[TODO]`
+markers either. A missing detail stays missing. Code of any kind comes back byte for byte,
+including indentation and typos. Length stays within a few words of the original: cutting
+content to sound tidy is a defect, padding to sound thorough is a worse one.
 
 ## Cost
 
