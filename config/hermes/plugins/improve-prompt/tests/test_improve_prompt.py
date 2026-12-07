@@ -69,6 +69,9 @@ class FakeCtx:
     def get_config(self, key: str, default=None):
         return self.settings.get(key, default)
 
+    def set_config(self, key: str, value) -> None:
+        self.settings[key] = value
+
     def inject_message(self, content, role="user", **kwargs):
         if not self.inject_ok:
             return False
@@ -348,7 +351,7 @@ def test_register_wires_tool_command_and_middleware():
     ctx = FakeCtx()
     mod.register(ctx)
     assert [t["name"] for t in ctx.tools] == ["improve_prompt"]
-    assert [c[0] for c in ctx.commands] == ["improve"]
+    assert [c[0] for c in ctx.commands] == ["improve", "autoimprove"]
     assert ctx.middleware[0][0] == "llm_request"
     assert ctx.aux[0]["key"] == "improve_prompt"
     assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
@@ -452,6 +455,22 @@ def test_command_without_args_shows_usage_and_calls_nothing():
     assert handler("") == mod.COMMAND_USAGE
     assert ctx.llm.calls == []
     assert ctx.injected == []
+
+
+def test_autoimprove_reports_state_and_flips_the_gate():
+    ctx = FakeCtx(settings={"auto.enabled": True})
+    mod.register(ctx)
+    handler = dict((c[0], c[1]) for c in ctx.commands)["autoimprove"]
+
+    assert "auto: on" in handler("")
+    assert "auto: off" in handler("off")
+    assert ctx.settings["auto.enabled"] is False
+    assert "auto: on" in handler("on")
+    assert ctx.settings["auto.enabled"] is True
+    # An unknown verb teaches the two it accepts instead of guessing.
+    assert handler("quizá") == mod.AUTO_USAGE
+    assert ctx.llm.calls == []
+
 
 
 def test_command_rewrites_then_injects_the_message():

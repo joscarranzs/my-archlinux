@@ -485,6 +485,37 @@ def _handle_command(raw_args: str = "") -> str:
     return _report(f"enviado · {len(text)}→{len(improved)} chars · {out.get('model') or 'cache'}{tail}")
 
 
+AUTO_USAGE = (
+    "uso: /autoimprove [on|off] — sin argumento muestra el estado. Apagado, "
+    "/improve <texto> sigue disponible a mano."
+)
+
+
+def _handle_auto_command(raw_args: str = "") -> str:
+    """/autoimprove [on|off] — flip the middleware gate without leaving the chat.
+
+    The middleware reads ``auto.enabled`` on every request, so the change is
+    live on the next message; no reload, no restart.
+    """
+    if _CTX is None:
+        return "/autoimprove: el plugin no tiene contexto de sesión; reinicia Hermes."
+    arg = (raw_args or "").strip().lower()
+    try:
+        if not arg:
+            on = bool(_CTX.get_config("auto.enabled", True))
+            return f"auto: {'on' if on else 'off'} · manual: /improve <texto>"
+        if arg in {"on", "true", "1", "si", "sí"}:
+            _CTX.set_config("auto.enabled", True)
+            return "auto: on · cada mensaje vago se reescribe antes de llegar al modelo"
+        if arg in {"off", "false", "0", "no"}:
+            _CTX.set_config("auto.enabled", False)
+            return "auto: off · solo se reescribe lo que pidas con /improve"
+        return AUTO_USAGE
+    except Exception as exc:  # noqa: BLE001 — a toggle must never break the turn
+        logger.warning("autoimprove toggle failed: %s", exc)
+        return AUTO_USAGE
+
+
 _CTX: Any = None
 
 
@@ -497,6 +528,12 @@ def register(ctx: Any) -> None:
         _handle_command,
         description="Rewrite a message and submit it as your own turn",
         args_hint="<text>",
+    )
+    ctx.register_command(
+        "autoimprove",
+        _handle_auto_command,
+        description="Toggle the automatic prompt rewrite (on by default)",
+        args_hint="[on|off]",
     )
     ctx.register_auxiliary_task(
         key=AUX_TASK,
