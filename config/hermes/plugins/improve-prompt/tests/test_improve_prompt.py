@@ -158,11 +158,12 @@ def test_the_polish_prompt_keeps_the_structure() -> None:
 def test_the_rewrite_prompt_may_reorganise_but_may_not_invent() -> None:
     """The rewrite door: reorder and split for clarity, add nothing."""
     prompt = mod.build_system("formal", "rewrite")
-    assert "Reorder what is already there" in prompt
-    assert "Split sentences that carry two ideas" in prompt
-    assert "Never add requirements" in prompt
+    assert "Do not mirror their sentence order" in prompt
+    assert "Sound human" in prompt
+    assert "Never add a requirement" in prompt
     assert "byte for byte" in prompt
     assert "{tone}" not in prompt, "the register is always substituted"
+    assert "{filler}" not in prompt, "the filler line is always substituted"
     for stale in ("## Contexto", "## Tarea", "[Contexto]", "[Tarea]"):
         assert stale not in prompt, f"{stale} is a shape this plugin no longer builds"
 
@@ -338,7 +339,7 @@ def test_register_wires_tool_command_and_middleware():
     assert [c[0] for c in ctx.commands] == ["improve", "autoimprove"]
     assert ctx.middleware[0][0] == "llm_request"
     assert ctx.aux[0]["key"] == "improve_prompt"
-    assert ctx.aux[0]["defaults"]["model"] == "glm-5.3-flash"
+    assert ctx.aux[0]["defaults"]["model"] == "claude-haiku-5-5"
 
 
 def test_tool_returns_valid_json_when_usage_is_an_object():
@@ -560,7 +561,7 @@ def test_a_long_message_gets_the_structural_rewrite():
     assert len(long_text.split()) > mod.SHORT_TEXT_WORDS
     messages = mod._build_messages(long_text, 220, an.analyze(long_text))
     user = messages[1]["content"]
-    assert "Rewrite for structure" in user
+    assert "Rewrite it as a new text" in user
     assert "Fix only spelling" not in user
 
 
@@ -577,7 +578,7 @@ def test_the_tier_boundary_is_ten_words():
     eleven = ten + " once"
     assert len(ten.split()) == mod.SHORT_TEXT_WORDS == 10
     assert "Fix only spelling" in mod._build_messages(ten, 220, an.analyze(ten))[1]["content"]
-    assert "Rewrite for structure" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
+    assert "Rewrite it as a new text" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
 
 
 def test_each_tone_reaches_the_system_prompt():
@@ -594,8 +595,10 @@ def test_tone_aliases_and_fallbacks():
     assert mod.normalize_tone("Formal") == "formal"
     assert mod.normalize_tone("--standard") == "estandar"
     assert mod.normalize_tone("casual") == "informal"
-    assert mod.normalize_tone("inventado") == mod.DEFAULT_TONE
-    assert mod.normalize_tone(None) == "estandar"
+    assert mod.normalize_tone("inventado") == mod.DEFAULT_TONE == "humano"
+    assert mod.normalize_tone("humanizador") == "humano"
+    assert mod.normalize_tone("Humanizer") == "humano"
+    assert mod.normalize_tone(None) == "humano"
     assert mod.normalize_mode("polish") == "polish"
     assert mod.normalize_mode("otra cosa") == "rewrite"
 
@@ -613,7 +616,7 @@ def test_command_flags_are_parsed_and_the_text_survives():
 
 def test_the_tool_schema_exposes_tone_and_mode():
     props = mod.SCHEMA["parameters"]["properties"]
-    assert props["tone"]["enum"] == ["estandar", "formal", "informal"]
+    assert props["tone"]["enum"] == ["humano", "estandar", "formal", "informal"]
     assert props["mode"]["enum"] == ["rewrite", "polish"]
 
 
