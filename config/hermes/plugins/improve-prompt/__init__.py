@@ -1,33 +1,35 @@
-"""improve-prompt — polish a prompt without changing what it says.
+"""improve-prompt — rewrite a prompt so it reads better, without changing what it says.
 
-Three doors, one cheap polish:
+Three doors, one cheap rewrite:
 
 * middleware ``llm_request``  — every user message is analysed and, when the
-  verdict says so, polished *in place* before the model sees it. There is no
+  verdict says so, rewritten *in place* before the model sees it. There is no
   trigger to type; ``auto.enabled`` (default on, ``/autoimprove`` toggles it) is
   the switch.
 * tool ``improve_prompt``     — the agent calls it on a prompt it was given.
-* command ``/improve <text>`` — you call it on your own message: the polish is
-  submitted as your next turn (`ctx.inject_message`), as if you had typed it and
-  pressed Enter.
+* command ``/improve [tono] <texto>`` — you call it on your own message: the
+  rewrite is submitted as your next turn (``ctx.inject_message``), as if you had
+  typed it and pressed Enter.
 
-What a polish is: spelling, accents, punctuation, grammar, agreement, word order
-and the coherence of sentences that are hard to follow. The author's structure,
-order, language, facts and code stay exactly as written, and nothing is added —
-no headings, no labels, no requirements, no ``[TODO]`` markers.
+What a rewrite is: the same content, ordered so a reader gets it in one pass, in
+the register asked for (``estandar`` / ``formal`` / ``informal``). It may reorder
+clauses, split run-on sentences, merge fragments and drop filler. It never adds a
+requirement, heading, label, example or code change, and the author's facts,
+names, numbers, paths and quotes survive verbatim. ``mode="polish"`` keeps the
+narrower grammar-only pass.
 
 Cost model, deliberately split in two:
 
 1. ``analysis.py`` runs first, free and deterministic. A short message, a plain
    question or a prompt that already carries structure and no vague terms never
    reaches a model.
-2. The polish itself is one ``ctx.llm.complete`` call on a plugin-registered
+2. The rewrite itself is one ``ctx.llm.complete`` call on a plugin-registered
    auxiliary task (``improve_prompt``), so the route is pinnable in
    ``auxiliary.improve_prompt`` and defaults to the cheapest usable model on this
    machine.
 
 Code is verified, not trusted: every code payload (fenced or inline) must come
-back byte for byte — ``analysis.code_preserved`` checks it, and a polish that
+back byte for byte — ``analysis.code_preserved`` checks it, and a rewrite that
 altered code is discarded in favour of the author's original text.
 """
 
@@ -58,7 +60,66 @@ _CACHE_LIMIT = 32
 _CACHE: dict[str, str] = {}
 
 
-SYSTEM = """You polish a message so it reads clearly, without changing what it says.
+# Two strengths, one call. ``polish`` is the old grammar pass: same structure,
+# same order, only the mistakes fixed. ``rewrite`` is what the user asked for:
+# the same content, reorganised so it reads in the order a reader needs it,
+# without inventing a single requirement.
+MODE_POLISH = "polish"
+MODE_REWRITE = "rewrite"
+MODES = (MODE_POLISH, MODE_REWRITE)
+
+# Register. Neutral by default: "estandar" is what a competent colleague sounds
+# like — no slang, no bureaucratic padding. The other two exist because most
+# writing tools ask for exactly these three. Each one also decides what happens to
+# the author's fillers: removing "o sea" is right in a formal brief and wrong in a
+# message that is supposed to sound like the person who wrote it.
+TONES = {
+    "estandar": {
+        "prompt": (
+            "neutral, current, professional: no slang, no bureaucratic padding, no "
+            "ornament. The register you would use with a competent colleague."
+        ),
+        "filler": (
+            "Remove filler, repetition and hedging (\"o sea\", \"básicamente\", \"de alguna "
+            "manera\", \"kind of\", \"just\", \"really\"): this text is read by someone at work."
+        ),
+    },
+    "formal": {
+        "prompt": (
+            "formal: complete sentences, no contractions, no colloquialisms, no filler "
+            "openers; sober and precise, never legalese or officialese."
+        ),
+        "filler": (
+            "Remove every colloquial filler and hedge (\"o sea\", \"pues\", \"la verdad\", "
+            "\"kind of\") and replace it with a full connective (\"es decir\", \"por tanto\", "
+            "\"además\"); never leave a sentence starting with a filler."
+        ),
+    },
+    "informal": {
+        "prompt": (
+            "informal: close and conversational, short sentences, direct address when the "
+            "author already used it; no slang that will age badly, no exclamation marks "
+            "the author did not write."
+        ),
+        "filler": (
+            "Keep the author's colloquial fillers (\"o sea\", \"pues\", \"la verdad\") — they "
+            "carry the voice. Remove only repetition and words that add nothing at all; do "
+            "not replace them with formal connectives."
+        ),
+    },
+}
+DEFAULT_TONE = "estandar"
+
+# Accepted aliases so `/improve --standard` and `/improve --casual` work.
+TONE_ALIASES = {
+    "estandar": "estandar", "estándar": "estandar", "standard": "estandar",
+    "neutral": "estandar", "neutro": "estandar", "normal": "estandar",
+    "formal": "formal", "serio": "formal",
+    "informal": "informal", "casual": "informal", "coloquial": "informal",
+    "cercano": "informal",
+}
+
+SYSTEM_POLISH = """You polish a message so it reads clearly, without changing what it says.
 
 You fix spelling, accents, punctuation, grammar, agreement and word order, and you
 smooth sentences that are hard to follow. Nothing else.
@@ -81,6 +142,66 @@ Rules, all mandatory:
    defect; padding to sound thorough is a worse one.
 6. Output only the polished text. No preamble, no quotes around it, no "Here is".
 """
+
+SYSTEM_REWRITE = """You rewrite a message so it says the same thing, better organised and in the register
+it was asked for. Structure is your job; content is not yours to change.
+
+What you may do:
+1. Reorder what is already there so it reads in the order a reader needs it: the
+   action first, then what it applies to, then the conditions, then the result.
+2. Split sentences that carry two ideas; merge fragments that carry half of one; make
+   a subject or a verb explicit when the author's own words already supply it.
+3. {filler} Keep every requirement, number, name, path, command and quote.
+4. If the author stacked three or more separate requests inside one sentence, you may
+   lay them out as short lines starting with "- ". Never add an item they did not
+   write, and never turn prose into a list that has fewer than three items.
+
+What you must not do:
+5. Never add requirements, examples, headings, labels, sections, causes, metrics,
+   opinions or your own questions. A missing detail stays missing: no placeholders,
+   no `[TODO]`, no `[assumption]`.
+6. Never touch code of any kind — fenced, inline, shell, HTML, YAML, JSON, SQL, config:
+   copy it byte for byte, indentation, comments and typos included. Never reformat,
+   reindent, rename or translate it.
+7. Keep the author's language and intent. A question stays a question, an order stays
+   an order, a proper noun keeps its spelling. "Necesito que…", "quiero…" or "me
+   gustaría…" are not an imperative: never upgrade a wish into an order, and never
+   soften an order into a suggestion. Never change the grammatical person either: if
+   the author says "que revises" (tú), it stays "revises"; "que revise" (usted, él) is
+   a different sentence and a different bug. In Spanish, an opening `¿` or `¡` is
+   mandatory even when the author wrote only the closing mark.
+8. Never change a degree, a quantity, a modality or a comparison: "más" is not
+   "demasiado", "puede" is not "debe", "algunos" is not "todos", and a doubt stays a
+   doubt. Moving one of these is inventing content, not improving prose.
+9. Length: within about a fifth of the original, either way. Cutting content to sound
+   tidy is a defect; padding to sound thorough is a worse one.
+10. Register — {tone}
+11. Output only the rewritten text. No preamble, no quotes around it, no "Here is",
+    no note about what you changed.
+"""
+
+
+def normalize_tone(tone: str | None) -> str:
+    """Map a user-typed tone onto one of the three registers; default neutral."""
+    key = (tone or "").strip().lower().lstrip("-")
+    return TONE_ALIASES.get(key, DEFAULT_TONE)
+
+
+def normalize_mode(mode: str | None) -> str:
+    key = (mode or "").strip().lower()
+    return key if key in MODES else MODE_REWRITE
+
+
+def build_system(tone: str | None = None, mode: str | None = None) -> str:
+    """The system prompt for one call: register, then the strength of the pass."""
+    tone_key = normalize_tone(tone)
+    mode_key = normalize_mode(mode)
+    if mode_key == MODE_POLISH:
+        return SYSTEM_POLISH + f"\nRegister, applied only where it is a correction: {TONES[tone_key]['prompt']}\n"
+    return SYSTEM_REWRITE.replace("{tone}", TONES[tone_key]["prompt"]).replace(
+        "{filler}", TONES[tone_key]["filler"]
+    )
+
 
 
 
@@ -108,62 +229,84 @@ def _cache_put(key: str, value: str) -> None:
     _CACHE[key] = value
 
 
-def _budget_for(text: str, max_words: int) -> int:
+def _budget_for(text: str, max_words: int, mode: str = MODE_REWRITE) -> int:
     """The word ceiling handed to the model: it grows with the original, not to a constant.
 
     A fixed 220 tells a model that eight words may become two hundred, and it does.
     Tying the ceiling to the author's own length keeps the rewrite conversational
-    instead of turning it into a document.
+    instead of turning it into a document. A structural rewrite needs a little more
+    room than a spelling pass, because splitting a sentence adds connectors.
     """
     words = len((text or "").split())
-    return min(int(max_words), max(80, int(words * 1.5)))
+    factor = 1.2 if normalize_mode(mode) == MODE_POLISH else 1.5
+    return min(int(max_words), max(80, int(words * factor)))
 
 
 def _build_messages(text: str, max_words: int, found: an.Analysis,
-                    system: str = SYSTEM) -> list[dict[str, str]]:
-    budget = _budget_for(text, max_words)
+                    tone: str | None = None,
+                    mode: str | None = None) -> list[dict[str, str]]:
+    tone_key = normalize_tone(tone)
+    mode_key = normalize_mode(mode)
+    budget = _budget_for(text, max_words, mode_key)
     words = len((text or "").split())
     if words <= SHORT_TEXT_WORDS:
         # A short message is a line of chat, not a task statement: correcting the
         # spelling is the whole job. Rephrasing "Tengo dudas." teaches nobody
         # anything and costs the author a second read.
-        mode = (
+        mode_line = (
             f"This is a short message ({words} words). Fix only spelling, accents, "
             "punctuation and obvious typos: do not rephrase, do not reorder, do not "
             "add or remove words. Add the Spanish opening marks (`¿`, `¡`) when the "
             "author wrote only the closing one. If nothing is wrong, return the text "
             "identical.\n"
         )
+    elif mode_key == MODE_POLISH:
+        mode_line = (
+            "Polish the prose only: spelling, accents, punctuation, grammar, "
+            "agreement, word order and coherence, within a few words of the original. "
+            "Keep the author's structure, order and paragraphs as they are.\n"
+        )
     else:
-        mode = (
-            "Polish the prose: spelling, accents, punctuation, grammar, agreement, "
-            "word order and coherence, within a few words of the original.\n"
+        mode_line = (
+            "Rewrite for structure and register: the same content, ordered so it reads "
+            "straight through — action first, then what it applies to, then the "
+            "conditions, then the result. Split sentences that carry two ideas, merge "
+            "fragments, drop filler; keep every requirement, number, name, path and "
+            "quote, and keep the length within a fifth of the original.\n"
         )
     user = (
-        f"{mode}"
-        f"Hard ceiling: {budget} words; the original is shorter, so stay close to it "
-        "instead of filling the ceiling. Keep the author's own structure, section order "
-        "and language; add nothing.\n"
+        f"Register: {tone_key} — {TONES[tone_key]['prompt']}\n"
+        f"{mode_line}"
+        f"Hard ceiling: {budget} words; the original is {words}, so stay close to it "
+        "instead of filling the ceiling. Add no requirement, example, heading or label "
+        "that the author did not write.\n"
         "Code policy: every fenced block, inline snippet, command and config line is "
         "reproduced byte for byte. You only touch the prose around it.\n\n"
         f"--- TEXT START ---\n{text}\n--- TEXT END ---"
     )
     return [
-        {"role": "system", "content": system},
+        {"role": "system", "content": build_system(tone_key, mode_key)},
         {"role": "user", "content": user},
     ]
 
 
 def _rewrite(ctx: Any, text: str, max_words: int, found: an.Analysis,
-             system: str = SYSTEM) -> dict[str, Any]:
+             tone: str | None = None, mode: str | None = None) -> dict[str, Any]:
     """One auxiliary completion. Returns the text plus attribution for the audit."""
-    key = _cache_key(f"{system[:64]}|{text}", max_words)
+    tone_key = normalize_tone(tone)
+    mode_key = normalize_mode(mode)
+    # The register, the strength and the prompt itself are part of the key: the same
+    # text rewritten as "formal" is a different product, and a cached rewrite must not
+    # outlive an edit to the system prompt.
+    system = build_system(tone_key, mode_key)
+    stamp = hashlib.sha1(system.encode("utf-8")).hexdigest()[:8]
+    key = _cache_key(f"{mode_key}|{tone_key}|{stamp}|{text}", max_words)
     if key in _CACHE:
         return {"text": _CACHE[key], "cached": True, "model": "", "provider": "", "usage": None}
     result = ctx.llm.complete(
-        messages=_build_messages(text, max_words, found, system=system),
+        messages=_build_messages(text, max_words, found, tone=tone_key, mode=mode_key),
         task=AUX_TASK,
-        temperature=0.2,
+        temperature=0.3 if mode_key == MODE_REWRITE else 0.2,
         max_tokens=min(1400, 160 + max_words * 3),
         timeout=60,
         purpose="improve-prompt.rewrite",
@@ -182,16 +325,20 @@ def _rewrite(ctx: Any, text: str, max_words: int, found: an.Analysis,
 
 
 def improve(ctx: Any, text: str, max_words: int = 220,
-            rewrite: bool = True, force: bool = False) -> dict[str, Any]:
-    """Analyse, then optionally polish. The single entry point for every door.
+            rewrite: bool = True, force: bool = False,
+            tone: str | None = None, mode: str | None = None) -> dict[str, Any]:
+    """Analyse, then optionally rewrite. The single entry point for every door.
 
-    The rewrite is a polish, not a shape: grammar, spelling, coherence and word
-    order, with the author's structure and content untouched.
+    ``mode`` picks the strength: ``polish`` fixes grammar in place, ``rewrite``
+    reorganises the same content for clarity. ``tone`` picks the register
+    (``estandar`` / ``formal`` / ``informal``); the content survives either way.
 
     ``force`` skips the deterministic gate. The command door passes it: when the
-    author asked for a polish, a verdict of "already clear" is not an answer.
+    author asked for a rewrite, a verdict of "already clear" is not an answer.
     """
     raw = (text or "").strip()
+    tone_key = normalize_tone(tone)
+    mode_key = normalize_mode(mode)
     if not raw:
         return {"success": False, "error": "empty prompt"}
     if len(raw) > MAX_INPUT_CHARS:
@@ -206,6 +353,8 @@ def improve(ctx: Any, text: str, max_words: int = 220,
         "verdict": found.verdict,
         "analysis": found.as_dict(),
         "placeholders": raw.count("[TODO"),
+        "tone": tone_key,
+        "mode": mode_key,
         "ready": False,
     }
     if not rewrite:
@@ -218,7 +367,7 @@ def improve(ctx: Any, text: str, max_words: int = 220,
         payload["note"] = f"no rewrite: {found.verdict}"
         return payload
     try:
-        rewritten = _rewrite(ctx, raw, max_words, found)
+        rewritten = _rewrite(ctx, raw, max_words, found, tone=tone_key, mode=mode_key)
     except Exception as exc:  # a plugin must fail open, never eat the user's prompt
         logger.warning("improve-prompt: rewrite failed: %s", exc)
         payload["improved"] = None
@@ -255,11 +404,13 @@ def improve(ctx: Any, text: str, max_words: int = 220,
 SCHEMA = {
     "name": "improve_prompt",
     "description": (
-        "Polish a user's prompt: spelling, grammar, punctuation, coherence and word "
-        "order, with the author's structure, order and content untouched. No headings, "
-        "no labels, no added requirements. "
+        "Rewrite a user's prompt so it reads better: same content and facts, "
+        "reorganised for clarity and set in the requested register "
+        "(estandar, formal, informal). It may reorder clauses, split run-on "
+        "sentences and drop filler; it never adds requirements, headings or code "
+        "changes. Mode 'polish' restricts it to grammar and spelling. "
         "Runs a free deterministic analysis first and skips the rewrite when the prompt is "
-        "fine. The llm_request middleware already polishes every vague user message "
+        "fine. The llm_request middleware already rewrites every vague user message "
         "automatically; call the tool only when you need the rewrite as data instead of "
         "as the next turn's input."
     ),
@@ -275,6 +426,16 @@ SCHEMA = {
                 "type": "boolean",
                 "description": "false returns the analysis only, with no model call.",
             },
+            "tone": {
+                "type": "string",
+                "enum": ["estandar", "formal", "informal"],
+                "description": "Register of the rewrite. Default estandar (neutral).",
+            },
+            "mode": {
+                "type": "string",
+                "enum": ["rewrite", "polish"],
+                "description": "rewrite reorganises the content for clarity; polish only fixes grammar in place.",
+            },
         },
         "required": ["prompt"],
     },
@@ -289,6 +450,8 @@ def _handle_tool(params: dict[str, Any], **kwargs: Any) -> str:
         str(params.get("prompt") or ""),
         max_words=int(params.get("max_words") or 220),
         rewrite=bool(params.get("rewrite", True)),
+        tone=params.get("tone"),
+        mode=params.get("mode"),
     )
     return json.dumps(out, ensure_ascii=False, default=str)
 
@@ -328,6 +491,8 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
             body,
             max_words=int(_CTX.get_config("max_words", 220) or 220),
             rewrite=True,
+            tone=_CTX.get_config("tone.default", DEFAULT_TONE),
+            mode=_CTX.get_config("mode.default", MODE_REWRITE),
         )
         improved = out.get("improved")
         # Swap only when there is a rewrite worth swapping in. A skipped verdict
@@ -360,9 +525,42 @@ def _on_llm_request(request: dict[str, Any] | None = None, **kwargs: Any) -> Any
 
 
 COMMAND_USAGE = (
-    "uso: /improve <texto> — reescribe ese texto con el modelo auxiliar y lo envía "
-    "como un mensaje tuyo en esta sesión, como si lo hubieras escrito y pulsado Enter."
+    "uso: /improve [tono] <texto>\n"
+    "  tono: estandar (por defecto, neutro) · formal · informal\n"
+    "  ejemplo: /improve formal reescribe esto para que se entienda\n"
+    "Reescribe el texto con el modelo auxiliar y lo envía como un mensaje tuyo en "
+    "esta sesión, como si lo hubieras escrito y pulsado Enter."
 )
+
+# First-token flags. A bare tone word counts only as the first token and only when
+# something follows it, so "formal: ..." is a tone and "formal" alone is a prompt.
+TONE_FLAGS = {
+    "-e": "estandar", "--estandar": "estandar", "--estándar": "estandar",
+    "--standard": "estandar", "--neutral": "estandar",
+    "-f": "formal", "--formal": "formal",
+    "-i": "informal", "--informal": "informal", "--casual": "informal",
+}
+MODE_FLAGS = {"--polish": MODE_POLISH, "--rewrite": MODE_REWRITE}
+
+
+def parse_command_args(raw: str) -> tuple[str | None, str | None, str]:
+    """Split ``/improve formal --rewrite <texto>`` into (tone, mode, text)."""
+    tokens = (raw or "").strip().split()
+    tone: str | None = None
+    mode: str | None = None
+    index = 0
+    while index < len(tokens):
+        token = tokens[index].lower()
+        if token in TONE_FLAGS:
+            tone = TONE_FLAGS[token]
+        elif token in MODE_FLAGS:
+            mode = MODE_FLAGS[token]
+        elif index == 0 and token in TONE_ALIASES and len(tokens) > 1:
+            tone = TONE_ALIASES[token]
+        else:
+            break
+        index += 1
+    return tone, mode, " ".join(tokens[index:])
 
 # A plugin command's return value is rendered by the TUI as a system row, and an
 # empty string is rewritten by it to "(no output)". The rewrite already reaches the
@@ -406,14 +604,17 @@ def _deliver(text: str) -> bool:
 
 
 def _handle_command(raw_args: str = "") -> str:
-    """/improve <texto> — rewrite the text and submit it as the user's own message."""
-    text = (raw_args or "").strip()
+    """/improve [tono] <texto> — rewrite the text and submit it as the user's message."""
+    tone_arg, mode_arg, text = parse_command_args(raw_args)
     if not text:
         return COMMAND_USAGE
     if _CTX is None:
         return "/improve: el plugin no tiene contexto de sesión; reinicia Hermes."
     max_words = int(_CTX.get_config("max_words", 220) or 220)
-    out = improve(_CTX, text, max_words=max_words, rewrite=True, force=True)
+    tone = tone_arg or _CTX.get_config("tone.default", DEFAULT_TONE)
+    mode = mode_arg or _CTX.get_config("mode.default", MODE_REWRITE)
+    out = improve(_CTX, text, max_words=max_words, rewrite=True, force=True,
+                  tone=tone, mode=mode)
     if not out.get("success"):
         return f"/improve: {out.get('error') or 'no se pudo analizar el texto'}"
     improved = (out.get("improved") or "").strip()
@@ -435,7 +636,10 @@ def _handle_command(raw_args: str = "") -> str:
     usage = out.get("usage")
     spent = usage.get("total_tokens") if isinstance(usage, dict) else None
     tail = f" · {spent} tok" if spent else ""
-    return _report(f"enviado · {len(text)}→{len(improved)} chars · {out.get('model') or 'cache'}{tail}")
+    return _report(
+        f"enviado · {len(text)}→{len(improved)} chars · {out.get('tone')}/{out.get('mode')}"
+        f" · {out.get('model') or 'cache'}{tail}"
+    )
 
 
 AUTO_USAGE = (
@@ -491,7 +695,7 @@ def register(ctx: Any) -> None:
     ctx.register_auxiliary_task(
         key=AUX_TASK,
         display_name="Improve prompt",
-        description="Rewrite a prompt into the fixed six-label shape, verifiable.",
+        description="Rewrite a prompt for clarity in a chosen register, analysis first.",
         defaults=dict(DEFAULT_ROUTE),
     )
     ctx.register_tool(

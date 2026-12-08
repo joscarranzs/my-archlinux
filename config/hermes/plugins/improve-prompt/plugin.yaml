@@ -1,17 +1,19 @@
 name: improve-prompt
 label: Improve Prompt
 kind: standalone
-version: 0.6.0
+version: 0.7.0
 author: joscarranzs
 description: >
-  Polishes a prompt: spelling, accents, punctuation, grammar, agreement, word
-  order and coherence, with the author's structure, order and facts untouched.
-  No template, no labels, nothing added, no [TODO] markers. Three doors: the
-  /improve command polishes your own message and submits it as your next turn;
-  the improve_prompt tool hands the same polish back as data; the llm_request
-  middleware does it automatically for every vague message (on by default,
-  /autoimprove toggles it). All of them run a free deterministic pass first, so
-  short, plain or already-structured text never reaches a model.
+  Rewrites a prompt so it reads better: the same content and facts, reorganised
+  for clarity and set in a register (estandar, formal, informal). It reorders
+  clauses, splits run-on sentences and drops filler; it never adds requirements,
+  headings or labels, and code comes back byte for byte. Mode "polish" keeps the
+  old grammar-only pass. Three doors: the /improve command rewrites your own
+  message and submits it as your next turn; the improve_prompt tool hands the same
+  rewrite back as data; the llm_request middleware does it automatically for every
+  vague message (on by default, /autoimprove toggles it). All of them run a free
+  deterministic pass first, so short, plain or already-structured text never
+  reaches a model.
 requires_hermes: ">=0.23"
 provides_tools:
   - improve_prompt
@@ -20,15 +22,26 @@ provides_middleware:
 config_keys:
   - auto.enabled
   - status.show
+  - tone.default
+  - mode.default
+  - max_words
 config_schema:
   auto.enabled:
     type: bool
     default: true
-    description: Polish every questionable user message in place, before the model sees it. On by default; /autoimprove off turns it off and leaves only the command.
+    description: Rewrite every questionable user message in place, before the model sees it. On by default; /autoimprove off turns it off and leaves only the command.
   status.show:
     type: bool
     default: false
-    description: Print the "enviado · chars · model · tok" line after a rewrite. Off by default so the transcript shows only the rewritten prompt; the same line goes to the log.
+    description: Print the "enviado · chars · tono/modo · model · tok" line after a rewrite. Off by default so the transcript shows only the rewritten prompt; the same line goes to the log.
+  tone.default:
+    type: string
+    default: estandar
+    description: Register used when a door does not name one. estandar (neutral) · formal · informal. /improve formal overrides it for one message.
+  mode.default:
+    type: string
+    default: rewrite
+    description: Strength of the pass. rewrite reorganises the content for clarity; polish only fixes grammar, spelling and punctuation in place.
   max_words:
     type: int
     default: 220

@@ -1,57 +1,59 @@
 # improve-prompt
 
-A prompt is a task statement. Most of them arrive as a shrug — *"arregla eso que se ve
-mal y agrega algo bonito"* — and the agent has to read through the typos and the broken
-sentences first. This plugin polishes the message: spelling, grammar, punctuation and
-coherence, keeping the author's own structure and every fact exactly as written. No
-template, no labels, nothing added.
+A prompt is a task statement. Most of them arrive as a shrug — *"arregla eso que se ve mal y
+agrega algo bonito"* — and the agent has to read through the typos and the broken sentences
+first. This plugin rewrites the message so it reads straight through: **the same content,
+reorganised and in the register it was asked for**, with every fact, name, number, path and
+code payload untouched.
 
-It does it **without being asked**: every user message goes through the middleware, and
-only the ones the free pass calls vague are rewritten. There is no command to type and no
-trigger to remember.
+Two strengths, two registers:
+
+- **`rewrite`** (default) — reorders clauses, splits sentences that carry two ideas, merges
+  fragments, drops filler. It does not add a requirement the author did not write.
+- **`polish`** — the old pass: grammar, spelling, accents and punctuation in place, same
+  structure and word order.
+
+- **`estandar`** (default) — neutral, current, professional. No slang, no bureaucratic padding.
+- **`formal`** — complete sentences, no contractions or colloquialisms, sober and precise.
+- **`informal`** — close and conversational, short sentences, direct address only if the
+  author used it.
 
 ## What it does
 
 Two cost levels, and the free one runs first:
 
 1. **Deterministic analysis** (`analysis.py`, no model, no network). Counts words, detects
-   intent, finds existing structure, flags vague terms, counts distinct asks, lists the
-   blocks that are missing, and extracts every code payload. Verdicts: `skip:short`,
-   `skip:question`, `skip:already-structured`, `rewrite`.
-2. **One rewrite**, only when the verdict is `rewrite`: a single `ctx.llm.complete()` call
-   on the plugin's own auxiliary task `improve_prompt`. No second "scoring" call — the
-   analysis already knows what was missing, so it goes into the rewrite instruction.
+   intent, finds existing structure, flags vague terms, counts distinct asks, extracts every
+   code payload. Verdicts: `skip:short`, `skip:question`, `skip:already-structured`, `rewrite`.
+2. **One rewrite**, only when asked for (the command and the tool force it) or when the
+   verdict is `rewrite`: a single `ctx.llm.complete()` call on the plugin's own auxiliary task
+   `improve_prompt`. No second "scoring" call.
 
-The rewrite is not allowed to invent anything. Unknowns stay as `[TODO: ...]`; guesses
-appear inline as `[assumption: ...]`. Output language follows the input. A rewrite that
-still carries `[TODO]`s is never swapped in: the author's own words beat a form full of
-open questions.
+The rewrite may not invent. A missing detail stays missing: no placeholders, no `[TODO]`, no
+questions of its own, and any rewrite that carries one is never swapped in.
 
 ## Code is a payload, never prose
 
-The model is told, in the system prompt and again next to the payload, that it rewrites
-the **text** of the prompt only: every fenced block, inline snippet, command, HTML, YAML,
-JSON, SQL and config line is reproduced byte for byte, indentation and typos included.
+The model is told, in the system prompt and again next to the payload, that it rewrites the
+**prose** only: every fenced block, inline snippet, command, HTML, YAML, JSON, SQL and config
+line comes back byte for byte, indentation and typos included.
 
 That is a promise, so it is checked instead of trusted. `analysis.code_preserved` extracts
-every payload from the original — fenced (``` ``` ``` and `~~~`), inline (`` `x` ``) and
-indented (four spaces or a tab) — and requires each one to appear in the rewrite exactly
-as many times, byte for byte. If the rewrite reindented a snippet, renamed a flag, added a
-semicolon or dropped a fence, the whole rewrite is discarded and the original message goes
-through untouched. Silently "improving" code is the one failure this plugin refuses to
-have.
+every payload from the original — fenced, inline and indented (four spaces or a tab) — and
+requires each one to appear in the rewrite exactly as many times. A reindented snippet, a
+renamed flag or a dropped fence discards the whole rewrite and the author's text goes through.
 
 ## Three doors
 
 | Door | Use |
 |---|---|
-| Command `/improve <text>` | You rewrite your own message. The text goes through the same cheap rewrite (submission voice: no `[TODO]` markers, code untouched) and is then submitted as your next turn via `ctx.inject_message` — as if you had typed it and pressed Enter. Always delivers: if the deterministic pass says the text is already clear, it goes out unchanged. |
-| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, max_words, rewrite}`. Returns the analysis, the polished text and whether the code survived. Same polish, no shape to fill. |
-| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and polished in place when it deserves it. On by default; `/autoimprove off` turns it off. |
+| Command `/improve [tono] <texto>` | You rewrite your own message: `/improve formal arregla el slider que no sube`. The register word is optional (`estandar` by default) and `--polish` / `--rewrite` override the strength for one call. The result is submitted as your next turn via `ctx.inject_message`, as if you had typed it and pressed Enter. Always delivers: when no model call is needed the text goes out unchanged. |
+| Tool `improve_prompt` | The agent calls it on a prompt it was handed: `{prompt, tone, mode, max_words, rewrite}`. Returns the analysis, the text and whether the code survived. |
+| `llm_request` middleware | Automatic: right before every model request, the last user message is analysed and rewritten in place when it deserves it. On by default; `/autoimprove off` turns it off. |
 
-A message that is short, a plain question, or already structured costs nothing and is left
-exactly as written. So does a message whose rewrite fails, exceeds the character cap, or
-edits code: the turn continues with the author's own words.
+A message that is short (≤10 words), a plain question, or already structured costs nothing and
+is left exactly as written. So does a message whose rewrite fails, exceeds the character cap,
+or edits code: the turn continues with the author's own words.
 
 `/improve` needs `plugins.entries.improve-prompt.allow_gateway_injection: true`, because
 submitting a turn is plugin injection. Without it the command prints the rewrite instead of
@@ -59,55 +61,36 @@ sending it.
 
 ## The echo is the client's, not the plugin's
 
-Before the command runs, the Ink TUI already painted what you typed as a local `slash` row
-(`appendMessage({ kind: 'slash', … })` in `src/app/useSubmission.ts`), so the raw prompt sits
-on screen next to the rewrite. That row is never persisted and never reaches the model — in
-`state.db` there is not one `user` row starting with `/improve`, only the injected rewrite.
-It is cosmetic, and no plugin seam can delete it: see `docs/hermes-tui-slash-echo.md` for the
-local source patch that drops the row for `improve` alone.
-
-## Why the middleware is off
-
-It asks the model for `[TODO]` markers when context is missing, then refuses any rewrite
-that still carries one. A vague message is vague *because* context is missing, so the gate
-could never pass: twelve consecutive runs, twelve discards, one paid call per message. The
-command door has no such contradiction — it uses a system prompt that forbids markers and
-sends the result, and it only runs when you ask.
+Before the command runs, the TUI already painted what you typed as a local `slash` row, so the
+raw prompt sits on screen next to the rewrite. That row is never persisted and never reaches
+the model — in `state.db` there is not one `user` row starting with `/improve`, only the
+injected rewrite. It is cosmetic, and no plugin seam can delete it: see
+`docs/hermes-tui-slash-echo.md` for the local source patch that drops the row for `improve`
+alone.
 
 ## Settings
 
 | Key | Default | Meaning |
 |---|---|---|
-| `auto.enabled` | `false` | The automatic pass. |
-| `status.show` | `false` | Print the `enviado · chars · model · tok` line after `/improve`. Off by default: that line then only goes to the log. |
-| `voice` | — | Removed in 0.4.0: there is one shape now. A leftover `voice:` in your config is ignored. |
+| `auto.enabled` | `true` | The automatic pass. `/autoimprove off` leaves only the command. |
+| `tone.default` | `estandar` | Register when a door does not name one: `estandar` · `formal` · `informal`. |
+| `mode.default` | `rewrite` | Strength: `rewrite` reorganises, `polish` only corrects in place. |
+| `status.show` | `false` | Print the `enviado · chars · tono/modo · model · tok` line after `/improve`. Off: the line only goes to the log. |
 | `max_words` | `220` | Word budget given to the model. |
 
 Set them with `hermes plugins config improve-prompt` (or under
 `plugins.entries.improve-prompt.settings`).
 
-## What a rewrite is
-
-A polish, nothing more: spelling, accents, punctuation, grammar, agreement, word order and the
-coherence of sentences that are hard to follow. The author's structure stays exactly as they
-wrote it — one paragraph stays one paragraph, their headings, lists and tables stay — and the
-rewrite never adds headings, labels, sections or a closing line they did not write.
-
-Nothing is invented: no requirements, causes, examples, metrics or opinions, and no `[TODO]`
-markers either. A missing detail stays missing. Code of any kind comes back byte for byte,
-including indentation and typos. Length stays within a few words of the original: cutting
-content to sound tidy is a defect, padding to sound thorough is a worse one.
-
 ## Cost
 
-- Skipped prompts cost nothing: no call is made for short messages, plain questions, or
-  prompts that already carry structure and no vague terms.
-- Repeated identical prompts are served from an in-process cache (32 entries).
-- Inputs over 12,000 characters are refused — improve the task statement, not the
-  transcript.
-- The route lives in `auxiliary.improve_prompt`. Default here is
-  `opencode-go / glm-5.3-flash` (the cheapest paid route on this machine). For literally
-  zero cost, pin a free model:
+- Skipped prompts cost nothing: no call for short messages, plain questions, or prompts that
+  already carry structure and no vague terms.
+- Repeated identical prompts are served from an in-process cache (32 entries), keyed by
+  strength and register: the same text rewritten as `formal` is a second, paid product.
+- Inputs over 12,000 characters are refused — improve the task statement, not the transcript.
+- The route lives in `auxiliary.improve_prompt`. Default here is `opencode-go /
+  glm-5.3-flash` (the cheapest paid route on this machine). For literally zero cost, pin a
+  free model:
 
 ```yaml
 auxiliary:
@@ -116,20 +99,11 @@ auxiliary:
     model: beam-free
 ```
 
-## Why a command and not only an automatic pass
-
-A trigger is a thing you forget — that was the argument for the automatic pass, and the
-automatic pass is exactly what could not pass its own gate. The command keeps the useful
-half of the idea: the deterministic pass is still the gate, so it is free, testable without
-a network, and a message that is already clear costs nothing. What changes is who pays for
-the rewrite: it is one call, on request, instead of one call per vague message that gets
-thrown away.
-
 ## Files
 
 ```
 plugin.yaml        manifest
-__init__.py        registration, tool, middleware, rewrite call, code gate
-analysis.py        deterministic pass: intent, structure, vague terms, asks, code, scaffold
-tests/             35 tests, no network: python3 tests/test_improve_prompt.py
+__init__.py        registration, tool, middleware, rewrite call, registers, code gate
+analysis.py        deterministic pass: intent, structure, vague terms, asks, code
+tests/             59 tests, no network: python3 tests/test_improve_prompt.py
 ```
