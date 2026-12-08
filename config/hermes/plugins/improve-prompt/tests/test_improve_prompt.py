@@ -145,12 +145,24 @@ def test_vague_prompt_is_rewritten():
     assert "bonito" in found.vague
 
 
-def test_the_system_prompt_asks_for_a_polish_not_a_shape() -> None:
+def test_the_polish_prompt_keeps_the_structure() -> None:
     """Grammar, spelling and coherence; the author's own structure survives."""
-    prompt = mod.SYSTEM
+    prompt = mod.SYSTEM_POLISH
     assert "Keep the author's structure" in prompt
     assert "spelling, accents, punctuation, grammar" in prompt
     assert "Output only the polished text" in prompt
+    for stale in ("## Contexto", "## Tarea", "[Contexto]", "[Tarea]"):
+        assert stale not in prompt, f"{stale} is a shape this plugin no longer builds"
+
+
+def test_the_rewrite_prompt_may_reorganise_but_may_not_invent() -> None:
+    """The rewrite door: reorder and split for clarity, add nothing."""
+    prompt = mod.build_system("formal", "rewrite")
+    assert "Reorder what is already there" in prompt
+    assert "Split sentences that carry two ideas" in prompt
+    assert "Never add requirements" in prompt
+    assert "byte for byte" in prompt
+    assert "{tone}" not in prompt, "the register is always substituted"
     for stale in ("## Contexto", "## Tarea", "[Contexto]", "[Tarea]"):
         assert stale not in prompt, f"{stale} is a shape this plugin no longer builds"
 
@@ -512,9 +524,10 @@ def test_command_reports_a_failed_injection_instead_of_swallowing_it():
 
 def test_the_prompt_forbids_markers_of_any_kind():
     """Submitted text cannot carry open questions: nothing invents a gap either."""
-    assert "no placeholders" in mod.SYSTEM
-    assert "[TODO" in mod.SYSTEM and "never" in mod.SYSTEM.lower()
-    assert "[TODO:" not in mod.SYSTEM  # no marker is modelled for the model
+    for prompt in (mod.SYSTEM_POLISH, mod.build_system("estandar", "rewrite")):
+        assert "placeholders" in prompt
+        assert "[TODO" in prompt and "never" in prompt.lower()
+        assert "[TODO:" not in prompt  # no marker is modelled for the model
 
 
 def test_the_rewrite_prompt_carries_no_shape():
@@ -541,14 +554,21 @@ def test_a_short_message_only_gets_its_spelling_fixed():
     assert "opening marks" in user
 
 
-def test_a_long_message_gets_the_full_polish():
+def test_a_long_message_gets_the_structural_rewrite():
     long_text = ("cuando abro el panel de volumen el slider no responde y ademas el icono "
                  "se queda en mudo aunque el audio siga sonando por los altavoces")
     assert len(long_text.split()) > mod.SHORT_TEXT_WORDS
     messages = mod._build_messages(long_text, 220, an.analyze(long_text))
     user = messages[1]["content"]
-    assert "Polish the prose" in user
+    assert "Rewrite for structure" in user
     assert "Fix only spelling" not in user
+
+
+def test_polish_mode_keeps_the_old_grammar_only_pass():
+    text = "cuando abro el panel de volumen el slider no responde y ademas el icono se queda en mudo"
+    user = mod._build_messages(text, 220, an.analyze(text), mode="polish")[1]["content"]
+    assert "Polish the prose only" in user
+    assert "Reorder" not in user
 
 
 def test_the_tier_boundary_is_ten_words():
@@ -557,7 +577,55 @@ def test_the_tier_boundary_is_ten_words():
     eleven = ten + " once"
     assert len(ten.split()) == mod.SHORT_TEXT_WORDS == 10
     assert "Fix only spelling" in mod._build_messages(ten, 220, an.analyze(ten))[1]["content"]
-    assert "Polish the prose" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
+    assert "Rewrite for structure" in mod._build_messages(eleven, 220, an.analyze(eleven))[1]["content"]
+
+
+def test_each_tone_reaches_the_system_prompt():
+    neutral = mod.build_system("estandar", "rewrite")
+    formal = mod.build_system("formal", "rewrite")
+    casual = mod.build_system("informal", "rewrite")
+    assert "competent colleague" in neutral
+    assert "complete sentences, no contractions" in formal
+    assert "casual" in casual or "conversational" in casual
+    assert len({neutral, formal, casual}) == 3
+
+
+def test_tone_aliases_and_fallbacks():
+    assert mod.normalize_tone("Formal") == "formal"
+    assert mod.normalize_tone("--standard") == "estandar"
+    assert mod.normalize_tone("casual") == "informal"
+    assert mod.normalize_tone("inventado") == mod.DEFAULT_TONE
+    assert mod.normalize_tone(None) == "estandar"
+    assert mod.normalize_mode("polish") == "polish"
+    assert mod.normalize_mode("otra cosa") == "rewrite"
+
+
+def test_command_flags_are_parsed_and_the_text_survives():
+    tone, mode, text = mod.parse_command_args("formal reescribe esto que se entiende mal")
+    assert (tone, mode) == ("formal", None)
+    assert text == "reescribe esto que se entiende mal"
+    assert mod.parse_command_args("--informal --polish arregla el slider") == (
+        "informal", "polish", "arregla el slider")
+    # A bare tone word with nothing after it is a prompt, not a flag.
+    assert mod.parse_command_args("formal") == (None, None, "formal")
+    assert mod.parse_command_args("arregla el slider") == (None, None, "arregla el slider")
+
+
+def test_the_tool_schema_exposes_tone_and_mode():
+    props = mod.SCHEMA["parameters"]["properties"]
+    assert props["tone"]["enum"] == ["estandar", "formal", "informal"]
+    assert props["mode"]["enum"] == ["rewrite", "polish"]
+
+
+def test_the_cache_separates_registers():
+    """The same prompt rewritten as formal is not the neutral result."""
+    ctx = FakeCtx(llm_text="texto reescrito")
+    text = "arregla eso y que quede bonito para mañana"
+    mod.improve(ctx, text, tone="estandar")
+    mod.improve(ctx, text, tone="formal")
+    assert len(ctx.llm.calls) == 2
+    systems = [c["messages"][0]["content"] for c in ctx.llm.calls]
+    assert systems[0] != systems[1]
 
 
 def test_a_message_the_command_already_polished_is_not_polished_twice():
