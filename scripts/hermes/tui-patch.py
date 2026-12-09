@@ -149,21 +149,47 @@ SUBMIT_PATCHED = (
 )
 SUBMIT_MARKER = "let full = input"
 
-GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
-    ("echo", [(ECHO_ORIGINAL, ECHO_PATCHED, ECHO_MARKER)]),
+# --- group: markers -------------------------------------------------------- #
+
+ROLES_ORIGINAL = (
+    "export const ROLE: Record<Role, (t: Theme) => { body: string; glyph: string; prefix: string }> = {\n"
+    "  assistant: t => ({ body: t.color.text, glyph: t.brand.tool, prefix: t.color.border }),\n"
+    "  system: t => ({ body: '', glyph: '·', prefix: t.color.muted }),\n"
+    "  tool: t => ({ body: t.color.muted, glyph: '⚡', prefix: t.color.muted }),\n"
+    "  user: t => ({ body: t.color.label, glyph: t.brand.prompt, prefix: t.color.label })\n"
+    "}\n"
+)
+ROLES_PATCHED = (
+    "export const ROLE: Record<Role, (t: Theme) => { body: string; glyph: string; prefix: string }> = {\n"
+    "  // Claude Code's transcript markers: ⏺ opens every assistant block and tool\n"
+    "  // row, ✻ marks reasoning. The user row keeps the composer's own prompt\n"
+    "  // symbol — it is the echo of what was typed, and the vendored contrast\n"
+    "  // tests assert it. Glyphs are layout, so they are literals, not theme keys.\n"
+    "  assistant: t => ({ body: t.color.text, glyph: '⏺', prefix: t.color.muted }),\n"
+    "  system: t => ({ body: '', glyph: '✻', prefix: t.color.muted }),\n"
+    "  tool: t => ({ body: t.color.muted, glyph: '⏺', prefix: t.color.muted }),\n"
+    "  user: t => ({ body: t.color.label, glyph: t.brand.prompt, prefix: t.color.label })\n"
+    "}\n"
+)
+ROLES_MARKER = "glyph: '⏺'"
+
+GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
+    ("echo", "src/app/useSubmission.ts", [(ECHO_ORIGINAL, ECHO_PATCHED, ECHO_MARKER)]),
     (
         "auto-improve",
+        "src/app/useSubmission.ts",
         [
             (HELPER_ORIGINAL, HELPER_PATCHED, HELPER_MARKER),
             (SUBMIT_ORIGINAL, SUBMIT_PATCHED, SUBMIT_MARKER),
         ],
     ),
+    ("markers", "src/domain/roles.ts", [(ROLES_ORIGINAL, ROLES_PATCHED, ROLES_MARKER)]),
 ]
 
 
-def source_path() -> Path:
+def source_path(relative: str) -> Path:
     home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
-    return home / "hermes-agent" / "ui-tui" / "src" / "app" / "useSubmission.ts"
+    return home / "hermes-agent" / "ui-tui" / relative
 
 
 def _state(src: str, group: list[tuple[str, str, str]]) -> str:
@@ -187,28 +213,29 @@ def main() -> int:
     ap.add_argument("--revert", action="store_true", help="restore the backup")
     args = ap.parse_args()
 
-    path = source_path()
-    if not path.is_file():
-        return 0  # no TUI sources (CLI-only install): nothing to do
-
-    src = path.read_text(encoding="utf-8")
-    backup = path.with_name("useSubmission.ts.pre-echo-patch")
-
     if args.check:
-        for name, group in GROUPS:
-            print(f"{name}: {_state(src, group)}")
+        for name, relative, group in GROUPS:
+            path = source_path(relative)
+            if not path.is_file():
+                continue
+            print(f"{name}: {_state(path.read_text(encoding='utf-8'), group)}")
         return 0
 
     if args.revert:
-        if not backup.is_file():
-            print(f"no backup at {backup}", file=sys.stderr)
-            return 1
-        shutil.copy2(backup, path)
-        print(f"reverted {path}")
+        for name, relative, _ in GROUPS:
+            path = source_path(relative)
+            backup = path.with_name(f"{path.name}.pre-{name}-patch")
+            if backup.is_file():
+                shutil.copy2(backup, path)
+                print(f"reverted {name} -> {path}")
         return 0
 
-    touched = False
-    for name, group in GROUPS:
+    for name, relative, group in GROUPS:
+        path = source_path(relative)
+        if not path.is_file():
+            continue  # no TUI sources (CLI-only install): nothing to do
+
+        src = path.read_text(encoding="utf-8")
         state = _state(src, group)
         if state == "applied":
             continue
@@ -216,14 +243,13 @@ def main() -> int:
             # A new source shape: leave this group alone rather than guess.
             print(f"skip {name}: anchors do not match the current source", file=sys.stderr)
             continue
+
+        backup = path.with_name(f"{path.name}.pre-{name}-patch")
         if not backup.is_file():
             shutil.copy2(path, backup)
-        src = _apply(src, group)
+        path.write_text(_apply(src, group), encoding="utf-8")
         print(f"patched {name}")
-        touched = True
 
-    if touched:
-        path.write_text(src, encoding="utf-8")
     return 0
 
 

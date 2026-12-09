@@ -62,3 +62,24 @@ suite, 16 passed together; the patch round-trips through `apply.sh` on a clean t
 A status change back from `done` is guarded by the index alone — a raw `IntegrityError` rather
 than a sentence. No CLI path does that today, so no speculative check was added.
 
+
+## TUI layout — Claude Code transcript markers
+
+The Ink TUI opened every assistant block with the skin's tool prefix and marked tool rows with
+`⚡`, which reads as three different columns down the transcript. The markers now follow Claude
+Code's: `⏺` opens assistant and tool rows, `✻` marks system/reasoning rows, and the user row keeps
+the composer's own prompt symbol (it is the echo of what was typed, and the vendored contrast test
+asserts it).
+
+| File | Symbol |
+| --- | --- |
+| `ui-tui/src/domain/roles.ts` | `ROLE` |
+| `~/.dotfiles/scripts/hermes/tui-patch.py` | group `markers` |
+
+Glyphs are literals, not `t.brand.*`, because this is layout and must not depend on the active skin:
+the theme stays whatever `display.skin` says. `tui-patch.py` re-applies it on every launch (the
+wrapper runs it before `exec`), so `hermes update` cannot lose it.
+
+Verified: `npx tsc --noEmit`, `npx eslint`, the full vendored suite at 2097/2097, the patch
+round-trips from the upstream shapes (`markers: fresh` → `patched`), the rebuilt `dist/entry.js`
+carries `\u23FA`/`\u273B`, and a live TUI turn rendered `❯ responde solo OK` / `⏺ OK` / `✻ /exit`.
