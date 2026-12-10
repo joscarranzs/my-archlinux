@@ -95,6 +95,9 @@ def main(argv):
 
     if not body.strip():
         errors.append("SKILL.md has no body after the frontmatter.")
+    slug = name.replace("_", "-")
+    if name and slug != name and f"/{name}" in body:
+        warnings.append(f"slash commands are slugified: write /{slug}, not /{name}.")
     if len(body) > MAX_BODY_CHARS:
         errors.append(f"body is {len(body):,} chars (limit {MAX_BODY_CHARS:,}); move detail into references/.")
     if body.strip() and not re.search(r"(?m)^# \S", body):

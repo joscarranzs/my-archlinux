@@ -11,7 +11,7 @@ metadata:
   hermes:
     tags: [system, arch, hyprland, quickshell, dotfiles, hardware, linux]
     category: system
-    requires_toolsets: [terminal, files]
+    requires_toolsets: [terminal, file]
 ---
 
 # My system
@@ -39,7 +39,8 @@ system-wide and there is no swap file for it.
 ## Source of truth
 
 Everything that defines the desktop is in **`~/.dotfiles`** → GitHub `joscarranzs/my-archlinux`,
-branch `development` (currently ahead 1 with local edits). `$HOME` reaches it through symlinks:
+branch `development`, last checked clean and level with `origin/development`. `$HOME` reaches it
+through symlinks:
 
 ```
 ~/.dotfiles/config/*   -> ~/.config/*        (except hermes/ and systemd/, see below)
@@ -63,7 +64,7 @@ holds the budget and delegation rules. `docs/` holds `design-system.md`, `mainte
    `~/.dotfiles/config/...` and commit there. Check `git -C ~/.dotfiles status` first so you can
    tell your changes from pre-existing ones.
 2. **Never hand-edit a generated file — fix the template.** `theme/*.json` →
-   `scripts/theme/apply-theme.py` → `config/kitty/theme.conf`, `~/.config/starship.toml`,
+   `~/.dotfiles/scripts/theme/apply-theme.py` → `config/kitty/theme.conf`, `~/.config/starship.toml`,
    `config/hypr/{theme,look,animations}.lua`, Quickshell `Appearance.qml`, SDDM artwork. Templates
    live in `scripts/theme/templates/{general,tools}/`. A correction applied to the generated file is
    deleted by the next run and can take a whole surface down: a hand-added label-metrics block in the
@@ -76,6 +77,10 @@ holds the budget and delegation rules. `docs/` holds `design-system.md`, `mainte
    through a local `load()` helper; add the name there.
 4. **Verify with the subsystem's own tool**, not the file's text: `hyprctl configerrors`,
    `systemctl --user status`, `nmcli`, `hermes skills list`.
+5. **Re-derive a mutable fact before quoting it.** This file and `references/*.md` hold state that
+   moves: installed plugins, branches, worktrees, package lists. Quote one only after the command
+   behind it agrees (`hermes plugins list`, `git worktree list`, `hermes skills list`); reading a
+   reference as current is how a plugin deleted months ago gets described as installed.
 
 ## Reloading
 
@@ -104,10 +109,13 @@ logind drop-ins only take effect on reboot.
   `disabled`, kept only as the emergency fallback stack.
 - **Hyprland config is Lua**, so `hyprctl keyword monitor …` answers "unknown request" — use
   `hyprctl eval 'hl.monitor({...})'`.
-- **`~/.hermes/skills` is a real directory right now**, not the documented symlink: the `skills`
-  worktree at `~/.local/share/hermes/skills` is missing (git reports it prunable) and the bundled
-  skills were deleted with `hermes skills opt-out --remove`. See `references/hermes.md` before
-  changing how skills are stored.
+- **`~/.hermes/skills` is a real directory, not the documented symlink**, and the `skills` worktree
+  exists at `~/.local/share/hermes/skills` on branch `skills` of the same repo. The two copies
+  drift: a skill edit must be written to both (`~/.hermes/skills/<cat>/<name>/` and
+  `~/.local/share/hermes/skills/config/hermes/skills/<cat>/<name>/`), and the worktree copy is the
+  one that gets committed and pushed. Bundled skills were deleted with
+  `hermes skills opt-out --remove`, so `hermes skills list` shows local skills plus `hermes-agent`.
+  Details in `references/hermes.md`.
 
 ## Deeper
 

@@ -9,7 +9,7 @@ metadata:
   hermes:
     tags: [Skills, Authoring, Meta, Workflow]
     category: autonomous-ai-agents
-    requires_toolsets: [terminal, files, skills]
+    requires_toolsets: [terminal, file]
 ---
 
 # Skill Creator
@@ -52,7 +52,7 @@ for what the request does not already answer.
 | Add a reference, script, template | `skill_manage` action=write_file (`references/`, `scripts/`, `templates/`, `assets/`) |
 | Fix one line | `skill_manage` action=patch |
 | Read the result | `skill_view(name)`, then `skills_list` |
-| Validate the file | `terminal`: `python3 <skill_dir>/scripts/check_skill.py <skill_dir>` |
+| Validate the file | `terminal`: `python3 <HERMES_HOME>/skills/autonomous-ai-agents/skill-creator/scripts/check_skill.py <skill_dir>` |
 
 ## Procedure
 
@@ -72,14 +72,18 @@ for what the request does not already answer.
    - `name`: lowercase, digits, `-._`, starts alphanumeric, ≤64 chars.
    - `description`: ONE sentence, ≤60 characters, ends with a period, no marketing
      adjectives, never repeats the skill name. The skill index loads it every session
-     and clips at 60, so anything past that never routes. Count it, don't eyeball it.
+     and clips at 60, so anything past that never routes. Count it, don't eyeball it — 60 is the
+     ceiling, not a target: landing exactly on it leaves no room for the next one-word edit.
    - `version: 1.0.0`, `author: Hermes Agent` (never the local user or OS name),
      `metadata.hermes.tags` capitalized and few.
    - `platforms:` only when the skill uses OS-bound primitives; otherwise omit.
 5. **Create, then fill.** `skill_manage` create with the SKILL.md, then write_file for
-   each supporting file. Start from `templates/SKILL.md` so section order matches.
+   each supporting file. Start from `templates/SKILL.md` so section order matches. A create
+   returns `lint_warnings` (author caps, dangling references) — fix them in the same turn
+   rather than leaving a half-conforming skill behind.
 6. **Verify against the real thing**, in this order:
-   - `python3 scripts/check_skill.py <skill_dir>` prints `OK` and exits 0.
+   - `check_skill.py` at its absolute path (it ships with this skill, not with the skill under
+     review) prints `OK` and exits 0.
    - `skill_view(name)` parses the frontmatter and `linked_files` lists every support file.
    - Run one step of the procedure for real. A skill never executed is a draft.
 7. **Hand back the handle**: absolute path, the slash command (`/<name>`), and what is
@@ -89,11 +93,17 @@ for what the request does not already answer.
 
 - **Description over 60 characters.** It looks fine in the file and is silently cut in
   the index; the skill never triggers. `check_skill.py` is the guard.
+- **Calling the validator as `<skill_dir>/scripts/check_skill.py`.** That path is this skill's
+  own script and does not exist inside the skill being checked, so the check dies with ENOENT
+  on a skill that is fine. Use the absolute path from Quick Reference.
 - **Writing the skill from memory of the flow.** Re-read the actual commands first;
   invented flags are worse than no skill at all.
 - **Skills for one-offs.** If it will not repeat, it is memory or a note, not a skill.
 - **Router skills** that only point at other skills are rejected by the house standard.
   A knowledge-base index over its OWN `references/` is the one exception.
+- **`/name` is not always the skill name.** Slash commands are slugified: a skill called
+  `code_review_and_critique` is invoked with `/code-review-and-critique`. Write the slug in
+  every example, or the user types a command that does not exist.
 - **Secrets in the body.** Name the env var, never the value.
 - **`references/` files nothing points at.** The body must say when to load each one,
   or it costs disk and never loads.

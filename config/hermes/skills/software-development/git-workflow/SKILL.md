@@ -8,7 +8,7 @@ metadata:
   hermes:
     tags: [Git, Workflow, Version-Control, Safety]
     category: software-development
-    requires_toolsets: [terminal, files]
+    requires_toolsets: [terminal, file]
 ---
 
 # Git workflow
@@ -84,6 +84,8 @@ Always start with the preflight; it is read-only and prints everything the commi
   staged `.env*`. Name the env var, never paste the value.
 - **Fixup on a pushed commit needs a force.** Prefer `git revert`; if the branch is yours
   and unreviewed, `--force-with-lease` and never bare `--force`.
+- **`@{u}` is the last fetch, not the remote.** ahead/behind counts, and any "nothing pending"
+  answer, describe the cached ref: `git fetch -q origin <branch>` first, then count, then report.
 - **Global pager is `more`** on this box: wrap long git commands in `git --no-pager`
   inside scripts, or they block.
 - **Rebase conflicts**: `git diff --name-only --diff-filter=U`, resolve, `git add`, then
