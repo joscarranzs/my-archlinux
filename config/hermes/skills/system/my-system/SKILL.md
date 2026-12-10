@@ -46,8 +46,6 @@ branch `development` (currently ahead 1 with local edits). `$HOME` reaches it th
 ~/.dotfiles/scripts    -> ~/.scripts
 ~/.dotfiles/theme      -> ~/.theme
 ~/.dotfiles/wallpapers -> ~/.wallpapers
-~/.dotfiles/config/hermes/plugins/{improve-prompt,saver-tokens,task-intake,teams}
-                       -> ~/.hermes/plugins/*
 ```
 
 Untracked on purpose: `~/.hermes/config.yaml` (agent rewrites it), `~/.config/nvim` (own repo

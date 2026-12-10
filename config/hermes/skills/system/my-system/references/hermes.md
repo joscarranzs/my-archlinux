@@ -12,24 +12,19 @@
 
 `~/.hermes/config.yaml` is **not** tracked in the dotfiles repo: the agent rewrites it on nearly
 every `hermes config set`, so versioning it would commit a machine-specific 112 KB file. What is
-versioned: `config/hermes/plugins/` (symlinked into `~/.hermes/plugins/`), `config/hermes/skins/`,
-and `config/hermes/SOUL.md`. Restoring a machine means reinstalling Hermes and re-applying a few
-settings (`hermes config set browser.engine auto`, model, provider) — not copying the YAML.
+versioned: `config/hermes/skins/` and `config/hermes/SOUL.md`. Restoring a machine means
+reinstalling Hermes and re-applying a few settings (`hermes config set browser.engine auto`,
+model, provider) — not copying the YAML.
 
 Use `hermes config set KEY VAL`; never hand-edit `config.yaml`.
 
-## Local plugins
+## Plugins — none installed
 
-Symlinked from the repo, so they stay editable in place:
-
-- `improve-prompt` — prompt rewriting
-- `saver-tokens` — context/token reduction
-- `task-intake` — task framing
-- `teams` — present in the repo tree
-
-Catalog-installed plugins (e.g. `advanced-delegation`) are **not** tracked here; their provenance
-lives in `~/.hermes/plugins/.install-metadata.json`, reinstall with
-`hermes plugins install <name>`.
+`hermes config get plugins.enabled` returns `[]`; `~/.hermes/plugins/` holds only
+`.install-metadata.json`. The four local plugins once symlinked from the repo
+(`improve-prompt`, `saver-tokens`, `task-intake`, `teams`) were deleted in dotfiles commit
+`443d382` and nothing referenced them at runtime. Anything installed from the catalog later
+keeps its provenance in that metadata file and is reinstallable with `hermes plugins install <name>`.
 
 ## Skills storage — currently off the documented path
 
@@ -45,17 +40,17 @@ python3 scripts/skills/validate-user-skills.py \
 
 Live state as of 2026-12-09:
 
-- `git -C ~/.dotfiles worktree list` reports the worktree **prunable**; `~/.local/share/hermes/skills`
-  does not exist. Re-attach with `git worktree prune` then the `git worktree add` above.
-- `~/.hermes/skills` is therefore a **real directory**, not that symlink.
+- The worktree exists again: `~/.local/share/hermes/skills` on branch `skills`, pushed to
+  `origin/skills` of `my-archlinux`. It holds `system/my-system` and
+  `autonomous-ai-agents/skill-creator` only.
+- `scripts/skills/validate-user-skills.py` does **not** exist on the branch; validate with
+  `autonomous-ai-agents/skill-creator/scripts/check_skill.py <skill_dir>`.
+- `~/.hermes/skills` is still a **real directory**, not that symlink, so the live copy and the
+  versioned copy drift (`git-workflow` exists only live). Re-link only after moving the live-only
+  skills into the worktree; `ln -sfn` over an existing directory nests the link inside it.
 - Bundled skills were removed with `hermes skills opt-out --remove --yes`; the marker
   `~/.hermes/.no-bundled-skills` stops the installer and `hermes update` from re-seeding them.
   `hermes skills opt-in` reverses it.
-- The branch still carries the hand-written library (18 `SKILL.md`): `clean-code`, `code-review`,
-  `creative/hyperframes`, `design/design-concepts`, `documents/utp-docs`, `dotfiles-release`,
-  `hermes-plugin-craft`, `hermes-vendor-patches`, `project-analysis`, `project-architecture`,
-  `project-engineering`, `security`, `security-tests`, `session-context`, `software-development`,
-  `software-testing`, `system/system`, `task-panel`.
 
 Beware `ln -sfn src ~/.hermes/skills` while that path is still a directory: it nests the link
 inside instead of replacing it. Remove/rename the directory first (its content is the
