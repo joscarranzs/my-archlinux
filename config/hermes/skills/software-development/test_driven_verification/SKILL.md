@@ -78,6 +78,9 @@ coverage percentages and does not mock what it can run.
 - **`skip`/`xfail` added to make the suite green.** That is a silent regression; report it.
 - **Integration tests written as unit tests** because the unit test was easier — the seam is
   then untested at the layer that fails in production.
+- **A pipeline reports the exit status of its last command.** `pytest | tail` exits 0 while
+  the suite is red, so a "green" run may be tail's status. Use `set -o pipefail` or run the
+  suite without the pipe before trusting `$?`.
 
 ## Verification
 

@@ -30,6 +30,8 @@ executable steps, and a check that proves it. It does not install third-party sk
 ## Prerequisites
 
 - `skill_manage` (create / patch / write_file) and `skill_view` are available.
+- The validator ships with this skill, as `scripts/check_skill.py`; for another skill run it by
+  absolute path, because a relative one resolves inside the skill under review.
 - The skills root is writable: `<HERMES_HOME>/skills` (`~/.hermes/skills` on a default profile).
 
 ## How to Run
@@ -62,6 +64,11 @@ for what the request does not already answer.
 2. **Fold in, don't duplicate.** `skills_list`, then `skill_view` on any candidate. If a
    skill already covers the topic, extend it with `skill_manage` patch or write_file.
    A near-duplicate splits routing between two skills and both go stale.
+   For a batch (a user hands 5–15 related skills at once): map each requested item onto the
+   existing library, say which ones are already ~60% covered, fold those into the owning skill
+   as steps/pitfalls, and create only the rest. Every new skill needs a trigger that a
+   neighbour does not also satisfy — two skills answering "petición vaga" compete for the same
+   turn and both get worse. Report the fold table before writing anything.
 3. **Pick the layout.**
    - One procedure, no code → SKILL.md only, ~100 lines.
    - Deterministic code you would otherwise retype → `scripts/`, invoked from the body.
@@ -85,6 +92,8 @@ for what the request does not already answer.
    - `check_skill.py` at its absolute path (it ships with this skill, not with the skill under
      review) prints `OK` and exits 0.
    - `skill_view(name)` parses the frontmatter and `linked_files` lists every support file.
+   - Confirm it is reachable and its command resolves — a skill hidden by a toolset gate or
+     invoked by a wrong slug is invisible in practice. Recipe in `references/verification.md`.
    - Run one step of the procedure for real. A skill never executed is a draft.
 7. **Hand back the handle**: absolute path, the slash command (`/<name>`), and what is
    still unverified.
@@ -96,6 +105,15 @@ for what the request does not already answer.
 - **Calling the validator as `<skill_dir>/scripts/check_skill.py`.** That path is this skill's
   own script and does not exist inside the skill being checked, so the check dies with ENOENT
   on a skill that is fine. Use the absolute path from Quick Reference.
+- **`requires_toolsets` takes toolset names, not tool names.** `file`, `terminal`, `search`,
+  `code_execution`, `coding` are toolsets; `files`, `patch`, `skills` are tools and are not
+  valid there. A name that does not match hides the skill from the prompt index with no error
+  and no lint warning — it looks created and never triggers. Verify with the builder's own
+  filter before calling the batch done (`references/verification.md`).
+- **A container path in the body is not a support file.** Writing another repo's script as
+  `scripts/<other-repo>/x.py` makes `check_skill.py` demand that file inside this skill; prefix
+  outside paths (`./scripts/...`, `~/.dotfiles/scripts/...`) so the relative-path check keeps
+  meaning.
 - **Writing the skill from memory of the flow.** Re-read the actual commands first;
   invented flags are worse than no skill at all.
 - **Skills for one-offs.** If it will not repeat, it is memory or a note, not a skill.
@@ -104,6 +122,11 @@ for what the request does not already answer.
 - **`/name` is not always the skill name.** Slash commands are slugified: a skill called
   `code_review_and_critique` is invoked with `/code-review-and-critique`. Write the slug in
   every example, or the user types a command that does not exist.
+- **Scripts that infer completeness.** A generated surface consumes only the tokens it needs
+  (two colours in a compositor theme, a 256-colour cube in a terminal theme), so an
+  "every token present" check reports drift on correct output. Assert the expectations you
+  name (`--key surface.border`) and leave "is everything regenerated" to the generator's own
+  `--check`.
 - **Secrets in the body.** Name the env var, never the value.
 - **`references/` files nothing points at.** The body must say when to load each one,
   or it costs disk and never loads.
