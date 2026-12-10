@@ -40,10 +40,10 @@ ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: the three local plugins. Hermes resolves these paths, so the
+# Hermes agent: the four local plugins. Hermes resolves these paths, so the
 # symlinks (not copies) are what keeps them editable here.
 mkdir -p ~/.hermes/plugins
-for p in improve-prompt saver-tokens task-intake; do
+for p in improve-prompt saver-tokens task-intake teams; do
   ln -sfn ~/.dotfiles/config/hermes/plugins/$p ~/.hermes/plugins/$p
 done
 
@@ -53,29 +53,41 @@ done
 
 ## Skills
 
-User skills live on the orphan `skills` branch, not in this tree. They change
-often and are kept out of the desktop configuration history on purpose. Attach
-that branch as a worktree and point Hermes at the skills directory inside it:
+Skills live in `~/.hermes/skills` as a plain directory: the bundled set was dropped
+with `hermes skills opt-out --remove`, which also leaves the marker
+`~/.hermes/.no-bundled-skills` so neither the installer nor `hermes update` seeds
+them again (`hermes skills opt-in` reverses it). The profile starts with the
+hand-written skills plus the one bundled skill the CLI protects (`hermes-agent`),
+and nothing in `~/.hermes/skills` is **versioned anywhere yet**.
+
+The orphan `skills` branch still holds the previous library. It is detached, and
+git reports its worktree `prunable` because `~/.local/share/hermes/skills` is
+gone. To put skills back under version control, re-attach it — the symlink, not a
+copy, is what keeps edits in the branch:
 
 ```bash
-git worktree add ~/.local/share/hermes/skills skills
+git worktree prune && git worktree add ~/.local/share/hermes/skills skills
+rm -rf ~/.hermes/skills          # a real dir would make ln -sfn nest inside it
 ln -sfn ~/.local/share/hermes/skills/config/hermes/skills ~/.hermes/skills
 python3 scripts/skills/validate-user-skills.py \
   --tree ~/.local/share/hermes/skills/config/hermes/skills
 ```
 
-See `README.md` on the `skills` branch for the editing workflow.
+`rm -rf` first is deliberate: `ln -sfn` onto an existing directory creates the
+link *inside* it instead of replacing it. See `README.md` on the `skills` branch
+for the editing workflow.
 
 ## Session context
 
 `scripts/session/context.py`, exposed as `context` in `~/.local/bin`, stores
-verified session state in `~/.hermes/session-state.db`. The `session-context`
-skill on the `skills` branch defines the start, capture and close workflow.
+verified session state in `~/.hermes/session-state.db` (never committed). The
+subcommands are the workflow: `open`, `capture`, `pending`, `close`, `resume`.
 
-Catalog-installed plugins (`advanced-delegation`) are **not** tracked here: their
-provenance and update records live in `~/.hermes/plugins/.install-metadata.json`.
-Reinstall them with `hermes plugins install advanced-delegation`. The Hermes hub
-index cache (`.hub/`, ~52 MB) is ignored on purpose.
+Catalog-installed plugins are **not** tracked here: their provenance and update
+records live in `~/.hermes/plugins/.install-metadata.json`, which is `{}` on this
+install — nothing from the catalog is installed right now. Reinstall one with
+`hermes plugins install <name>`. The Hermes hub index cache (`.hub/`, ~52 MB) is
+ignored on purpose.
 
 `~/.hermes/config.yaml` is **not** tracked here either, and that is deliberate: the
 agent rewrites it on almost every `hermes config set`, so a symlink into this
