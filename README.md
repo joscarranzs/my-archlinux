@@ -56,13 +56,14 @@ them again (`hermes skills opt-in` reverses it). The profile starts with the
 hand-written skills plus the one bundled skill the CLI protects (`hermes-agent`),
 and nothing in `~/.hermes/skills` is **versioned anywhere yet**.
 
-The orphan `skills` branch still holds the previous library. It is detached, and
-git reports its worktree `prunable` because `~/.local/share/hermes/skills` is
-gone. To put skills back under version control, re-attach it — the symlink, not a
-copy, is what keeps edits in the branch:
+The orphan `skills` branch is **empty** (2026-12-09): one root commit, no tree, the
+previous library and its 26 commits dropped. New skills go there under
+`config/hermes/skills/<category>/<name>/`. Attach it as a worktree — the symlink,
+not a copy, is what keeps edits in the branch:
 
 ```bash
 git worktree prune && git worktree add ~/.local/share/hermes/skills skills
+mkdir -p ~/.local/share/hermes/skills/config/hermes/skills
 rm -rf ~/.hermes/skills          # a real dir would make ln -sfn nest inside it
 ln -sfn ~/.local/share/hermes/skills/config/hermes/skills ~/.hermes/skills
 python3 scripts/skills/validate-user-skills.py \
@@ -70,8 +71,8 @@ python3 scripts/skills/validate-user-skills.py \
 ```
 
 `rm -rf` first is deliberate: `ln -sfn` onto an existing directory creates the
-link *inside* it instead of replacing it. See `README.md` on the `skills` branch
-for the editing workflow.
+link *inside* it instead of replacing it. The dropped library is not gone: it
+lives in the local tag `skills-archive-2026-12-09` (`git show skills-archive-2026-12-09:config/hermes/skills/...`).
 
 ## Session context
 
