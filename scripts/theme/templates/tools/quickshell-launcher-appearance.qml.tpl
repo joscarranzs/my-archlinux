@@ -156,6 +156,26 @@ QtObject {
     readonly property int gridCell: {{look.launcher.gridCell}}
     readonly property int gridColumns: {{look.launcher.gridColumns}}
     readonly property int panelMaxHeight: {{look.launcher.maxHeight}}
+
+    // Tile label block. The label is two lines of the small role and the tile
+    // owns it: the label sits inside the item, not overflowing it. It used to be
+    // anchored past the item's own height, so a two-line name (any app with more
+    // than two words) painted into the row underneath. Measured once here so the
+    // tile and the grid derive the same height from the same font.
+    // QtObject has no default property, so the metrics are a bound property.
+    readonly property FontMetrics labelMetrics: FontMetrics {
+        font.family: root.uiFont
+        font.pixelSize: root.fontSizeSmall
+        font.weight: root.fontWeightUi
+    }
+    readonly property int launcherLabelLines: 2
+    readonly property int launcherLabelHeight: Math.ceil(labelMetrics.height * launcherLabelLines)
+    // Tile (gridCell - spacingSmall, inset by spacingXs top and bottom) plus the
+    // label block below it.
+    readonly property int launcherItemHeight: spacingXs * 2 + (gridCell - spacingSmall) + launcherLabelHeight
+    // Pitch of one grid row: the item plus the air between the label and the next
+    // row's tile.
+    readonly property int launcherRowHeight: launcherItemHeight + spacingMedium
     // Derived so the grid always lands flush with the content padding.
     // +8px gutter for the thin vertical ScrollBar so it never paints over the 6th column.
     readonly property int panelWidth: gridColumns * gridCell + contentPad * 2 + 8
