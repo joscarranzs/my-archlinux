@@ -26,10 +26,13 @@ One local plugin, versioned in the dotfiles repo and symlinked into place:
   handoff: every 5 turns it asks the session's own model, through the `post_llm_call` lease, to
   rewrite `~/.hermes/handoff.md`; at session end it rewrites the same file from the transcript
   with no model call; the note is registered as a system prompt section, so every new session
-  starts with it. `/rotate [title]` seeds a new session with the note and prints `/resume`;
-  `hermes rotate` reuses that pending session, deletes the old one and re-execs into the new
-  chat. State in `~/.hermes/handoff-state.json`. Needs the `llm.side_question` capability
-  granted (`hermes plugins capabilities handoff`); without it the deterministic note still works.
+  starts with it. `/rotate [title]` rewrites the note now and points at `/new` (a slash command
+  cannot switch the live session); `hermes rotate` mints a session through the gateway's
+  `session.create` RPC — a row written straight into SessionDB has no creation receipt and
+  resumes as `error: not_found` — seeds the note as its first message, deletes the old session
+  and re-execs into the new chat. State in `~/.hermes/handoff-state.json`. Needs the
+  `llm.side_question` capability granted (`hermes plugins capabilities handoff`); without it the
+  deterministic note still works.
 
 `hermes config get plugins.enabled` is `[handoff]`, and `~/.hermes/plugins/` otherwise holds only
 `.install-metadata.json` (catalog provenance). The four earlier plugins (`improve-prompt`,
