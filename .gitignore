@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.bundled_manifest
+.usage.json
+.usage.json.lock
+.hub/
+.locks/
