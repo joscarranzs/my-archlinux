@@ -67,9 +67,8 @@ sending it.
 Before the command runs, the TUI already painted what you typed as a local `slash` row, so the
 raw prompt sits on screen next to the rewrite. That row is never persisted and never reaches
 the model — in `state.db` there is not one `user` row starting with `/improve`, only the
-injected rewrite. It is cosmetic, and no plugin seam can delete it: see
-`docs/hermes-tui-slash-echo.md` for the local source patch that drops the row for `improve`
-alone.
+injected rewrite. It is cosmetic, and no plugin seam can delete it; this install runs the
+stock TUI, so the row stays.
 
 ## Settings
 
