@@ -1,14 +1,18 @@
 """Storage access for the handoff plugin, in one place.
 
-``hermes_state.SessionDB`` is the plugin-facing surface until v0.27 (it then moves to
-``persistence_assembly.open_persistence``); when that lands, only this module changes.
+A session minted straight into ``hermes_state.SessionDB`` gets a bare ``sessions`` row and no
+creation receipt, so the owner refuses to attach it: ``hermes --resume <id>`` lands on
+``error: not_found``. New sessions are therefore minted by the running gateway
+(``session.create`` RPC, which writes the row, its route and its policy receipt together) and
+only the seed message is appended here. Reads, deletes and the end marker keep using the
+plugin-facing ``SessionDB`` surface, which moves to ``persistence_assembly.open_persistence``
+in a later release; when it lands, only this module changes.
 """
 
 from __future__ import annotations
 
+import asyncio
 import warnings
-import uuid
-from datetime import datetime
 from typing import Any
 
 
@@ -32,26 +36,43 @@ def transcript_tail(session_id: str, limit: int = 80) -> list[dict[str, Any]]:
         db.close()
 
 
-def create_seeded(summary: str, *, title: str | None = None, cwd: str | None = None,
-                  model: str | None = None) -> str:
-    """Create a local session whose first message is *summary*; returns its id.
+def create_session(*, title: str | None = None, cwd: str | None = None,
+                   source: str = "cli") -> str:
+    """Mint an attachable session through the owner's ``session.create`` RPC.
 
-    The id shape (``YYYYMMDD_HHMMSS_<6 hex>``) is the one every interactive surface mints;
-    ``hermes_cli/session_lost_and_found.py`` classifies salvage rows by it, so it is reproduced
-    here instead of importing the private minter.
+    The owner writes the row, its route and its creation receipt in one transaction, so the id
+    it returns is resumable. Raising here means no gateway could serve the call (never a silent
+    half-created session): the caller decides what to do instead.
     """
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    session_id = f"{stamp}_{uuid.uuid4().hex[:6]}"
+    from hermes_cli.gateway_client import connect_gateway
+
+    async def _create() -> str:
+        params: dict[str, Any] = {"source": source, "follow_profile_config": True}
+        if cwd:
+            params["cwd"] = cwd
+        if title:
+            # An explicit ``title: null`` is refused as invalid_params: omit the key instead.
+            params["title"] = title
+        async with connect_gateway() as client:
+            result = await client.rpc("session.create", **params)
+        return str(result.get("stored_session_id") or result.get("session_id") or "")
+
+    session_id = asyncio.run(_create())
+    if not session_id:
+        raise RuntimeError("session.create returned no session id")
+    return session_id
+
+
+def create_seeded(summary: str, *, title: str | None = None, cwd: str | None = None,
+                  source: str = "cli") -> str:
+    """Create an attachable session whose first message is *summary*; returns its id.
+
+    The title is set by ``session.create``, not here: the owner's row is the one the clients read.
+    """
+    session_id = create_session(title=title, cwd=cwd, source=source)
     db = _db()
     try:
-        db.create_session(session_id, "local", model=model, cwd=cwd,
-                          display_name=(title or None))
         db.append_message(session_id, "user", summary)
-        if title:
-            try:
-                db.set_session_title(session_id, title)
-            except Exception:
-                pass
     finally:
         db.close()
     return session_id

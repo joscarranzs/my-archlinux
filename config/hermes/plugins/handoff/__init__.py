@@ -8,9 +8,10 @@ What it does, in order:
 2. on session end it rewrites the same file deterministically from the transcript (no model
    call), so the note is never more than one turn stale;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
-4. ``/rotate`` seeds a new session with the note as its first message and ends the old one;
-5. ``hermes rotate`` does the same outside a session, deletes the old one and re-execs into the
-   new chat.
+4. ``/rotate`` refreshes the note and points at ``/new``, which starts with it;
+5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
+   not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
+   session and re-execs into the new chat.
 
 It never touches the running session's transcript, model or prompt.
 """
@@ -22,6 +23,7 @@ import logging
 import os
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -181,30 +183,19 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
 # --- /rotate ---------------------------------------------------------------------------------
 
 def rotate(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
-    state = _state()
-    pending = _pending_session(state)
-    if pending:
-        return (f"Ya hay una sesión preparada sin usar: {pending}\n"
-                f"Entra con: /resume {pending}\n"
-                f"(o `hermes rotate`, que entra en ella en vez de crear otra)")
+    """In-session ``/rotate``: refresh the note, then let the user open the next chat.
 
-    title = (raw_args or "").strip() or None
+    A slash command cannot switch the live session (its return value is printed, nothing more),
+    and minting a second session here would leave an id nobody is in. ``/new`` already starts
+    with the note, so that is the whole job: make the note current and say where it is.
+    """
     note = _summarize(ctx, session_id, token) or read_note()
     if not note.strip():
         return "No hay nada que entregar todavía: habla un par de turnos primero."
-
-    body = f"<!-- handoff from {session_id or state.get('session_id') or 'previous session'} -->\n\n{_strip_comments(note)}"
-    new_id = store.create_seeded(body, title=title, cwd=state.get("cwd") or os.getcwd(),
-                                 model=state.get("model"))
-    _save_state(pending_id=new_id, pending_at=time.time(), pending_source=session_id)
-    if session_id:
-        try:
-            store.end(session_id)
-        except Exception as exc:
-            logger.debug("handoff: could not end %s: %s", session_id, exc)
-    return (f"Sesión nueva: {new_id}\n"
-            f"Entra con: /resume {new_id}\n"
-            f"Nota: {note_path()}")
+    _save_state(session_id=session_id or None)
+    return (f"Nota actualizada: {note_path()}\n"
+            f"Sesión nueva: /new (arranca con la nota en el prompt)\n"
+            f"Fuera de la sesión, `hermes rotate` la siembra y te mete en ella.")
 
 
 # --- hermes rotate ---------------------------------------------------------------------------
@@ -239,26 +230,37 @@ def rotate_cli(args) -> int:
         if not note.strip():
             print("No handoff note yet: use a session for a few turns, then run this again.")
             return 1
-        new_id = store.create_seeded(
-            f"<!-- handoff from {old or 'previous session'} -->\n\n{_strip_comments(note)}",
-            title=getattr(args, "name", None) or None,
-            cwd=state.get("cwd") or os.getcwd(),
-            model=state.get("model"),
-        )
-        print(f"new session: {new_id}")
-        _save_state(pending_id=new_id, pending_at=time.time(), pending_source=old)
+        body = f"<!-- handoff from {old or 'previous session'} -->\n\n{_strip_comments(note)}"
+        try:
+            new_id = store.create_seeded(body, title=getattr(args, "name", None) or None,
+                                         cwd=os.getcwd())
+        except Exception as exc:
+            # No owner to mint through (gateway down or too old): the note still ships inside
+            # the next session's system prompt, so opening a plain new chat keeps the context.
+            print(f"could not mint a session through the gateway ({exc})", file=sys.stderr)
+            print(f"note kept at {note_path()}; it rides in the new session's prompt", file=sys.stderr)
+            new_id = ""
+        else:
+            print(f"new session: {new_id}")
+            _save_state(pending_id=new_id, pending_at=time.time(), pending_source=old)
 
-    if old and not getattr(args, "no_delete", False):
+    if new_id and old and not getattr(args, "no_delete", False):
         if store.delete(old):
             print(f"old session deleted: {old}")
         else:
             print(f"old session kept (guarded or already gone): {old}")
 
+    hermes = shutil.which("hermes") or "hermes"
+    if not new_id:
+        if getattr(args, "no_exec", False):
+            return 0
+        os.execvp(hermes, [hermes])
+        return 0  # not reached
+
     if getattr(args, "no_exec", False):
         print(f"open it with: hermes --resume {new_id}")
         return 0
 
-    hermes = shutil.which("hermes") or "hermes"
     print(f"opening {new_id} ...", flush=True)
     os.execvp(hermes, [hermes, "--resume", new_id])
     return 0  # not reached

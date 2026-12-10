@@ -10,8 +10,8 @@ chat that starts with it.
 | every `HANDOFF_EVERY_TURNS` turns (default 5) | asks the session's own model, through the `post_llm_call` lease, to rewrite `~/.hermes/handoff.md` |
 | session end | rewrites the same file from the transcript, deterministically, no model call |
 | every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars) |
-| `/rotate [title]` | seeds a new session with the note as its first message, ends the old one, prints `/resume <id>` |
-| `hermes rotate [title]` | same, from a shell: deletes the old session and re-execs into the new chat |
+| `/rotate [title]` | rewrites the note now and points at `/new`, which starts with it |
+| `hermes rotate [title]` | mints a session through the gateway with the note as its first message, deletes the old one and re-execs into it |
 
 Nothing else is touched: not the running transcript, not the model, not the current prompt.
 
@@ -24,15 +24,17 @@ hermes rotate --no-delete     # keep the old session
 hermes rotate --no-exec       # create it and print the resume command instead of opening
 ```
 
-In-session: `/rotate [title]` creates the session and prints the `/resume` line; a slash command
-cannot switch the live session, only the process can.
+In-session: `/rotate [title]` refreshes the note and tells you to open `/new`; a slash command
+cannot switch the live session, only the process can. If minting fails (no gateway to serve
+`session.create`), `hermes rotate` opens a plain new chat: the note still rides in its system
+prompt.
 
 ### Already rotated?
 
-`/rotate` leaves the new session pending in `handoff-state.json`. If you then run `hermes rotate`
-before entering it, the command reuses that session instead of seeding a second one — the pending
-mark is dropped after 30 minutes (`HANDOFF_PENDING_TTL_MINUTES`) or as soon as the session gets a
-message of its own. Calling `/rotate` twice returns the same pending session.
+`hermes rotate --no-exec` leaves the new session pending in `handoff-state.json`. If you then
+run `hermes rotate` before entering it, the command reuses that session instead of seeding a
+second one — the pending mark is dropped after 30 minutes (`HANDOFF_PENDING_TTL_MINUTES`) or as
+soon as the session gets a message of its own.
 
 ## Files
 
@@ -48,5 +50,6 @@ message of its own. Calling `/rotate` twice returns the same pending session.
 
 - Capability `llm.side_question`, granted: `hermes plugins capabilities handoff` shows the state.
   Without it the plugin keeps working with the deterministic transcript note.
-- `hermes_state.SessionDB` is used until it moves to the persistence interface in v0.27; only
-  `store.py` would change.
+- Sessions are minted through the running gateway (`session.create`): a row written straight
+  into `hermes_state.SessionDB` has no creation receipt and `hermes --resume <id>` answers
+  `not_found`. The store keeps every DB call in `store.py`.
