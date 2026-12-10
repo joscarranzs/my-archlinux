@@ -1,5 +1,5 @@
 name: handoff
-version: 1.0.0
+version: 1.1.0
 description: "Rolling session handoff: rewrites a summary as the session goes, injects it into every new session prompt, and rotates to a fresh chat with the note as its first message."
 author: "Hermes Agent"
 provides_hooks:
