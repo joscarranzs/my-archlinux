@@ -18,13 +18,23 @@ model, provider) — not copying the YAML.
 
 Use `hermes config set KEY VAL`; never hand-edit `config.yaml`.
 
-## Plugins — none installed
+## Plugins
 
-`hermes config get plugins.enabled` returns `[]`; `~/.hermes/plugins/` holds only
-`.install-metadata.json`. The four local plugins once symlinked from the repo
-(`improve-prompt`, `saver-tokens`, `task-intake`, `teams`) were deleted in dotfiles commit
-`443d382` and nothing referenced them at runtime. Anything installed from the catalog later
-keeps its provenance in that metadata file and is reinstallable with `hermes plugins install <name>`.
+One local plugin, versioned in the dotfiles repo and symlinked into place:
+
+- `handoff` — `config/hermes/plugins/handoff` → `~/.hermes/plugins/handoff`. Rolling session
+  handoff: every 5 turns it asks the session's own model, through the `post_llm_call` lease, to
+  rewrite `~/.hermes/handoff.md`; at session end it rewrites the same file from the transcript
+  with no model call; the note is registered as a system prompt section, so every new session
+  starts with it. `/rotate [title]` seeds a new session with the note and prints `/resume`;
+  `hermes rotate` reuses that pending session, deletes the old one and re-execs into the new
+  chat. State in `~/.hermes/handoff-state.json`. Needs the `llm.side_question` capability
+  granted (`hermes plugins capabilities handoff`); without it the deterministic note still works.
+
+`hermes config get plugins.enabled` is `[handoff]`, and `~/.hermes/plugins/` otherwise holds only
+`.install-metadata.json` (catalog provenance). The four earlier plugins (`improve-prompt`,
+`saver-tokens`, `task-intake`, `teams`) were deleted in dotfiles commit `443d382` and are not
+coming back.
 
 ## Skills storage — currently off the documented path
 
