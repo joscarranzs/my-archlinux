@@ -40,12 +40,8 @@ ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: the four local plugins. Hermes resolves these paths, so the
-# symlinks (not copies) are what keeps them editable here.
-mkdir -p ~/.hermes/plugins
-for p in improve-prompt saver-tokens task-intake teams; do
-  ln -sfn ~/.dotfiles/config/hermes/plugins/$p ~/.hermes/plugins/$p
-done
+# Hermes agent: no local plugins are versioned here yet. When one is written,
+# symlink it into ~/.hermes/plugins/ (not copy) so it stays editable in this tree.
 
 # apply theme
 ./scripts/theme/apply-theme.py
@@ -92,8 +88,9 @@ ignored on purpose.
 `~/.hermes/config.yaml` is **not** tracked here either, and that is deliberate: the
 agent rewrites it on almost every `hermes config set`, so a symlink into this
 repository would commit a machine-specific, constantly changing file. What is
-versioned is the part a human edits — `config/hermes/plugins/` (symlinked into
-`~/.hermes/plugins/`), `config/hermes/skins/` and `config/hermes/SOUL.md`.
+versioned is the part a human edits — `config/hermes/skins/` and
+`config/hermes/SOUL.md`, the latter symlinked into `~/.hermes/SOUL.md` so an
+install cannot overwrite it.
 Restoring a machine means reinstalling Hermes and re-applying the few settings
 that matter (`hermes config set browser.engine auto`, model and provider), not
 copying a 112 KB file full of paths and comments.
