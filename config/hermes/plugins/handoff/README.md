@@ -27,6 +27,13 @@ hermes rotate --no-exec       # create it and print the resume command instead o
 In-session: `/rotate [title]` creates the session and prints the `/resume` line; a slash command
 cannot switch the live session, only the process can.
 
+### Already rotated?
+
+`/rotate` leaves the new session pending in `handoff-state.json`. If you then run `hermes rotate`
+before entering it, the command reuses that session instead of seeding a second one — the pending
+mark is dropped after 30 minutes (`HANDOFF_PENDING_TTL_MINUTES`) or as soon as the session gets a
+message of its own. Calling `/rotate` twice returns the same pending session.
+
 ## Files
 
 - `~/.hermes/handoff.md` — the note. Editable by hand; the next rewrite wins.
