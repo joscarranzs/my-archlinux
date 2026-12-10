@@ -1,0 +1,108 @@
+---
+name: skill-creator
+description: Use when a flow or request should become a skill.
+version: 1.0.0
+author: Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [Skills, Authoring, Meta, Workflow]
+    category: autonomous-ai-agents
+    requires_toolsets: [terminal, files, skills]
+---
+
+# Skill Creator
+
+Turns a repeated procedure, a concrete example, or a written instruction into a skill
+that loads on demand in Hermes: frontmatter that survives the 60-char index, a body with
+executable steps, and a check that proves it. It does not install third-party skills
+(`hermes skills install`) and it does not distill whole documents. Stdlib only.
+
+## When to Use
+
+- "crea una skill para X", "guarda esto como skill", "automatiza este flujo"
+- The same five-step procedure has been done by hand more than once.
+- A correction or preference should survive future sessions, but only for one kind of work.
+- An existing skill is close but stale or wrong — this skill updates it instead of forking it.
+- After a session that went well and the user asks to keep the method, not the result.
+
+## Prerequisites
+
+- `skill_manage` (create / patch / write_file) and `skill_view` are available.
+- The skills root is writable: `<HERMES_HOME>/skills` (`~/.hermes/skills` on a default profile).
+
+## How to Run
+
+Invoke the slash command with the flow in the same message:
+
+```text
+/skill-creator turn the release triage I just did into a skill
+```
+
+With no flow (`/skill-creator`), interview first: trigger phrases, exact inputs,
+exact outputs, and the command that proves it worked. Three questions maximum, and only
+for what the request does not already answer.
+
+## Quick Reference
+
+| Need | Do |
+|---|---|
+| New skill | `skill_manage` action=create |
+| Add a reference, script, template | `skill_manage` action=write_file (`references/`, `scripts/`, `templates/`, `assets/`) |
+| Fix one line | `skill_manage` action=patch |
+| Read the result | `skill_view(name)`, then `skills_list` |
+| Validate the file | `terminal`: `python3 <skill_dir>/scripts/check_skill.py <skill_dir>` |
+
+## Procedure
+
+1. **Extract the contract before writing.** Trigger phrases, exact inputs, exact
+   outputs, and one command that proves success. If the flow just ran in this session,
+   take the commands verbatim from the transcript — real flags, real paths.
+2. **Fold in, don't duplicate.** `skills_list`, then `skill_view` on any candidate. If a
+   skill already covers the topic, extend it with `skill_manage` patch or write_file.
+   A near-duplicate splits routing between two skills and both go stale.
+3. **Pick the layout.**
+   - One procedure, no code → SKILL.md only, ~100 lines.
+   - Deterministic code you would otherwise retype → `scripts/`, invoked from the body.
+   - Large prose corpus → lean SKILL.md index plus one `references/` file per topic,
+     each described with "load when …".
+   - Reusable skeleton → `templates/`.
+4. **Write the frontmatter to the house standard, exactly.**
+   - `name`: lowercase, digits, `-._`, starts alphanumeric, ≤64 chars.
+   - `description`: ONE sentence, ≤60 characters, ends with a period, no marketing
+     adjectives, never repeats the skill name. The skill index loads it every session
+     and clips at 60, so anything past that never routes. Count it, don't eyeball it.
+   - `version: 1.0.0`, `author: Hermes Agent` (never the local user or OS name),
+     `metadata.hermes.tags` capitalized and few.
+   - `platforms:` only when the skill uses OS-bound primitives; otherwise omit.
+5. **Create, then fill.** `skill_manage` create with the SKILL.md, then write_file for
+   each supporting file. Start from `templates/SKILL.md` so section order matches.
+6. **Verify against the real thing**, in this order:
+   - `python3 scripts/check_skill.py <skill_dir>` prints `OK` and exits 0.
+   - `skill_view(name)` parses the frontmatter and `linked_files` lists every support file.
+   - Run one step of the procedure for real. A skill never executed is a draft.
+7. **Hand back the handle**: absolute path, the slash command (`/<name>`), and what is
+   still unverified.
+
+## Pitfalls
+
+- **Description over 60 characters.** It looks fine in the file and is silently cut in
+  the index; the skill never triggers. `check_skill.py` is the guard.
+- **Writing the skill from memory of the flow.** Re-read the actual commands first;
+  invented flags are worse than no skill at all.
+- **Skills for one-offs.** If it will not repeat, it is memory or a note, not a skill.
+- **Router skills** that only point at other skills are rejected by the house standard.
+  A knowledge-base index over its OWN `references/` is the one exception.
+- **Secrets in the body.** Name the env var, never the value.
+- **`references/` files nothing points at.** The body must say when to load each one,
+  or it costs disk and never loads.
+
+## Verification
+
+```text
+python3 ~/.hermes/skills/autonomous-ai-agents/skill-creator/scripts/check_skill.py <skill_dir>
+```
+
+Exits 0 and prints `OK <path>` when the name, the 60-char description, the section
+skeleton, the support-file links and the secret scan all pass. Warnings do not fail.
