@@ -8,6 +8,7 @@ chat that starts with it.
 | When | What |
 |---|---|
 | `/note` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; it never opens a chat |
+| `/note -n` | same, but the note starts from zero: the earlier note's topics (still injected in this session's prompt) are dropped instead of carried forward, for a chat that has nothing to do with the one it opened from |
 | every turn (no model call) | records session id, model, cwd and turn count in `handoff-state.json`, so `hermes rotate` knows which chat it is replacing |
 | every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
 | `hermes rotate [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
@@ -58,6 +59,11 @@ In-session: `/note` rewrites the note with the model, in place — it is the onl
 note changes when you ask for it and never behind your back. It does not open a chat. If minting
 fails (no gateway to serve `session.create`), `hermes rotate` opens a plain new chat: the note
 still rides in its system prompt.
+
+When the work in this chat has nothing to do with the note it opened from, `/note -n` writes a
+fresh one: the model is told to ignore the earlier handoff section injected into the prompt and to
+drop every topic that only appeared there, and the file is replaced, never merged. `--new` and
+`--fresh` are the same flag. Without it the note keeps covering the session as before.
 
 ### Already rotated?
 

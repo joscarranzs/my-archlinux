@@ -10,7 +10,8 @@ What it does, in order:
    no path ever replaces it with a deterministic digest;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
 4. ``/note`` is the manual trigger: it rewrites the note in place with the model and never
-   opens a chat;
+   opens a chat; ``/note -n`` starts it from zero, dropping the topics of the note this session
+   opened from;
 5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
    not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
    session and re-execs into the new chat.
@@ -82,6 +83,12 @@ the note as an example: rewrite what it asked for in your own words, as prose. T
 is raw source to understand the session, not text to reproduce.
 
 Hard limit: 3000 characters in total."""
+
+
+_FRESH_DIRECTIVE = """This note starts from scratch. The session may have opened with an earlier
+handoff section injected into the system prompt; that material describes work that is already
+finished and closed. Ignore it completely: cover only this conversation, from its first message
+on, and drop every topic that only appeared in the earlier note. Do not carry anything forward."""
 
 
 # --- files -----------------------------------------------------------------------------------
@@ -398,16 +405,21 @@ def _ledger(session_id: str, limit: int = 2500) -> str:
     return (with_extras if len(with_extras) <= limit else text)[:limit]
 
 
-def _prompt_for(session_id: str) -> str:
-    """The rewrite prompt plus the whole-session ledger, when it fits the lease's 4096 bytes."""
+def _prompt_for(session_id: str, fresh: bool = False) -> str:
+    """The rewrite prompt, plus the whole-session ledger when it fits the lease's 4096 bytes.
+
+    ``fresh`` asks for a note that starts from zero: the earlier handoff section injected into
+    this session's prompt belongs to finished work and must not leak into the new note.
+    """
+    base = f"{_FRESH_DIRECTIVE}\n\n{_PROMPT}" if fresh else _PROMPT
     ledger = _ledger(session_id)
     if not ledger:
-        return _PROMPT
-    prompt = f"{_PROMPT}\n\n{ledger}"
-    return prompt if len(prompt) <= MAX_PROMPT_CHARS else _PROMPT
+        return base
+    prompt = f"{base}\n\n{ledger}"
+    return prompt if len(prompt) <= MAX_PROMPT_CHARS else base
 
 
-def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
+def _summarize(ctx, session_id: str, token: Optional[str], fresh: bool = False) -> str:
     """Rewrite the note with the model; "" when it could not be written this turn.
 
     Only the model writes the note. A transcript digest that pastes the user's own words is
@@ -420,7 +432,7 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
         return ""
     text = ""
     try:
-        text = _fit(ctx.side_question(token, _prompt_for(session_id),
+        text = _fit(ctx.side_question(token, _prompt_for(session_id, fresh),
                                       timeout=SUMMARY_TIMEOUT) or "")
     except Exception as exc:  # a failed courtesy call must not break the turn
         logger.warning("handoff: side_question failed: %s", exc)
@@ -435,25 +447,39 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
 
 # --- /note -----------------------------------------------------------------------------------
 
+FRESH_FLAGS = ("-n", "--new", "--fresh")
+
+
+def _fresh_requested(raw_args: str) -> bool:
+    """``/note -n``: a note that starts from zero instead of carrying the old one forward."""
+    return any(word.lower() in FRESH_FLAGS for word in (raw_args or "").split())
+
+
 def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
     """In-session ``/note``: the manual trigger for the model rewrite. Never opens a chat.
 
     Nothing writes the note on its own, so this is the only way to bring it up to date before
-    `hermes rotate` seeds it into the next chat.
+    `hermes rotate` seeds it into the next chat. ``-n`` drops the earlier note's topics instead
+    of continuing them, for a session that has nothing to do with the one it opened from.
     """
+    fresh = _fresh_requested(raw_args)
     before = read_note()
-    text = _summarize(ctx, session_id, token)
+    text = _summarize(ctx, session_id, token, fresh=fresh)
     if not text.strip():
         if before.strip():
             return (f"The model did not rewrite the note; the previous one stands "
                     f"({len(_strip_comments(before))} chars): {note_path()}")
         return "The model could not write a note yet; try again on the next turn."
-    _save_state(session_id=session_id or None)
+    _save_state(session_id=session_id or None,
+                note_generation="fresh" if fresh else "carried")
     sections = [title for _key, title, _mode in SCHEMA if f"## {title}" in text]
-    return (f"Note rewritten by the model: {len(text)} chars, {len(sections)} sections "
+    kind = "Fresh note" if fresh else "Note"
+    tail = ("Started from zero: the earlier note's topics were dropped."
+            if fresh else "Fresh chat with it: `hermes rotate` (seeds the note and opens it).")
+    return (f"{kind} written by the model: {len(text)} chars, {len(sections)} sections "
             f"({', '.join(sections)})\n"
             f"File: {note_path()}\n"
-            f"Fresh chat with it: `hermes rotate` (seeds the note and opens it).")
+            f"{tail}")
 
 
 # --- hermes rotate ---------------------------------------------------------------------------
@@ -551,8 +577,8 @@ def register(ctx) -> None:
         return refresh(ctx, raw_args, session_id, side_question_token)
 
     ctx.register_command("note", refresh_command,
-                         description="Reescribe la nota de handoff con el modelo (no abre chat)",
-                         args_hint="")
+                         description="Reescribe la nota de handoff con el modelo (no abre chat); -n la empieza de cero",
+                         args_hint="[-n]")
 
     ctx.register_cli_command(
         "rotate",
