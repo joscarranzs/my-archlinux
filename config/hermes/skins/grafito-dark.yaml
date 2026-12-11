@@ -1,6 +1,6 @@
 # Generated from theme/palette.json by scripts/theme/apply.py (dark) - do not edit.
-name: instrument-dark
-description: "Instrument · dark — the desktop palette, not a copy of it"
+name: grafito-dark
+description: "Grafito · dark — the desktop palette, not a copy of it"
 
 colors:
   background: "#161916"

@@ -1,10 +1,15 @@
-# Instrument palette
+# Grafito palette
 
 `theme/palette.json` is the colour source of truth for this desktop: two modes,
 `light` and `dark`, `light` as the default. It mirrors the Figma `Color`
-collection (mode names `Instrument Light` and `Instrument Dark`) token for
-token, so a value can be traced back to the design file — and it completes that
-collection where the file was thin.
+collection token for token, so a value can be traced back to the design file —
+and it completes that collection where the file was thin.
+
+The theme is **Grafito**. The Figma collection still names its modes `Instrument
+Light` / `Instrument Dark`: those are the design file's, not this tree's. The
+`slug` field (`grafito`) is what every generated file name is built from, so
+renaming the theme is editing `name` and `slug` here and re-rendering — nothing
+else in the repo spells it out.
 
 Render it:
 
@@ -111,13 +116,13 @@ from the same two-mode palette. No app keeps a hand-written copy.
 | kitty | `config/kitty/theme.conf` | `~/.config/kitty/` | new terminal |
 | GTK3 / GTK4 | `config/gtk-*/gtk.css` + `settings.ini` | `~/.config/gtk-*/` | app restart |
 | Hyprland | `config/hypr/{theme,look,animations}.lua` | `~/.config/hypr/` | `hyprctl reload` |
-| herdr | `config/herdr-app/themes/instrument-*.json` | `~/.config/herdr-app/themes/` | herdr restart |
+| herdr | `config/herdr-app/themes/<slug>-*.json` | `~/.config/herdr-app/themes/` | herdr restart |
 | yazi | `config/yazi/theme.toml` | in place (symlinked repo) | next launch |
-| Hermes | `config/hermes/skins/instrument-*.yaml` | `~/.hermes/skins/` | live, ~1 s |
+| Hermes | `config/hermes/skins/<slug>-*.yaml` | `~/.hermes/skins/` | live, ~1 s |
 | starship | not generated (live-only file) | `~/.config/starship.toml` | new prompt |
 
 Hermes is the one surface that repaints while running: `hermes config set
-display.skin instrument-light` switches it without a restart. The skin is generated
+display.skin grafito-light` switches it without a restart. The skin is generated
 with the same role map as everything else, so a palette edit plus a deploy repaints
 the agent too.
 

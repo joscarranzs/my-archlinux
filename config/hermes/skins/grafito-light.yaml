@@ -1,6 +1,6 @@
 # Generated from theme/palette.json by scripts/theme/apply.py (light) - do not edit.
-name: instrument-light
-description: "Instrument · light — the desktop palette, not a copy of it"
+name: grafito-light
+description: "Grafito · light — the desktop palette, not a copy of it"
 
 colors:
   background: "#EBF1E5"

@@ -1,7 +1,7 @@
 {
-  "name": "Instrument",
+  "name": "Grafito",
   "default": "light",
-  "$comment": "Colour source of truth for the desktop. Mirrors the Figma 'Color' collection (Instrument Light / Instrument Dark), completed and corrected: see docs/palette.md for every value that did not come from Figma as drawn.",
+  "$comment": "Colour source of truth for the desktop. Mirrors the Figma 'Color' collection, whose modes are still named Instrument Light / Instrument Dark in Figma; the desktop theme is Grafito. Completed and corrected where the file was thin: see docs/palette.md for every value that did not come from Figma as drawn.",
   "modes": {
     "light": {
       "surface/base": "#EBF1E5",
@@ -107,5 +107,6 @@
       "reading/green": "#94AC90",
       "reading/cyan": "#7FB7B4"
     }
-  }
+  },
+  "slug": "grafito"
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Instrument palette onto every colour surface that outlives the UI.
+"""Render the palette onto every colour surface that outlives the UI.
 
 One source (theme/palette.json, two modes, light by default) becomes the files
 the rest of the desktop reads: the terminal scheme, the GTK named colours, the
@@ -30,21 +30,6 @@ THEME = REPO / "theme"
 PALETTE = THEME / "palette.json"
 LOOK = THEME / "look.json"
 MOTION = THEME / "motion.json"
-
-# Rendered files: repo path -> what writes them.
-TARGETS = [
-    "config/hermes/skins/instrument-light.yaml",
-    "config/hermes/skins/instrument-dark.yaml",
-    "config/yazi/theme.toml",
-    "config/hypr/look.lua",
-    "config/hypr/animations.lua",
-    "config/kitty/theme.conf",
-    "config/gtk-3.0/gtk.css",
-    "config/gtk-4.0/gtk.css",
-    "config/hypr/theme.lua",
-    "config/herdr-app/themes/instrument-light.json",
-    "config/herdr-app/themes/instrument-dark.json",
-]
 
 
 def lum(hexrgb: str) -> float:
@@ -381,11 +366,11 @@ HERMES_ROLES = {
 }
 
 
-def hermes_skin(p: dict[str, str], mode: str) -> str:
+def hermes_skin(p: dict[str, str], mode: str, name: str, slug: str) -> str:
     lines = [
         f"# Generated from theme/palette.json by scripts/theme/apply.py ({mode}) - do not edit.",
-        f"name: instrument-{mode}",
-        f'description: "Instrument · {mode} — the desktop palette, not a copy of it"',
+        f"name: {slug}-{mode}",
+        f'description: "{name} · {mode} — the desktop palette, not a copy of it"',
         "",
         "colors:",
     ]
@@ -487,9 +472,11 @@ def render(mode: str) -> dict[str, str]:
     palette = json.loads(PALETTE.read_text())
     modes = palette["modes"]
     p = modes[mode]
+    name = palette["name"]
+    slug = palette["slug"]
     return {
-        "config/hermes/skins/instrument-light.yaml": hermes_skin(modes["light"], "light"),
-        "config/hermes/skins/instrument-dark.yaml": hermes_skin(modes["dark"], "dark"),
+        f"config/hermes/skins/{slug}-light.yaml": hermes_skin(modes["light"], "light", name, slug),
+        f"config/hermes/skins/{slug}-dark.yaml": hermes_skin(modes["dark"], "dark", name, slug),
         "config/yazi/theme.toml": yazi_theme(p),
         "config/hypr/look.lua": look_lua(json.loads(LOOK.read_text())),
         "config/hypr/animations.lua": motion_lua(json.loads(MOTION.read_text())),
@@ -497,8 +484,8 @@ def render(mode: str) -> dict[str, str]:
         "config/gtk-3.0/gtk.css": gtk3(p),
         "config/gtk-4.0/gtk.css": gtk4(p),
         "config/hypr/theme.lua": hypr(p, mode),
-        "config/herdr-app/themes/instrument-light.json": herdr(modes["light"], "light"),
-        "config/herdr-app/themes/instrument-dark.json": herdr(modes["dark"], "dark"),
+        f"config/herdr-app/themes/{slug}-light.json": herdr(modes["light"], "light"),
+        f"config/herdr-app/themes/{slug}-dark.json": herdr(modes["dark"], "dark"),
     }
 
 

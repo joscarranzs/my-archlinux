@@ -21,7 +21,7 @@ ShellRoot {
 
         Image {
             anchors.fill: parent
-            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/instrument-light.png"
+            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/grafito-light.png"
             fillMode: Image.PreserveAspectCrop
             asynchronous: false
         }
