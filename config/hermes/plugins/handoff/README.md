@@ -7,11 +7,10 @@ chat that starts with it.
 
 | When | What |
 |---|---|
-| first turn, then every `HANDOFF_EVERY_TURNS` turns (default 3) | asks the session's own model, through the `post_llm_call` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; a failed attempt leaves the note as it was and is retried on the next turn (up to 3 times) |
-| session end | keeps the note exactly as the model last wrote it — no transcript digest is ever written |
-| every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars) |
-| `/rotate [title]` | rewrites the note now and points at `/new`, which starts with it |
-| `hermes rotate [title]` | mints a session through the gateway with the note as its first message, deletes the old one and re-execs into it |
+| `/handoff` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; it never opens a chat |
+| every turn (no model call) | records session id, model, cwd and turn count in `handoff-state.json`, so `hermes rotate` knows which chat it is replacing |
+| every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
+| `hermes rotate [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
 
 ## The note
 
@@ -55,10 +54,10 @@ hermes rotate --no-delete     # keep the old session
 hermes rotate --no-exec       # create it and print the resume command instead of opening
 ```
 
-In-session: `/rotate [title]` refreshes the note and tells you to open `/new`; a slash command
-cannot switch the live session, only the process can. If minting fails (no gateway to serve
-`session.create`), `hermes rotate` opens a plain new chat: the note still rides in its system
-prompt.
+In-session: `/handoff` rewrites the note with the model, in place — it is the only writer, so the
+note changes when you ask for it and never behind your back. It does not open a chat. If minting
+fails (no gateway to serve `session.create`), `hermes rotate` opens a plain new chat: the note
+still rides in its system prompt.
 
 ### Already rotated?
 
@@ -69,21 +68,20 @@ soon as the session gets a message of its own.
 
 ## Files
 
-- `~/.hermes/handoff.md` — the note. Editable by hand; the next rewrite wins unless the file
-  starts with `<!-- manual -->`, which makes every automatic rewrite skip it.
+- `~/.hermes/handoff.md` — the note. Editable by hand; `/handoff` overwrites it unless the file
+  starts with `<!-- manual -->`, which makes every rewrite skip it.
 - `~/.hermes/handoff-state.json` — last session id, cwd, model, turn counter.
 
 ## Settings
 
-- `HANDOFF_EVERY_TURNS` (default 3) — how often the model rewrite runs.
 - `HANDOFF_SUMMARY_TIMEOUT` (default 30 s) — the side-question timeout; a whole-session summary
   needs more than a tail rewrite did.
 
 ## Requirements
 
 - Capability `llm.side_question`, granted: `hermes plugins capabilities handoff` shows the state.
-  Without it no note is ever written and the last model note keeps riding in the new session's
-  prompt; `on_session_end` logs a warning when a session ends without one.
+  Without it `/handoff` writes nothing and the previous note keeps riding in the new session's
+  prompt.
 - Sessions are minted through the running gateway (`session.create`): a row written straight
   into `hermes_state.SessionDB` has no creation receipt and `hermes --resume <id>` answers
   `not_found`. The store keeps every DB call in `store.py`.

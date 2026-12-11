@@ -2,13 +2,15 @@
 
 What it does, in order:
 
-1. every ``HANDOFF_EVERY_TURNS`` turns (default 3) it asks the session's own model, through the
-   ``post_llm_call`` lease, to rewrite ``<HERMES_HOME>/handoff.md`` with the whole-session
-   summary: summary, done, remaining, limitations, references;
-2. on session end it keeps whatever the model last wrote — it never replaces the note with a
-   deterministic digest, so a note is never pasted chat text;
+1. ``/handoff`` is the only writer: it asks the session's own model, through the
+   ``side_question`` lease, to rewrite ``<HERMES_HOME>/handoff.md`` with the whole-session
+   summary (summary, done, remaining, limitations, references). Nothing is written
+   automatically;
+2. the note only ever changes when you run ``/handoff``: nothing rewrites it automatically, and
+   no path ever replaces it with a deterministic digest;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
-4. ``/rotate`` refreshes the note and points at ``/new``, which starts with it;
+4. ``/handoff`` is the manual trigger: it rewrites the note in place with the model and never
+   opens a chat;
 5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
    not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
    session and re-execs into the new chat.
@@ -40,7 +42,6 @@ STATE_NAME = "handoff-state.json"
 MAX_NOTE_CHARS = 4000
 # The side-question lease refuses a prompt over 4096 chars; the ledger has to fit with it.
 MAX_PROMPT_CHARS = 4000
-EVERY_N_TURNS = max(1, int(os.environ.get("HANDOFF_EVERY_TURNS", "3") or 3))
 SUMMARY_TIMEOUT = float(os.environ.get("HANDOFF_SUMMARY_TIMEOUT", "30"))
 PENDING_TTL_SECONDS = float(os.environ.get("HANDOFF_PENDING_TTL_MINUTES", "30")) * 60
 
@@ -414,7 +415,7 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
     place and the next turn retries.
     """
     if not token:
-        logger.warning("handoff: no side-question lease on this turn; note left as it was")
+        logger.warning("handoff: no side_question lease for this rewrite; note left as it was")
         _save_state(note_attempts=int(_state().get("note_attempts") or 0) + 1)
         return ""
     text = ""
@@ -432,22 +433,27 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
     return text
 
 
-# --- /rotate ---------------------------------------------------------------------------------
+# --- /handoff --------------------------------------------------------------------------------
 
-def rotate(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
-    """In-session ``/rotate``: refresh the note, then let the user open the next chat.
+def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
+    """In-session ``/handoff``: the manual trigger for the model rewrite. Never opens a chat.
 
-    A slash command cannot switch the live session (its return value is printed, nothing more),
-    and minting a second session here would leave an id nobody is in. ``/new`` already starts
-    with the note, so that is the whole job: make the note current and say where it is.
+    The automatic pass runs every few turns; this is the on-demand one, for when the session is
+    about to be handed over and the note has to be current right now.
     """
-    note = _summarize(ctx, session_id, token) or read_note()
-    if not note.strip():
-        return "No hay nada que entregar todavía: habla un par de turnos primero."
+    before = read_note()
+    text = _summarize(ctx, session_id, token)
+    if not text.strip():
+        if before.strip():
+            return (f"The model did not rewrite the note; the previous one stands "
+                    f"({len(_strip_comments(before))} chars): {note_path()}")
+        return "The model could not write a note yet; try again on the next turn."
     _save_state(session_id=session_id or None)
-    return (f"Nota actualizada: {note_path()}\n"
-            f"Sesión nueva: /new (arranca con la nota en el prompt)\n"
-            f"Fuera de la sesión, `hermes rotate` la siembra y te mete en ella.")
+    sections = [title for _key, title, _mode in SCHEMA if f"## {title}" in text]
+    return (f"Note rewritten by the model: {len(text)} chars, {len(sections)} sections "
+            f"({', '.join(sections)})\n"
+            f"File: {note_path()}\n"
+            f"Fresh chat with it: `hermes rotate` (seeds the note and opens it).")
 
 
 # --- hermes rotate ---------------------------------------------------------------------------
@@ -530,38 +536,23 @@ def register(ctx) -> None:
     except Exception as exc:
         logger.warning("handoff: system prompt section not registered: %s", exc)
 
-    def on_post_llm(session_id: str = "", model: str = "", platform: str = "",
-                    side_question_token: Optional[str] = None, **_kw: Any) -> None:
+    def on_post_llm(session_id: str = "", model: str = "", platform: str = "", **_kw: Any) -> None:
+        # Bookkeeping only: `hermes rotate` reads the session id it has to replace. The note is
+        # never written from here — only `/handoff` asks the model for it.
         state = _state()
         turns = (int(state.get("turns") or 0) + 1) if state.get("session_id") == session_id else 1
         _save_state(session_id=session_id, model=model, platform=platform, turns=turns,
                     cwd=os.getcwd())
-        if turns % EVERY_N_TURNS and turns != 1:
-            # A session whose note never came from the model retries at the next turn,
-            # capped so a broken lease does not cost a full-context call on every turn.
-            if state.get("note_session") == session_id or int(state.get("note_attempts") or 0) >= 3:
-                return
-        _summarize(ctx, session_id, side_question_token)
-
-    def on_session_end(session_id: str = "", **_kw: Any) -> None:
-        # Only the model writes the note. A session that ends before a rewrite keeps the
-        # previous model note instead of replacing it with a transcript digest.
-        state = _state()
-        if state.get("note_session") == session_id and note_path().exists():
-            return
-        logger.warning("handoff: session ended before the model wrote a note; keeping %s",
-                       note_path())
 
     ctx.register_hook("post_llm_call", on_post_llm)
-    ctx.register_hook("on_session_end", on_session_end)
 
-    def rotate_command(raw_args: str = "", session_id: str = "",
-                       side_question_token: Optional[str] = None, **_kw: Any) -> str:
-        return rotate(ctx, raw_args, session_id, side_question_token)
+    def refresh_command(raw_args: str = "", session_id: str = "",
+                        side_question_token: Optional[str] = None, **_kw: Any) -> str:
+        return refresh(ctx, raw_args, session_id, side_question_token)
 
-    ctx.register_command("rotate", rotate_command,
-                         description="Crea una sesión nueva con la nota de handoff",
-                         args_hint="[título]")
+    ctx.register_command("handoff", refresh_command,
+                         description="Reescribe la nota de handoff con el modelo (no abre chat)",
+                         args_hint="")
 
     ctx.register_cli_command(
         "rotate",
