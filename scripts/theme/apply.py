@@ -521,7 +521,7 @@ def wallpaper_svg(p: dict[str, str], name: str, mode: str) -> str:
                 .replace("{{ink}}", p["text/ink"]))
 
 
-def ensure_wiring(mode: str) -> list[str]:
+def ensure_wiring(mode: str, slug: str) -> list[str]:
     """A generated file nobody includes is dead weight: keep the include and the mode."""
     notes = []
     kitty = REPO / "config/kitty/kitty.conf"
@@ -539,13 +539,15 @@ def ensure_wiring(mode: str) -> list[str]:
         if new != text:
             f.write_text(new)
             notes.append(f"{path}: Adwaita {mode}")
-    # herdr picks its theme by appearance, so the mode has to reach its settings.
+    # herdr names a theme per appearance: the mode and the slug both have to reach it.
     herdr_settings = REPO / "config/herdr-app/settings.json"
-    text = herdr_settings.read_text()
-    new = re.sub(r'"appearance": "(light|dark)"', f'"appearance": "{mode}"', text)
-    if new != text:
-        herdr_settings.write_text(new)
-        notes.append(f"config/herdr-app/settings.json: appearance {mode}")
+    data = json.loads(herdr_settings.read_text())
+    wanted = {"light": f"{slug}-light", "dark": f"{slug}-dark"}
+    if data.get("appearance") != mode or data.get("theme") != wanted:
+        data["appearance"] = mode
+        data["theme"] = wanted
+        herdr_settings.write_text(json.dumps(data, indent=2) + "\n")
+        notes.append(f"config/herdr-app/settings.json: {mode}, themes {slug}-*")
     return notes
 
 
@@ -583,7 +585,8 @@ def main() -> int:
     args = ap.parse_args()
 
     palette = json.loads(PALETTE.read_text())
-    mode = args.mode or palette.get("default", "light")
+    mode = args.mode or palette.get("default", "dark")
+    slug = palette["slug"]
     if mode not in palette["modes"]:
         print(f"unknown mode {mode!r}; palette has {list(palette['modes'])}", file=sys.stderr)
         return 2
@@ -610,7 +613,7 @@ def main() -> int:
         path = REPO / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body)
-    for note in ensure_wiring(mode):
+    for note in ensure_wiring(mode, slug):
         print(note)
     rasterised = rasterise([rel for rel in files if rel.startswith("wallpapers/")])
     print(f"rendered {len(files)} files · mode {mode} · {len(drift)} changed · {rasterised} wallpapers rasterised")

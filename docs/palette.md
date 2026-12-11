@@ -1,15 +1,10 @@
-# Grafito palette
+# Ocaso palette
 
 `theme/palette.json` is the colour source of truth for this desktop: two modes,
-`dark` and `light`, `dark` as the default. It mirrors the Figma `Color`
-collection token for token, so a value can be traced back to the design file —
-and it completes that collection where the file was thin.
-
-The theme is **Grafito**. The Figma collection still names its modes `Instrument
-Light` / `Instrument Dark`: those are the design file's, not this tree's. The
-`slug` field (`grafito`) is what every generated file name is built from, so
-renaming the theme is editing `name` and `slug` here and re-rendering — nothing
-else in the repo spells it out.
+`dark` and `light`, `dark` as the default. Nothing paints a colour it was not
+given: every surface below is generated from this file by `scripts/theme/apply.py`,
+and its `slug` (`ocaso`) builds every generated file name, so renaming the theme
+is editing `name` and `slug` and re-rendering.
 
 Render it:
 
@@ -20,116 +15,96 @@ python3 scripts/theme/apply.py --check    # exit 1 on drift
 python3 scripts/theme/apply.py --deploy   # copy to ~/.config for a live look
 ```
 
-`apply.py` writes the terminal scheme (`config/kitty/theme.conf`), the GTK3 and
-GTK4 named colours, the Hyprland border colours and the two herdr themes. It
-asserts the contrast invariants below before writing, so a palette edit that
-breaks legibility fails loudly instead of shipping.
+## Where the colours come from
 
-## What came from Figma as drawn
+**Dark is [Grudbox](https://github.com/ankur311sudo/grudbox) as shipped** (credits
+to @imbypass): background `#131515`, foreground `#F1E4C2`, and its sixteen ANSI
+slots verbatim — `#f16e65`, `#b6c36f`, `#ef944d`, `#a5cab8`, `#e9869a`, `#8ecd84`,
+`#e5d5b1` and their brights. Warm cream on near-black green, every hue at low
+chroma: a quiet forest at dusk.
 
-The 47 tokens of the collection, both modes, unmodified except the entries in
-the next section.
+Grudbox ships no surface scale — only a background and a `color0` — so the rungs
+are its foreground mixed into its background at fixed percentages, the rule the
+gruvbox family uses:
 
-## What was changed, and why
+| Token | Mix of `#F1E4C2` into `#131515` |
+|---|---|
+| `surface/cursorline` | 4 % |
+| `surface/raised` | 6 % (Grudbox's own `color0`, `#1f2223`) |
+| `surface/hover` | 8 % |
+| `surface/line` | 9 % |
+| `surface/raisedHigh` | 10 % |
+| `surface/selection`, `surface/pressed` | 12 % |
+| `surface/border` | 16 % |
+| `text/inkMuted` | 72 % |
+| `text/inkFaint` | 52 % |
+| `text/disabled` | 42 % |
 
-The collection was authored around the dark mode; the light mode inherited
-values that do not work on paper. Measured on `surface/base` (`#EBF1E5` light,
-`#161916` dark), WCAG relative luminance:
+**Light is derived, and the file says so.** Grudbox only ships a dark set, so light
+is the same forest at noon: its foreground becomes the paper (`#F1E4C2`), the ink is
+an olive of the same family (`#2B2C21`), surfaces are mixes of the two (raised and
+raisedHigh lift toward white instead), and the five signals are solved in OKLCH at
+the minimum lightness that clears 4.75:1 on that paper, keeping Grudbox's hues —
+`#9A453F`, `#934F0F`, `#835A04`, `#5E6804`, `#984357`. The light ANSI ramp is solved
+the same way, which is why `ansi/white` is a dark grey on paper and `brightWhite` is
+darker than `white`.
 
-| token | Figma light | now | why |
-|---|---|---|---|
-| `text/inkMuted`, `accent/secondary`, `accent/neutral` | `#6B7269` 4.31:1 | `#676E65` | secondary text is used at 11–13 px; 4.31 is below the 4.5 AA floor |
-| `reading/comment` (light) | `#9AA294` 2.29:1 | `#5B6258` 5.47:1 | comments were painted at the faint step, unreadable in a terminal and in code views |
-| `reading/comment` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | same, against the dark base |
-| `signal/orange` (light) | `#A9762F` 3.43:1 | `#875808` 5.32:1 | a filled orange tag could not carry paper text |
-| `signal/yellow` (light) | `#8A7A2E` 3.72:1 | `#72630F` 5.20:1 | same |
-| `ansi/*` (light) | the dark ramp | rebuilt | see below |
-| `ansi/black` (dark) | `#161916` 1.00:1 | `#5E675A` 3.01:1 | the slot equalled the background, so anything drawn in it vanished |
-| `ansi/brightBlack` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | it is the dim/comment slot in most TUIs |
-| `text/disabled` | — | added | the collection has no disabled step; `inkFaint` is decorative and cannot stand in |
-| `surface/scrim` | — | added | overlays and OSD backdrops need one; ink at 40 % light, black at 60 % dark |
-| `border/focus` | — | added | focus needs a boundary at 3:1; the hairlines are decorative by design |
+Nothing here pretends to be extracted: dark is Grudbox, light is a derivation, the
+surface percentages are a rule, and `text/inkMuted` in light was nudged to `#666351`
+because the plain mix landed at 3.45:1.
 
-The rest of the light ANSI ramp is the dark ramp's hue with its lightness
-solved per mode: hue and saturation are kept from the dark values (where the
-ramp was designed), lightness moves until the slot clears 4.5:1 on that mode's
-base. Normal slots land at 4.6–5.7:1, bright slots at 7.0–8.7:1. Where a slot
-duplicates a semantic token it uses that token instead, so the terminal red and
-`signal/red` are one colour, not two.
+## Invariants
 
-In light mode the `white` slots carry dark ink (`ansi/white #676E65`,
-`ansi/brightWhite #3E443E`). That is deliberate: a literal white is invisible on
-paper, and every light terminal scheme that stays readable does the same.
+`apply.py` refuses to write a palette that breaks these, in either mode:
 
-## Second pass: substance
+| Pair | Floor |
+|---|---|
+| `text/ink`, `inkBright`, `inkSoft`, `inkMuted` on `surface/base` | 4.5:1 |
+| `signal/*` on `surface/base` | 4.5:1 |
+| `ansi/*` normal and bright on `surface/base` (black excluded) | 4.5:1 |
+| `border/focus`, `surface/borderStrong` on `surface/base` | 3:1 |
 
-The first pass only fixed what failed. The second one rebuilt the palette so it stops
-reading as a grey floor with a few accents:
+One deliberate exception: `ansi/brightBlack` is Grudbox's `#393939`, 1.59:1 on its
+background. It is kept because the theme ships it and TUIs use that slot for
+decoration; anything that has to be read takes `reading/comment` (a 72 % mix).
 
-- **Signals carry chroma now.** Each was placed in OKLCH at the *minimum* lightness that
-  clears 4.75:1 against its base, then given as much chroma as that lightness allows
-  before leaving sRGB — around C 0.10–0.11 at L 0.50 in light, C 0.13 at L 0.62 in dark.
-  Pastel stops being an accident of the contrast floor and becomes a defended value.
-- **Dark surfaces take the paper's tint.** `#161916` measured C 0.007 — a grey with a
-  green whisper, which is why dark looked flat next to light. They keep the drawn
-  lightness and carry C 0.012–0.016 at hue 141, so elevation reads as ink under a lamp.
-- **Two rungs were missing between “surface” and “state”.** `surface/hover` and
-  `surface/pressed` sit at fixed steps below the base (light L 0.925 / 0.912, dark
-  0.268 / 0.300). Controls no longer invent their own blend.
-- **Five washes.** `signal/<role>Wash` is the signal at 14 % over the base — the tag
-  recipe the sheet documents (1 px stroke in the hue, 14 % fill, label in ink). They are
-  declared non-text, so the 4.5 floor does not apply to them and the label over a wash is
-  still `text/ink`.
-- **ANSI rebuilt on the new signals**, normal slots at 4.75:1 and bright ones at 7:1,
-  with the four neutral slots taken from the text ladder instead of solved.
-
-The palette is 57 tokens per mode. The table above records the first pass; where the two
-disagree, `theme/palette.json` is the value in force.
+Measured in force: `text/ink` 11.19:1 light and 14.50:1 dark; `text/inkMuted` 4.79
+and 7.93; signals 5.04–6.44 light and 6.25–9.34 dark.
 
 ## Deliberately faint
 
-These never carry information on their own, so they do not meet a text floor:
+Never information on their own, so no text floor applies:
 
-- `surface/line` 1.24:1 light, 1.37:1 dark — hairlines.
-- `surface/border` 1.62:1 light, 1.72:1 dark — hairlines and dividers.
-- `surface/selection` 1.18 / 1.49 — a wash, always paired with `text/ink`.
-- `text/inkFaint` 2.29 / 3.73 — decoration and micro-labels only.
-- `accent/tertiary` 2.82 light, `accent/quaternary` 1.96 light — swatches and marks.
-- `text/disabled` — inactive controls are exempt from contrast requirements.
+- `surface/line` 1.24:1 in both modes — hairlines.
+- `surface/border` 1.57 light, 1.51 dark — dividers, always beside air.
+- `surface/selection` 1.32 / 1.34, `surface/hover`, `surface/pressed` — washes, always under `text/ink`.
+- `text/inkFaint` 2.12 light, 4.70 dark — decoration and micro-labels.
+- `signal/*Wash` — 14 % of the signal over the base, the tag recipe (1 px stroke in
+  the hue, 14 % fill, label in ink). Never text.
+- `text/disabled` — inactive controls are exempt.
 
-A control boundary that has to be seen uses `surface/borderStrong` (ink, 12.6:1)
-or `border/focus`.
-
-## Drift
-
-The Figma collection is the design; this file is what the desktop reads. A
-change that lands in Figma has to be copied here (and `--check` catches anything
-that was not), because nothing reads the Figma API at runtime.
+A boundary that has to be seen uses `surface/borderStrong` (ink, 11.19:1) or
+`border/focus`.
 
 ## Look and motion
 
-`theme/` holds three files and nothing else visual is written by hand:
+`theme/` holds five files and nothing else visual is written by hand:
 
 | File | Renders | Holds |
 |---|---|---|
-| `palette.json` | `hypr/theme.lua`, kitty, GTK3/4, herdr | colour, two modes |
+| `palette.json` | `hypr/theme.lua`, kitty, GTK3/4, herdr, Hermes, yazi, starship, wallpapers | colour, two modes |
 | `look.json` | `hypr/look.lua` | gaps, border size, rounding, opacity, blur/shadow/dim |
 | `motion.json` | `hypr/animations.lua` | bezier curves and per-leaf durations in ms |
+| `templates/wallpaper.svg` | `wallpapers/<slug>-*.svg` + `active.*` | the desktop composition |
+| `templates/starship.toml` | `config/starship.toml` | the prompt |
 
-`config/hypr/hyprland.lua` only loads the three generated files: it declares
-structure (layout, binds, window rules, environment) and no visual value.
+`config/hypr/hyprland.lua` only loads the generated files: it declares structure
+(layout, binds, window rules, environment) and no visual value.
 
-`look.json` takes its numbers from the Figma collections where they exist:
-`Spacing/xs` 4 for `gaps_in`, `Spacing/sm` 8 for `gaps_out`, `Metrics/border/width`
-1, `Radius/md` 6 for window rounding. Opacity, blur, shadow and dim are decisions,
-not extractions: ink on paper has no veils, and this box is an iGPU where blur and
-shadows cost a compositor pass. Every one of them carries its reason in the file's
-`provenance` block.
-
-`motion.json` is entirely proposed — the Figma file has no motion. Durations are
-milliseconds and the renderer converts to Hyprland's deciseconds (`200` → `speed 2`);
-curves are cubic-bezier control points. Retiming the desktop means editing this file
-and re-running the renderer, never touching the generated Lua.
+`look.json` keeps the numbers the Figma sheet documents (`Spacing/xs` 4 for
+`gaps_in`, `Spacing/sm` 8 for `gaps_out`, `Metrics/border/width` 1, `Radius/md` 6
+for window rounding). Opacity, blur, shadow, dim and the whole of `motion.json` are
+decisions, not extractions, and carry their reason in the files.
 
 ## Applications
 
@@ -145,18 +120,21 @@ from the same two-mode palette. No app keeps a hand-written copy.
 | yazi | `config/yazi/theme.toml` | in place (symlinked repo) | next launch |
 | Hermes | `config/hermes/skins/<slug>-*.yaml` | `~/.hermes/skins/` | live, ~1 s |
 | starship | `config/starship.toml` | `~/.config/starship.toml` | new prompt |
-| wallpaper | `wallpapers/<slug>-*.svg`, `active.svg/png` | `~/.wallpapers/` (symlink) | wallpaper restart |
+| wallpaper | `wallpapers/<slug>-*.svg`, `active.*` | `~/.wallpapers/` (symlink) | wallpaper restart |
 
 Hermes is the one surface that repaints while running: `hermes config set
-display.skin grafito-dark` (or `grafito-light`) switches it without a restart. The skin is generated
-with the same role map as everything else, so a palette edit plus a deploy repaints
-the agent too.
+display.skin ocaso-dark` (or `ocaso-light`) switches it without a restart.
 
-`~/.config/herdr-app/themes/` is a real directory, not a symlink to the repo, because
-herdr also ships its own themes there — `--deploy` copies ours next to them, and the
-`instrument-light` / `instrument-dark` names in `settings.json` are wiring, not values.
+`~/.config/herdr-app/themes/` is a real directory, not a symlink, because herdr
+ships its own themes there; `--deploy` copies ours next to them, and `apply.py`
+writes the two theme names into `settings.json` from the slug — wiring, not values.
 
 Not themed here, and why: Chromium draws its own chrome and ignores GTK colours;
 neovim keeps its colours in its own repository (`joscarranzs/neovim-config`); the
-SDDM greeter lives in `/usr/share/sddm/themes` and needs root plus the QML surface
-that the UI rebuild has not produced yet; the Quickshell panels are next.
+SDDM greeter lives in `/usr/share/sddm/themes` and needs root plus a QML surface
+the rebuild has not produced yet; the Quickshell panels are next.
+
+## Drift
+
+The palette is the design; every file above is generated from it. A value changed
+anywhere else is drift, and `--check` reports it by file name.

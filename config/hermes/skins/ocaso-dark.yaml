@@ -1,0 +1,43 @@
+# Generated from theme/palette.json by scripts/theme/apply.py (dark) - do not edit.
+name: ocaso-dark
+description: "Ocaso · dark — the desktop palette, not a copy of it"
+
+colors:
+  background: "#131515"
+  ui_accent: "#F1E4C2"
+  banner_accent: "#F1E4C2"
+  banner_title: "#F1E4C2"
+  banner_text: "#F1E4C2"
+  ui_label: "#e5d5b1"
+  banner_dim: "#B3AA92"
+  banner_border: "#373631"
+  ui_ok: "#b6c36f"
+  ui_warn: "#efbe71"
+  ui_error: "#f16e65"
+  prompt: "#F1E4C2"
+  input_rule: "#F1E4C2"
+  response_border: "#F1E4C2"
+  status_bar_bg: "#1f2223"
+  status_bar_text: "#e5d5b1"
+  status_bar_strong: "#F1E4C2"
+  status_bar_dim: "#B3AA92"
+  status_bar_good: "#b6c36f"
+  status_bar_warn: "#efbe71"
+  status_bar_bad: "#ef944d"
+  status_bar_critical: "#f16e65"
+  session_label: "#8ecd84"
+  session_border: "#373631"
+  completion_menu_bg: "#1f2223"
+  completion_menu_current_bg: "#2E2E2A"
+  completion_menu_meta_bg: "#292A26"
+  completion_menu_meta_current_bg: "#2E2E2A"
+  selection_bg: "#2E2E2A"
+  shell_dollar: "#a5cab8"
+  voice_status_bg: "#1f2223"
+
+branding:
+  agent_name: Hermes Agent
+  prompt_symbol: "❯"
+  help_header: "(^_^)? Commands"
+
+tool_prefix: "┊"

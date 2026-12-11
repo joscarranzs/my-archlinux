@@ -1,4 +1,4 @@
-# Generated from theme/templates/starship.toml by scripts/theme/apply.py (Grafito · dark).
+# Generated from theme/templates/starship.toml by scripts/theme/apply.py (Ocaso · dark).
 # Prompt colours follow the active palette mode; nothing here is a literal.
 
 add_newline = true
@@ -10,20 +10,20 @@ add_newline = true
 command_timeout = 1500
 
 [character]
-success_symbol = "[❯](bold #E8EDE3)"
-error_symbol = "[❯](bold #CB6856)"
+success_symbol = "[❯](bold #F1E4C2)"
+error_symbol = "[❯](bold #f16e65)"
 
 [directory]
 truncation_length = 4
 truncate_to_repo = true
-style = "bold #E8EDE3"
+style = "bold #F1E4C2"
 
 [git_branch]
 symbol = " "
-style = "bold #E8EDE3"
+style = "bold #F1E4C2"
 
 [git_status]
-style = "bold #9AA294"
+style = "bold #B3AA92"
 
 # Symbols are plain text with an optional $count: starship does not parse them as
 # format strings, so a `[bold #hex]` prefix is not a style, it is garbage that
@@ -42,20 +42,20 @@ deleted = "✘"
 
 [cmd_duration]
 min_time = 500
-format = "took [$duration](bold #E8EDE3) "
+format = "took [$duration](bold #F1E4C2) "
 
 [python]
 symbol = " "
-style = "bold #E8EDE3"
+style = "bold #F1E4C2"
 
 [nodejs]
 symbol = " "
-style = "bold #9D8800"
+style = "bold #efbe71"
 
 [rust]
 symbol = " "
-style = "bold #CB6856"
+style = "bold #f16e65"
 
 [golang]
 symbol = " "
-style = "bold #06999A"
+style = "bold #8ecd84"
