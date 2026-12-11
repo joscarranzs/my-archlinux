@@ -17,6 +17,10 @@ ShellRoot {
 
     readonly property string indexer: Quickshell.env("HOME") + "/.scripts/session/launcher-index.py"
 
+    // Load once at start so the first open (and `ipc call launcher run`) has the
+    // list already; opening again re-reads it to catch a fresh install.
+    Component.onCompleted: scan.running = true
+
     function show() {
         opened = true
         scan.running = true
@@ -74,6 +78,15 @@ ShellRoot {
 
         function status(): string {
             return shell.opened ? "open" : "closed"
+        }
+
+        // Headless entry to the same launch path the panel uses, so a script can
+        // exercise every desktop entry without typing into the query field.
+        function run(id: string): string {
+            const app = shell.index.find(a => a.id === id)
+            if (!app) return "unknown"
+            shell.launch(app)
+            return "launched"
         }
     }
 
