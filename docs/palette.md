@@ -108,6 +108,7 @@ A boundary that has to be seen uses `surface/borderStrong` (ink, 11.19:1) or
 | `palette.json` | `hypr/theme.lua`, kitty, GTK3/4, herdr, Hermes, yazi, starship, wallpapers | colour, two modes |
 | `look.json` | `hypr/look.lua` | gaps, rounding, opacity, blur/shadow/dim (compositor only) |
 | `scale.json` | `hypr/look.lua` (border) + `quickshell/*/Appearance.qml` | stroke widths, radii, spacing |
+| `typography.json` | `quickshell/*/Appearance.qml` (sizes), `kitty.conf`, herdr `settings.json` | families and the size ladder |
 | `motion.json` | `hypr/animations.lua` | bezier curves and per-leaf durations in ms |
 | `templates/wallpaper.svg` | `wallpapers/<slug>-*.svg` + `active.*` | the desktop composition |
 | `templates/starship.toml` | `config/starship.toml` | the prompt |
@@ -125,8 +126,11 @@ the whole of `motion.json` are decisions, not extractions, and carry their reaso
 the files.
 
 Every Quickshell surface reads its values from `Appearance.qml`, generated next to
-each `shell.qml` from palette + scale + motion: colours, `hairline`, `border`,
-`radius*`, `space*` and `motionFast/Base/Slow`. A panel that writes a hex or a
+each `shell.qml` from palette + scale + motion + typography: colours, `hairline`,
+`border`, `radius*`, `space*`, `fontMono`/`fontIcons`, `size*` and
+`motionFast/Base/Slow`. The terminal's family and size and herdr's three type keys
+are written into their configs by `apply.py` from `typography.json`, so no app picks
+its own font either. A panel that writes a hex or a
 stroke of its own is drift, and the file is regenerated (never hand-edited) exactly
 like the Lua.
 

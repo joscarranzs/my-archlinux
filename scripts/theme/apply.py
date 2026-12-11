@@ -32,6 +32,7 @@ PALETTE = THEME / "palette.json"
 LOOK = THEME / "look.json"
 MOTION = THEME / "motion.json"
 SCALE = THEME / "scale.json"
+TYPO = THEME / "typography.json"
 TEMPLATES = THEME / "templates"
 
 
@@ -487,7 +488,8 @@ def render(mode: str) -> dict[str, str]:
     scale = json.loads(SCALE.read_text())
     motion = json.loads(MOTION.read_text())
     surfaces = sorted(d.parent.name for d in (REPO / "config/quickshell").glob("*/shell.qml"))
-    tokens = {f"config/quickshell/{s}/Appearance.qml": appearance_qml(p, scale, motion, name, mode)
+    tokens = {f"config/quickshell/{s}/Appearance.qml": appearance_qml(
+                  p, scale, motion, json.loads(TYPO.read_text()), name, mode)
               for s in surfaces}
     return {
         **tokens,
@@ -533,7 +535,7 @@ APPEARANCE_COLOURS = {
 }
 
 
-def appearance_qml(p: dict[str, str], scale: dict, motion: dict,
+def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
                    name: str, mode: str) -> str:
     """One token object for every Quickshell surface: no panel writes its own value."""
     lines = [
@@ -560,6 +562,11 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict,
     lines += ["", "    // Spacing"]
     for k, v in scale["space"].items():
         lines.append(f"    readonly property int space{k.capitalize()}: {v}")
+    lines += ["", "    // Type"]
+    lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')
+    lines.append(f'    readonly property string fontIcons: "{typo["family"]["icons"]}"')
+    for k, v in typo["size"].items():
+        lines.append(f"    readonly property int size{k.capitalize()}: {v}")
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
     lines += [
         "",
@@ -615,15 +622,30 @@ def ensure_wiring(mode: str, slug: str) -> list[str]:
         if new != text:
             f.write_text(new)
             notes.append(f"{path}: Adwaita {mode}")
+    # Type is a theme token too: the terminal and herdr set no family or size of their own.
+    typo = json.loads(TYPO.read_text())
+    kitty_conf = REPO / "config/kitty/kitty.conf"
+    text = kitty_conf.read_text()
+    new = re.sub(r"(?m)^font_family\s+.*$", f"font_family      {typo['family']['mono']}", text)
+    new = re.sub(r"(?m)^font_size\s+.*$", f"font_size        {typo['size']['terminal']}", new)
+    if new != text:
+        kitty_conf.write_text(new)
+        notes.append("config/kitty/kitty.conf: font from theme/typography.json")
+
     # herdr names a theme per appearance: the mode and the slug both have to reach it.
     herdr_settings = REPO / "config/herdr-app/settings.json"
     data = json.loads(herdr_settings.read_text())
     wanted = {"light": f"{slug}-light", "dark": f"{slug}-dark"}
-    if data.get("appearance") != mode or data.get("theme") != wanted:
+    want_font = {"font": typo["family"]["mono"], "ui_font": typo["family"]["mono"],
+                 "font_size": typo["size"]["caption"]}
+    stale = (data.get("appearance") != mode or data.get("theme") != wanted
+             or any(data.get(k) != v for k, v in want_font.items()))
+    if stale:
         data["appearance"] = mode
         data["theme"] = wanted
+        data.update(want_font)
         herdr_settings.write_text(json.dumps(data, indent=2) + "\n")
-        notes.append(f"config/herdr-app/settings.json: {mode}, themes {slug}-*")
+        notes.append(f"config/herdr-app/settings.json: {mode}, themes {slug}-*, type from typography.json")
     return notes
 
 

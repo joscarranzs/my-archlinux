@@ -1,0 +1,28 @@
+{
+  "$comment": "Typography: the families and the size ladder every surface sets type with. Sizes are the Figma text styles (label 11, caption 13, body 15, title 18, display 24, clock 72) plus the two the desktop needed before the design file existed: the terminal at 10 and the editor and UI at 13. Families are the ones actually installed on this box.",
+  "family": {
+    "mono": "JetBrainsMono Nerd Font",
+    "icons": "Material Symbols Rounded"
+  },
+  "size": {
+    "terminal": 10,
+    "micro": 11,
+    "label": 11,
+    "small": 12,
+    "caption": 13,
+    "body": 15,
+    "title": 18,
+    "display": 24,
+    "clock": 72
+  },
+  "provenance": {
+    "size.label": "Figma instrument/label 11",
+    "size.caption": "Figma instrument/caption 13",
+    "size.body": "Figma instrument/body 15",
+    "size.title": "Figma instrument/title 32 reduced to 18 for panel use",
+    "size.display": "Figma instrument/display 96 reduced to 24 for panel use",
+    "size.clock": "Figma clock 72 drawn value",
+    "size.terminal": "kitty has run at 10 since before the palette; it is the readable floor on a 1080p laptop",
+    "family.mono": "installed: ttf-jetbrains-mono-nerd"
+  }
+}
