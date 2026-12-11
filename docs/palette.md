@@ -106,7 +106,8 @@ A boundary that has to be seen uses `surface/borderStrong` (ink, 11.19:1) or
 | File | Renders | Holds |
 |---|---|---|
 | `palette.json` | `hypr/theme.lua`, kitty, GTK3/4, herdr, Hermes, yazi, starship, wallpapers | colour, two modes |
-| `look.json` | `hypr/look.lua` | gaps, border size, rounding, opacity, blur/shadow/dim |
+| `look.json` | `hypr/look.lua` | gaps, rounding, opacity, blur/shadow/dim (compositor only) |
+| `scale.json` | `hypr/look.lua` (border) + `quickshell/*/Appearance.qml` | stroke widths, radii, spacing |
 | `motion.json` | `hypr/animations.lua` | bezier curves and per-leaf durations in ms |
 | `templates/wallpaper.svg` | `wallpapers/<slug>-*.svg` + `active.*` | the desktop composition |
 | `templates/starship.toml` | `config/starship.toml` | the prompt |
@@ -115,9 +116,19 @@ A boundary that has to be seen uses `surface/borderStrong` (ink, 11.19:1) or
 (layout, binds, window rules, environment) and no visual value.
 
 `look.json` keeps the numbers the Figma sheet documents (`Spacing/xs` 4 for
-`gaps_in`, `Spacing/sm` 8 for `gaps_out`, `Metrics/border/width` 1, `Radius/md` 6
-for window rounding). Opacity, blur, shadow, dim and the whole of `motion.json` are
-decisions, not extractions, and carry their reason in the files.
+`gaps_in`, `Spacing/sm` 8 for `gaps_out`, `Radius/md` 6 for window rounding).
+`scale.json` holds what every surface shares: `stroke.hairline` 1 and
+`stroke.border` 2, the `Radius` and `Spacing` steps. The border is **one token** —
+the compositor draws a window edge with it and a Quickshell panel draws its own
+frame with the same 2 px, so the two never disagree. Opacity, blur, shadow, dim and
+the whole of `motion.json` are decisions, not extractions, and carry their reason in
+the files.
+
+Every Quickshell surface reads its values from `Appearance.qml`, generated next to
+each `shell.qml` from palette + scale + motion: colours, `hairline`, `border`,
+`radius*`, `space*` and `motionFast/Base/Slow`. A panel that writes a hex or a
+stroke of its own is drift, and the file is regenerated (never hand-edited) exactly
+like the Lua.
 
 ## Applications
 

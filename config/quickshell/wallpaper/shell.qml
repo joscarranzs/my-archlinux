@@ -5,7 +5,7 @@ import QtQuick
 // The desktop itself. One background layer per output, filled with the palette's
 // wallpaper; it is the only surface that paints before anything else, so it owns
 // the base colour as well (misc:background_color in theme.lua is the fallback for
-// the first frames, before this maps).
+// the first frames, before this maps). Every value comes from Appearance.qml.
 ShellRoot {
     WlrLayershell {
         layer: WlrLayer.Background
@@ -17,7 +17,7 @@ ShellRoot {
         // reserving height shrinks this layer and the painting stops short.
         exclusiveZone: -1
         // The paper, repeated here so a missing image still paints the palette.
-        color: "#EBF1E5"
+        color: Appearance.surface
 
         Image {
             anchors.fill: parent

@@ -31,6 +31,7 @@ THEME = REPO / "theme"
 PALETTE = THEME / "palette.json"
 LOOK = THEME / "look.json"
 MOTION = THEME / "motion.json"
+SCALE = THEME / "scale.json"
 TEMPLATES = THEME / "templates"
 
 
@@ -284,7 +285,7 @@ def lua_val(value) -> str:
     return f"{value}"
 
 
-def look_lua(look: dict) -> str:
+def look_lua(look: dict, scale: dict) -> str:
     general = look["general"]
     deco = look["decoration"]
     gaps_out = general["gaps_out"]
@@ -299,7 +300,7 @@ def look_lua(look: dict) -> str:
         "    general = {",
         f"        gaps_in = {general['gaps_in']},",
         gaps,
-        f"        border_size = {general['border_size']},",
+        f"        border_size = {scale['stroke']['border']},",
         "    },",
         "    decoration = {",
     ]
@@ -480,13 +481,22 @@ def render(mode: str) -> dict[str, str]:
     slug = palette["slug"]
     wallpapers = {f"wallpapers/{slug}-{m}.svg": wallpaper_svg(modes[m], name, m) for m in modes}
     wallpapers["wallpapers/active.svg"] = wallpaper_svg(p, name, mode)
+    # Every Quickshell surface gets the token object next to its shell.qml: a type in
+    # the same directory is always resolvable, and the content is generated, so the
+    # copies cannot drift. A surface added later is picked up on the next render.
+    scale = json.loads(SCALE.read_text())
+    motion = json.loads(MOTION.read_text())
+    surfaces = sorted(d.parent.name for d in (REPO / "config/quickshell").glob("*/shell.qml"))
+    tokens = {f"config/quickshell/{s}/Appearance.qml": appearance_qml(p, scale, motion, name, mode)
+              for s in surfaces}
     return {
+        **tokens,
         "config/starship.toml": starship(p, name, mode),
         **wallpapers,
         f"config/hermes/skins/{slug}-light.yaml": hermes_skin(modes["light"], "light", name, slug),
         f"config/hermes/skins/{slug}-dark.yaml": hermes_skin(modes["dark"], "dark", name, slug),
         "config/yazi/theme.toml": yazi_theme(p),
-        "config/hypr/look.lua": look_lua(json.loads(LOOK.read_text())),
+        "config/hypr/look.lua": look_lua(json.loads(LOOK.read_text()), json.loads(SCALE.read_text())),
         "config/hypr/animations.lua": motion_lua(json.loads(MOTION.read_text())),
         "config/kitty/theme.conf": kitty(p),
         "config/gtk-3.0/gtk.css": gtk3(p),
@@ -495,6 +505,72 @@ def render(mode: str) -> dict[str, str]:
         f"config/herdr-app/themes/{slug}-light.json": herdr(modes["light"], "light"),
         f"config/herdr-app/themes/{slug}-dark.json": herdr(modes["dark"], "dark"),
     }
+
+
+APPEARANCE_COLOURS = {
+    "surface": "surface/base",
+    "surfaceRaised": "surface/raised",
+    "surfaceRaisedHigh": "surface/raisedHigh",
+    "surfaceHover": "surface/hover",
+    "surfacePressed": "surface/pressed",
+    "surfaceLine": "surface/line",
+    "surfaceBorder": "surface/border",
+    "surfaceSelection": "surface/selection",
+    "textInk": "text/ink",
+    "textBright": "text/inkBright",
+    "textSoft": "text/inkSoft",
+    "textMuted": "text/inkMuted",
+    "textFaint": "text/inkFaint",
+    "accent": "accent/primary",
+    "accentInk": "accent/primaryInk",
+    # A QML property cannot be named onSomething: Qt reads it as a signal handler.
+    "inkOnAccent": "onAccent/primary",
+    "danger": "signal/red",
+    "warning": "signal/yellow",
+    "success": "signal/green",
+    "info": "reading/cyan",
+    "focus": "border/focus",
+}
+
+
+def appearance_qml(p: dict[str, str], scale: dict, motion: dict,
+                   name: str, mode: str) -> str:
+    """One token object for every Quickshell surface: no panel writes its own value."""
+    lines = [
+        f"// Generated from theme/palette.json, scale.json and motion.json by "
+        f"scripts/theme/apply.py ({name} · {mode}) - do not edit.",
+        "// The one place a Quickshell surface reads a colour, a stroke, a radius or a",
+        "// spacing step from. A panel that writes its own literal is drift.",
+        "// Declared in config/quickshell/qmldir: import \"..\" and read Appearance.<role>.",
+        "pragma Singleton",
+        "",
+        "import QtQuick",
+        "",
+        "QtObject {",
+        "    // Colour roles",
+    ]
+    for prop, token in APPEARANCE_COLOURS.items():
+        lines.append(f'    readonly property color {prop}: "{p[token]}"')
+    lines += ["", "    // Stroke"]
+    lines.append(f"    readonly property int hairline: {scale['stroke']['hairline']}")
+    lines.append(f"    readonly property int border: {scale['stroke']['border']}")
+    lines += ["", "    // Radius"]
+    for k, v in scale["radius"].items():
+        lines.append(f"    readonly property int radius{k.capitalize()}: {v}")
+    lines += ["", "    // Spacing"]
+    for k, v in scale["space"].items():
+        lines.append(f"    readonly property int space{k.capitalize()}: {v}")
+    durations = sorted(leaf["ms"] for leaf in motion["leaves"])
+    lines += [
+        "",
+        "    // Motion (ms, the same leaves the compositor animates)",
+        f"    readonly property int motionFast: {durations[0]}",
+        f"    readonly property int motionBase: {durations[len(durations) // 2]}",
+        f"    readonly property int motionSlow: {durations[-1]}",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def starship(p: dict[str, str], name: str, mode: str) -> str:

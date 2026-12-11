@@ -1,0 +1,31 @@
+{
+  "$comment": "Shared scale for every surface: the stroke widths, radii and spacing steps the compositor and the Quickshell panels both read. Values come from the Figma collections (Radius, Spacing, Metrics) except stroke.border, which is the compositor border width this box runs — Grudbox's own hyprland.conf also uses 2.",
+  "stroke": {
+    "hairline": 1,
+    "border": 2
+  },
+  "radius": {
+    "none": 0,
+    "xs": 2,
+    "sm": 4,
+    "md": 6,
+    "lg": 8,
+    "xl": 12,
+    "full": 9999
+  },
+  "space": {
+    "tight": 6,
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "xxl": 32
+  },
+  "provenance": {
+    "stroke.hairline": "Figma Metrics/hairline",
+    "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",
+    "radius": "Figma Radius",
+    "space": "Figma Spacing"
+  }
+}

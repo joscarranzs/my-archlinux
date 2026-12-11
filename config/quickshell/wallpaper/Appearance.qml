@@ -1,0 +1,59 @@
+// Generated from theme/palette.json, scale.json and motion.json by scripts/theme/apply.py (Ocaso · dark) - do not edit.
+// The one place a Quickshell surface reads a colour, a stroke, a radius or a
+// spacing step from. A panel that writes its own literal is drift.
+// Declared in config/quickshell/qmldir: import ".." and read Appearance.<role>.
+pragma Singleton
+
+import QtQuick
+
+QtObject {
+    // Colour roles
+    readonly property color surface: "#131515"
+    readonly property color surfaceRaised: "#222222"
+    readonly property color surfaceRaisedHigh: "#32302E"
+    readonly property color surfaceHover: "#222220"
+    readonly property color surfacePressed: "#2E2D29"
+    readonly property color surfaceLine: "#1D1F1E"
+    readonly property color surfaceBorder: "#1D1F1E"
+    readonly property color surfaceSelection: "#282725"
+    readonly property color textInk: "#F1E4C2"
+    readonly property color textBright: "#F7F0DD"
+    readonly property color textSoft: "#E5D5B1"
+    readonly property color textMuted: "#A89984"
+    readonly property color textFaint: "#655E52"
+    readonly property color accent: "#F1E4C2"
+    readonly property color accentInk: "#E5D5B1"
+    readonly property color inkOnAccent: "#131515"
+    readonly property color danger: "#F16E65"
+    readonly property color warning: "#EFBE71"
+    readonly property color success: "#B6C36F"
+    readonly property color info: "#8ECD84"
+    readonly property color focus: "#A89984"
+
+    // Stroke
+    readonly property int hairline: 1
+    readonly property int border: 2
+
+    // Radius
+    readonly property int radiusNone: 0
+    readonly property int radiusXs: 2
+    readonly property int radiusSm: 4
+    readonly property int radiusMd: 6
+    readonly property int radiusLg: 8
+    readonly property int radiusXl: 12
+    readonly property int radiusFull: 9999
+
+    // Spacing
+    readonly property int spaceTight: 6
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 8
+    readonly property int spaceMd: 12
+    readonly property int spaceLg: 16
+    readonly property int spaceXl: 24
+    readonly property int spaceXxl: 32
+
+    // Motion (ms, the same leaves the compositor animates)
+    readonly property int motionFast: 120
+    readonly property int motionBase: 200
+    readonly property int motionSlow: 280
+}
