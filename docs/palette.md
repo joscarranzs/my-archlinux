@@ -23,22 +23,34 @@ slots verbatim — `#f16e65`, `#b6c36f`, `#ef944d`, `#a5cab8`, `#e9869a`, `#8ecd
 `#e5d5b1` and their brights. Warm cream on near-black green, every hue at low
 chroma: a quiet forest at dusk.
 
-Grudbox ships no surface scale — only a background and a `color0` — so the rungs
-are its foreground mixed into its background at fixed percentages, the rule the
-gruvbox family uses:
+The repo names more than `colors.json`. `walker.css` carries a `#222222`
+background and a `#1D1F1E` border; `btop.theme` builds every box and divider on
+`#A89984`; `hyprland.conf` sets `col.active_border = #A89984` and
+`col.inactive_border = #1D1F1E`. Those are used **verbatim**, not re-derived:
 
-| Token | Mix of `#F1E4C2` into `#131515` |
-|---|---|
-| `surface/cursorline` | 4 % |
-| `surface/raised` | 6 % (Grudbox's own `color0`, `#1f2223`) |
-| `surface/hover` | 8 % |
-| `surface/line` | 9 % |
-| `surface/raisedHigh` | 10 % |
-| `surface/selection`, `surface/pressed` | 12 % |
-| `surface/border` | 16 % |
-| `text/inkMuted` | 72 % |
-| `text/inkFaint` | 52 % |
-| `text/disabled` | 42 % |
+| Token | Value | Source in the repo |
+|---|---|---|
+| `surface/base` | `#131515` | kitty, waybar, gtk, hypr |
+| `surface/raised` | `#222222` | walker's background |
+| `surface/line` | `#1D1F1E` | walker's border |
+| `surface/border` | `#1D1F1E` | hypr's inactive border |
+| `border/window` | `#A89984` | hypr's active border |
+| `border/focus` | `#A89984` | btop's main foreground |
+| `surface/borderStrong` | `#A89984` | btop's boxes and dividers |
+| `text/ink` | `#F1E4C2` | foreground |
+| `text/inkSoft` | `#E5D5B1` | its "white" |
+| `text/inkMuted` | `#A89984` | btop's main foreground |
+| `accent/tertiary` | `#A5CAB8` | its blue |
+| `accent/neutral` | `#8ECD84` | its cyan |
+| `signal/*` | the five hues | its red, yellow, bright-yellow, green, magenta |
+| `ansi/*` | all sixteen | its terminal ramp |
+
+What the repo does not name is derived from its own two anchors, `#131515` and
+`#A89984`, and marked as such: `surface/cursorline` (halfway to `#222222`),
+`surface/hover` 10 %, `surface/raisedHigh` 12 % of `#A89984` over `#222222`,
+`surface/selection` 14 %, `surface/pressed` 18 %, `text/inkFaint` 55 %,
+`text/disabled` 42 %, `text/inkBright` (its foreground lifted 45 % toward white),
+`accent/primaryInk`/`Deep`, and the five washes at 14 %.
 
 **Light is derived, and the file says so.** Grudbox only ships a dark set, so light
 is the same forest at noon: its foreground becomes the paper (`#F1E4C2`), the ink is
@@ -68,17 +80,18 @@ One deliberate exception: `ansi/brightBlack` is Grudbox's `#393939`, 1.59:1 on i
 background. It is kept because the theme ships it and TUIs use that slot for
 decoration; anything that has to be read takes `reading/comment` (a 72 % mix).
 
-Measured in force: `text/ink` 11.19:1 light and 14.50:1 dark; `text/inkMuted` 4.79
-and 7.93; signals 5.04–6.44 light and 6.25–9.34 dark.
+Measured in force: `text/ink` 14.50:1 in both modes (its own foreground and
+background inverted); `text/inkMuted` 4.68 light and 6.59 dark; `border/window`
+6.59 dark, 14.50 light; signals 5.00–6.44 light and 6.25–9.34 dark.
 
 ## Deliberately faint
 
 Never information on their own, so no text floor applies:
 
-- `surface/line` 1.24:1 in both modes — hairlines.
-- `surface/border` 1.57 light, 1.51 dark — dividers, always beside air.
-- `surface/selection` 1.32 / 1.34, `surface/hover`, `surface/pressed` — washes, always under `text/ink`.
-- `text/inkFaint` 2.12 light, 4.70 dark — decoration and micro-labels.
+- `surface/line` and `surface/border` 1.28:1 light, 1.11:1 dark — the theme's own
+  hairline, which is what makes its windows look drawn rather than boxed.
+- `surface/selection` 1.36 / 1.23, `surface/hover`, `surface/pressed` — washes.
+- `text/inkFaint` 2.49 light, 2.86 dark — decoration and micro-labels only.
 - `signal/*Wash` — 14 % of the signal over the base, the tag recipe (1 px stroke in
   the hue, 14 % fill, label in ink). Never text.
 - `text/disabled` — inactive controls are exempt.

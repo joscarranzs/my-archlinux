@@ -67,7 +67,7 @@ def invariants(p: dict[str, str], mode: str) -> list[str]:
         r = contrast(p[k][:7], base)
         if r < 4.5:
             bad.append(f"{mode}: {k} {p[k]} is {r:.2f}:1 on surface/base, needs 4.50")
-    for k in ("border/focus", "surface/borderStrong"):
+    for k in ("border/focus", "border/window", "surface/borderStrong"):
         if contrast(p[k][:7], base) < 3.0:
             bad.append(f"{mode}: {k} is {contrast(p[k][:7], base):.2f}:1, needs 3.00 as a boundary")
     for s in signal:
@@ -236,7 +236,7 @@ def hypr(p: dict[str, str], mode: str) -> str:
         f"-- Generated from theme/palette.json by scripts/theme/apply.py ({mode}) - do not edit.\n"
         "hl.config({\n"
         "    general = {\n"
-        f"        [\"col.active_border\"] = \"{p['accent/primary']}\",\n"
+        f"        [\"col.active_border\"] = \"{p.get('border/window', p['accent/primary'])}\",\n"
         f"        [\"col.inactive_border\"] = \"{p['surface/border']}\",\n"
         "    },\n"
         f"    misc = {{ background_color = \"{p['surface/base']}\" }},\n"
