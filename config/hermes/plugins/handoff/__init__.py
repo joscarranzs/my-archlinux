@@ -2,14 +2,14 @@
 
 What it does, in order:
 
-1. ``/handoff`` is the only writer: it asks the session's own model, through the
+1. ``/note`` is the only writer: it asks the session's own model, through the
    ``side_question`` lease, to rewrite ``<HERMES_HOME>/handoff.md`` with the whole-session
    summary (summary, done, remaining, limitations, references). Nothing is written
    automatically;
-2. the note only ever changes when you run ``/handoff``: nothing rewrites it automatically, and
+2. the note only ever changes when you run ``/note``: nothing rewrites it automatically, and
    no path ever replaces it with a deterministic digest;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
-4. ``/handoff`` is the manual trigger: it rewrites the note in place with the model and never
+4. ``/note`` is the manual trigger: it rewrites the note in place with the model and never
    opens a chat;
 5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
    not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
@@ -433,13 +433,13 @@ def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
     return text
 
 
-# --- /handoff --------------------------------------------------------------------------------
+# --- /note -----------------------------------------------------------------------------------
 
 def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
-    """In-session ``/handoff``: the manual trigger for the model rewrite. Never opens a chat.
+    """In-session ``/note``: the manual trigger for the model rewrite. Never opens a chat.
 
-    The automatic pass runs every few turns; this is the on-demand one, for when the session is
-    about to be handed over and the note has to be current right now.
+    Nothing writes the note on its own, so this is the only way to bring it up to date before
+    `hermes rotate` seeds it into the next chat.
     """
     before = read_note()
     text = _summarize(ctx, session_id, token)
@@ -550,7 +550,7 @@ def register(ctx) -> None:
                         side_question_token: Optional[str] = None, **_kw: Any) -> str:
         return refresh(ctx, raw_args, session_id, side_question_token)
 
-    ctx.register_command("handoff", refresh_command,
+    ctx.register_command("note", refresh_command,
                          description="Reescribe la nota de handoff con el modelo (no abre chat)",
                          args_hint="")
 

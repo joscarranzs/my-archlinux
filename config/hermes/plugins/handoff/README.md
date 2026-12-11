@@ -7,7 +7,7 @@ chat that starts with it.
 
 | When | What |
 |---|---|
-| `/handoff` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; it never opens a chat |
+| `/note` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; it never opens a chat |
 | every turn (no model call) | records session id, model, cwd and turn count in `handoff-state.json`, so `hermes rotate` knows which chat it is replacing |
 | every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
 | `hermes rotate [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
@@ -54,7 +54,7 @@ hermes rotate --no-delete     # keep the old session
 hermes rotate --no-exec       # create it and print the resume command instead of opening
 ```
 
-In-session: `/handoff` rewrites the note with the model, in place — it is the only writer, so the
+In-session: `/note` rewrites the note with the model, in place — it is the only writer, so the
 note changes when you ask for it and never behind your back. It does not open a chat. If minting
 fails (no gateway to serve `session.create`), `hermes rotate` opens a plain new chat: the note
 still rides in its system prompt.
@@ -68,7 +68,7 @@ soon as the session gets a message of its own.
 
 ## Files
 
-- `~/.hermes/handoff.md` — the note. Editable by hand; `/handoff` overwrites it unless the file
+- `~/.hermes/handoff.md` — the note. Editable by hand; `/note` overwrites it unless the file
   starts with `<!-- manual -->`, which makes every rewrite skip it.
 - `~/.hermes/handoff-state.json` — last session id, cwd, model, turn counter.
 
@@ -80,7 +80,7 @@ soon as the session gets a message of its own.
 ## Requirements
 
 - Capability `llm.side_question`, granted: `hermes plugins capabilities handoff` shows the state.
-  Without it `/handoff` writes nothing and the previous note keeps riding in the new session's
+  Without it `/note` writes nothing and the previous note keeps riding in the new session's
   prompt.
 - Sessions are minted through the running gateway (`session.create`): a row written straight
   into `hermes_state.SessionDB` has no creation receipt and `hermes --resume <id>` answers
