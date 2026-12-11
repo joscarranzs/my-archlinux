@@ -33,6 +33,9 @@ MOTION = THEME / "motion.json"
 
 # Rendered files: repo path -> what writes them.
 TARGETS = [
+    "config/hermes/skins/instrument-light.yaml",
+    "config/hermes/skins/instrument-dark.yaml",
+    "config/yazi/theme.toml",
     "config/hypr/look.lua",
     "config/hypr/animations.lua",
     "config/kitty/theme.conf",
@@ -342,11 +345,152 @@ def motion_lua(motion: dict) -> str:
     return "\n".join(lines)
 
 
+# Hermes clothes its chrome in the palette: one role block, both modes.
+HERMES_ROLES = {
+    "background": "surface/base",
+    "ui_accent": "accent/primary",
+    "banner_accent": "accent/primary",
+    "banner_title": "text/inkBright",
+    "banner_text": "text/ink",
+    "ui_label": "text/inkSoft",
+    "banner_dim": "text/inkMuted",
+    "banner_border": "surface/border",
+    "ui_ok": "signal/green",
+    "ui_warn": "signal/yellow",
+    "ui_error": "signal/red",
+    "prompt": "text/ink",
+    "input_rule": "accent/primary",
+    "response_border": "accent/primary",
+    "status_bar_bg": "surface/raised",
+    "status_bar_text": "text/inkSoft",
+    "status_bar_strong": "text/inkBright",
+    "status_bar_dim": "text/inkMuted",
+    "status_bar_good": "signal/green",
+    "status_bar_warn": "signal/yellow",
+    "status_bar_bad": "signal/orange",
+    "status_bar_critical": "signal/red",
+    "session_label": "reading/cyan",
+    "session_border": "surface/border",
+    "completion_menu_bg": "surface/raised",
+    "completion_menu_current_bg": "surface/selection",
+    "completion_menu_meta_bg": "surface/raisedHigh",
+    "completion_menu_meta_current_bg": "surface/selection",
+    "selection_bg": "surface/selection",
+    "shell_dollar": "ansi/blue",
+    "voice_status_bg": "surface/raised",
+}
+
+
+def hermes_skin(p: dict[str, str], mode: str) -> str:
+    lines = [
+        f"# Generated from theme/palette.json by scripts/theme/apply.py ({mode}) - do not edit.",
+        f"name: instrument-{mode}",
+        f'description: "Instrument · {mode} — the desktop palette, not a copy of it"',
+        "",
+        "colors:",
+    ]
+    lines += [f'  {role}: "{p[token]}"' for role, token in HERMES_ROLES.items()]
+    lines += [
+        "",
+        "branding:",
+        "  agent_name: Hermes Agent",
+        '  prompt_symbol: "❯"',
+        '  help_header: "(^_^)? Commands"',
+        "",
+        'tool_prefix: "┊"',
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def yazi_theme(p: dict[str, str]) -> str:
+    def c(token: str) -> str:
+        return f'"{p[token]}"'
+
+    return f"""# Generated from theme/palette.json by scripts/theme/apply.py - do not edit.
+
+[manager]
+cwd = {{ fg = {c('accent/primary')} }}
+hovered = {{ fg = {c('onAccent/primary')}, bg = {c('accent/primary')} }}
+preview_hovered = {{ underline = true }}
+find_keyword = {{ fg = {c('signal/yellow')}, italic = true }}
+find_position = {{ fg = {c('ansi/blue')}, bg = "reset", italic = true }}
+marker_copied = {{ fg = {c('signal/green')}, bg = {c('signal/green')} }}
+marker_cut = {{ fg = {c('signal/red')}, bg = {c('signal/red')} }}
+marker_marked = {{ fg = {c('signal/yellow')}, bg = {c('signal/yellow')} }}
+marker_selected = {{ fg = {c('accent/primary')}, bg = {c('accent/primary')} }}
+tab_active = {{ fg = {c('onAccent/primary')}, bg = {c('accent/primary')} }}
+tab_inactive = {{ fg = {c('text/ink')}, bg = {c('surface/raised')} }}
+border_style = {{ fg = {c('surface/border')} }}
+
+[status]
+separator_open = ""
+separator_close = ""
+mode_normal = {{ fg = {c('onAccent/primary')}, bg = {c('accent/primary')}, bold = true }}
+mode_select = {{ fg = {c('onAccent/signal')}, bg = {c('signal/green')}, bold = true }}
+mode_unset = {{ fg = {c('onAccent/signal')}, bg = {c('signal/red')}, bold = true }}
+progress_label = {{ fg = {c('text/ink')}, bold = true }}
+progress_normal = {{ fg = {c('accent/primary')}, bg = {c('surface/raised')} }}
+progress_error = {{ fg = {c('signal/red')}, bg = {c('surface/raised')} }}
+perm_type = {{ fg = {c('accent/primary')} }}
+perm_read = {{ fg = {c('signal/green')} }}
+perm_write = {{ fg = {c('signal/yellow')} }}
+perm_exec = {{ fg = {c('signal/red')} }}
+perm_sep = {{ fg = {c('surface/border')} }}
+
+[input]
+border = {{ fg = {c('accent/primary')} }}
+title = {{ fg = {c('accent/primary')} }}
+value = {{ fg = {c('text/ink')} }}
+selected = {{ reversed = true }}
+
+[select]
+border = {{ fg = {c('accent/primary')} }}
+active = {{ fg = {c('ansi/blue')} }}
+inactive = {{ fg = {c('text/ink')} }}
+
+[which]
+mask = {{ bg = {c('surface/raised')} }}
+cand = {{ fg = {c('accent/primary')} }}
+rest = {{ fg = {c('surface/border')} }}
+desc = {{ fg = {c('text/ink')} }}
+separator = "  "
+separator_style = {{ fg = {c('surface/border')} }}
+
+[help]
+on = {{ fg = {c('ansi/blue')} }}
+run = {{ fg = {c('accent/primary')} }}
+desc = {{ fg = {c('text/ink')} }}
+hovered = {{ bg = {c('surface/raised')}, bold = true }}
+footer = {{ fg = {c('surface/base')}, bg = {c('text/ink')} }}
+
+[filetype]
+rules = [
+  {{ url = "*/", fg = {c('accent/primary')} }},
+  {{ mime = "image/*", fg = {c('signal/yellow')} }},
+  {{ mime = "video/*", fg = {c('ansi/blue')} }},
+  {{ mime = "audio/*", fg = {c('signal/green')} }},
+  {{ mime = "application/zip", fg = {c('signal/red')} }},
+  {{ mime = "application/gzip", fg = {c('signal/red')} }},
+  {{ mime = "application/x-tar", fg = {c('signal/red')} }},
+  {{ mime = "application/x-bzip", fg = {c('signal/red')} }},
+  {{ mime = "application/x-7z-compressed", fg = {c('signal/red')} }},
+  {{ mime = "application/x-rar", fg = {c('signal/red')} }},
+  {{ mime = "application/pdf", fg = {c('signal/orange')} }},
+  {{ url = "*", fg = {c('text/ink')} }},
+  {{ url = ".*", fg = {c('surface/border')} }},
+]
+"""
+
+
 def render(mode: str) -> dict[str, str]:
     palette = json.loads(PALETTE.read_text())
     modes = palette["modes"]
     p = modes[mode]
     return {
+        "config/hermes/skins/instrument-light.yaml": hermes_skin(modes["light"], "light"),
+        "config/hermes/skins/instrument-dark.yaml": hermes_skin(modes["dark"], "dark"),
+        "config/yazi/theme.toml": yazi_theme(p),
         "config/hypr/look.lua": look_lua(json.loads(LOOK.read_text())),
         "config/hypr/animations.lua": motion_lua(json.loads(MOTION.read_text())),
         "config/kitty/theme.conf": kitty(p),
@@ -375,6 +519,14 @@ def ensure_wiring() -> list[str]:
             f.write_text(new)
             notes.append(f"{path}: Adwaita light")
     return notes
+
+
+def live_path(rel: str) -> Path:
+    """Where a generated file is read from at runtime, per application."""
+    if rel.startswith("config/hermes/"):
+        # Hermes keeps its skins under $HERMES_HOME, not under ~/.config.
+        return Path.home() / ".hermes" / rel[len("config/hermes/"):]
+    return Path.home() / ".config" / rel[len("config/"):]
 
 
 def main() -> int:
@@ -419,7 +571,10 @@ def main() -> int:
     if args.deploy:
         deploy = list(files) + ["config/gtk-3.0/settings.ini", "config/gtk-4.0/settings.ini"]
         for rel in deploy:
-            live = Path.home() / ".config" / rel[len("config/"):]
+            live = live_path(rel)
+            if live.exists() and live.resolve() == (REPO / rel).resolve():
+                print(f"in place {live}")  # config/<app> is already a symlink to the repo
+                continue
             live.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(REPO / rel, live)
             print(f"deployed {live}")

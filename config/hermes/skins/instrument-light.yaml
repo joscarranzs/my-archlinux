@@ -1,0 +1,43 @@
+# Generated from theme/palette.json by scripts/theme/apply.py (light) - do not edit.
+name: instrument-light
+description: "Instrument · light — the desktop palette, not a copy of it"
+
+colors:
+  background: "#EBF1E5"
+  ui_accent: "#292929"
+  banner_accent: "#292929"
+  banner_title: "#101010"
+  banner_text: "#292929"
+  ui_label: "#3E443E"
+  banner_dim: "#676E65"
+  banner_border: "#B9C0B3"
+  ui_ok: "#4F6B4A"
+  ui_warn: "#796B28"
+  ui_error: "#9C4A3C"
+  prompt: "#292929"
+  input_rule: "#292929"
+  response_border: "#292929"
+  status_bar_bg: "#F2F6EE"
+  status_bar_text: "#3E443E"
+  status_bar_strong: "#101010"
+  status_bar_dim: "#676E65"
+  status_bar_good: "#4F6B4A"
+  status_bar_warn: "#796B28"
+  status_bar_bad: "#8E6327"
+  status_bar_critical: "#9C4A3C"
+  session_label: "#2F6663"
+  session_border: "#B9C0B3"
+  completion_menu_bg: "#F2F6EE"
+  completion_menu_current_bg: "#D8E0D2"
+  completion_menu_meta_bg: "#F7FAF4"
+  completion_menu_meta_current_bg: "#D8E0D2"
+  selection_bg: "#D8E0D2"
+  shell_dollar: "#4F6D91"
+  voice_status_bg: "#F2F6EE"
+
+branding:
+  agent_name: Hermes Agent
+  prompt_symbol: "❯"
+  help_header: "(^_^)? Commands"
+
+tool_prefix: "┊"

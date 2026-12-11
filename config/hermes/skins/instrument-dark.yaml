@@ -1,0 +1,43 @@
+# Generated from theme/palette.json by scripts/theme/apply.py (dark) - do not edit.
+name: instrument-dark
+description: "Instrument · dark — the desktop palette, not a copy of it"
+
+colors:
+  background: "#161916"
+  ui_accent: "#E8EDE3"
+  banner_accent: "#E8EDE3"
+  banner_title: "#F6F8F2"
+  banner_text: "#E8EDE3"
+  ui_label: "#C9CFC2"
+  banner_dim: "#9AA294"
+  banner_border: "#3C423A"
+  ui_ok: "#94AC90"
+  ui_warn: "#C6BC85"
+  ui_error: "#C9877A"
+  prompt: "#E8EDE3"
+  input_rule: "#E8EDE3"
+  response_border: "#E8EDE3"
+  status_bar_bg: "#1E221E"
+  status_bar_text: "#C9CFC2"
+  status_bar_strong: "#F6F8F2"
+  status_bar_dim: "#9AA294"
+  status_bar_good: "#94AC90"
+  status_bar_warn: "#C6BC85"
+  status_bar_bad: "#C9A06A"
+  status_bar_critical: "#C9877A"
+  session_label: "#7FB7B4"
+  session_border: "#3C423A"
+  completion_menu_bg: "#1E221E"
+  completion_menu_current_bg: "#333931"
+  completion_menu_meta_bg: "#262A25"
+  completion_menu_meta_current_bg: "#333931"
+  selection_bg: "#333931"
+  shell_dollar: "#93A9C4"
+  voice_status_bg: "#1E221E"
+
+branding:
+  agent_name: Hermes Agent
+  prompt_symbol: "❯"
+  help_header: "(^_^)? Commands"
+
+tool_prefix: "┊"
