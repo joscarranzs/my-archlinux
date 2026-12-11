@@ -22,6 +22,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +31,7 @@ THEME = REPO / "theme"
 PALETTE = THEME / "palette.json"
 LOOK = THEME / "look.json"
 MOTION = THEME / "motion.json"
+TEMPLATES = THEME / "templates"
 
 
 def lum(hexrgb: str) -> float:
@@ -474,7 +476,11 @@ def render(mode: str) -> dict[str, str]:
     p = modes[mode]
     name = palette["name"]
     slug = palette["slug"]
+    wallpapers = {f"wallpapers/{slug}-{m}.svg": wallpaper_svg(modes[m], name, m) for m in modes}
+    wallpapers["wallpapers/active.svg"] = wallpaper_svg(p, name, mode)
     return {
+        "config/starship.toml": starship(p, name, mode),
+        **wallpapers,
         f"config/hermes/skins/{slug}-light.yaml": hermes_skin(modes["light"], "light", name, slug),
         f"config/hermes/skins/{slug}-dark.yaml": hermes_skin(modes["dark"], "dark", name, slug),
         "config/yazi/theme.toml": yazi_theme(p),
@@ -489,7 +495,31 @@ def render(mode: str) -> dict[str, str]:
     }
 
 
-def ensure_wiring() -> list[str]:
+def starship(p: dict[str, str], name: str, mode: str) -> str:
+    text = (TEMPLATES / "starship.toml").read_text()
+    roles = {
+        "ink": p["text/ink"],
+        "error": p["signal/red"],
+        "muted": p["text/inkMuted"],
+        "warning": p["signal/yellow"],
+        "info": p["reading/cyan"],
+    }
+    for key, value in roles.items():
+        text = text.replace("{{" + key + "}}", value)
+    return text.replace(
+        "# Rendered by scripts/theme/apply.py from theme/templates/starship.toml - do not edit.",
+        f"# Generated from theme/templates/starship.toml by scripts/theme/apply.py ({name} · {mode}).",
+    )
+
+
+def wallpaper_svg(p: dict[str, str], name: str, mode: str) -> str:
+    text = (TEMPLATES / "wallpaper.svg").read_text()
+    return (text.replace("{{title}}", f"{name} · {mode}")
+                .replace("{{surface}}", p["surface/base"])
+                .replace("{{ink}}", p["text/ink"]))
+
+
+def ensure_wiring(mode: str) -> list[str]:
     """A generated file nobody includes is dead weight: keep the include and the mode."""
     notes = []
     kitty = REPO / "config/kitty/kitty.conf"
@@ -501,24 +531,51 @@ def ensure_wiring() -> list[str]:
     for path in ("config/gtk-3.0/settings.ini", "config/gtk-4.0/settings.ini"):
         f = REPO / path
         text = f.read_text()
-        new = re.sub(r"gtk-application-prefer-dark-theme=\d", "gtk-application-prefer-dark-theme=0", text)
+        flag = "1" if mode == "dark" else "0"
+        new = re.sub(r"gtk-application-prefer-dark-theme=\d",
+                     f"gtk-application-prefer-dark-theme={flag}", text)
         if new != text:
             f.write_text(new)
-            notes.append(f"{path}: Adwaita light")
+            notes.append(f"{path}: Adwaita {mode}")
+    # herdr picks its theme by appearance, so the mode has to reach its settings.
+    herdr_settings = REPO / "config/herdr-app/settings.json"
+    text = herdr_settings.read_text()
+    new = re.sub(r'"appearance": "(light|dark)"', f'"appearance": "{mode}"', text)
+    if new != text:
+        herdr_settings.write_text(new)
+        notes.append(f"config/herdr-app/settings.json: appearance {mode}")
     return notes
 
 
-def live_path(rel: str) -> Path:
-    """Where a generated file is read from at runtime, per application."""
+def rasterise(svgs: list[str]) -> int:
+    """A wallpaper is only usable as a PNG: Quickshell fills the output with it."""
+    if not shutil.which("rsvg-convert"):
+        print("rsvg-convert missing: wallpapers left as SVG", file=sys.stderr)
+        return 0
+    done = 0
+    for rel in svgs:
+        subprocess.run(["rsvg-convert", "-w", "1920", "-h", "1080",
+                        "-o", str((REPO / rel).with_suffix(".png")), str(REPO / rel)],
+                       check=True)
+        done += 1
+    return done
+
+
+def live_path(rel: str) -> Path | None:
+    """Where a generated file is read from at runtime, per application.
+    None means the file already lives where it is read (~/.wallpapers is a symlink
+    to the repo): copying it would land somewhere nobody reads."""
     if rel.startswith("config/hermes/"):
         # Hermes keeps its skins under $HERMES_HOME, not under ~/.config.
         return Path.home() / ".hermes" / rel[len("config/hermes/"):]
+    if not rel.startswith("config/"):
+        return None
     return Path.home() / ".config" / rel[len("config/"):]
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--mode", default=None, help="light (default) or dark; overrides the palette default")
+    ap.add_argument("--mode", default=None, help="light or dark; overrides the palette default")
     ap.add_argument("--check", action="store_true", help="report drift, write nothing")
     ap.add_argument("--deploy", action="store_true", help="copy the rendered files into ~/.config")
     args = ap.parse_args()
@@ -551,14 +608,17 @@ def main() -> int:
         path = REPO / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body)
-    for note in ensure_wiring():
+    for note in ensure_wiring(mode):
         print(note)
-    print(f"rendered {len(files)} files · mode {mode} · {len(drift)} changed")
+    rasterised = rasterise([rel for rel in files if rel.startswith("wallpapers/")])
+    print(f"rendered {len(files)} files · mode {mode} · {len(drift)} changed · {rasterised} wallpapers rasterised")
 
     if args.deploy:
         deploy = list(files) + ["config/gtk-3.0/settings.ini", "config/gtk-4.0/settings.ini"]
         for rel in deploy:
             live = live_path(rel)
+            if live is None:
+                continue
             if live.exists() and live.resolve() == (REPO / rel).resolve():
                 print(f"in place {live}")  # config/<app> is already a symlink to the repo
                 continue

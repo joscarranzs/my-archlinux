@@ -21,7 +21,8 @@ ShellRoot {
 
         Image {
             anchors.fill: parent
-            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/grafito-light.png"
+            // active.png is whichever mode the palette renders as default.
+            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/active.png"
             fillMode: Image.PreserveAspectCrop
             asynchronous: false
         }

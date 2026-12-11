@@ -1,7 +1,7 @@
 # Grafito palette
 
 `theme/palette.json` is the colour source of truth for this desktop: two modes,
-`light` and `dark`, `light` as the default. It mirrors the Figma `Color`
+`dark` and `light`, `dark` as the default. It mirrors the Figma `Color`
 collection token for token, so a value can be traced back to the design file —
 and it completes that collection where the file was thin.
 
@@ -14,8 +14,8 @@ else in the repo spells it out.
 Render it:
 
 ```bash
-python3 scripts/theme/apply.py            # light, into the repo
-python3 scripts/theme/apply.py --mode dark
+python3 scripts/theme/apply.py            # the default mode (dark), into the repo
+python3 scripts/theme/apply.py --mode light
 python3 scripts/theme/apply.py --check    # exit 1 on drift
 python3 scripts/theme/apply.py --deploy   # copy to ~/.config for a live look
 ```
@@ -119,10 +119,11 @@ from the same two-mode palette. No app keeps a hand-written copy.
 | herdr | `config/herdr-app/themes/<slug>-*.json` | `~/.config/herdr-app/themes/` | herdr restart |
 | yazi | `config/yazi/theme.toml` | in place (symlinked repo) | next launch |
 | Hermes | `config/hermes/skins/<slug>-*.yaml` | `~/.hermes/skins/` | live, ~1 s |
-| starship | not generated (live-only file) | `~/.config/starship.toml` | new prompt |
+| starship | `config/starship.toml` | `~/.config/starship.toml` | new prompt |
+| wallpaper | `wallpapers/<slug>-*.svg`, `active.svg/png` | `~/.wallpapers/` (symlink) | wallpaper restart |
 
 Hermes is the one surface that repaints while running: `hermes config set
-display.skin grafito-light` switches it without a restart. The skin is generated
+display.skin grafito-dark` (or `grafito-light`) switches it without a restart. The skin is generated
 with the same role map as everything else, so a palette edit plus a deploy repaints
 the agent too.
 

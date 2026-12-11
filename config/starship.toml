@@ -1,0 +1,61 @@
+# Generated from theme/templates/starship.toml by scripts/theme/apply.py (Grafito · dark).
+# Prompt colours follow the active palette mode; nothing here is a literal.
+
+add_newline = true
+
+# `ip` answers in ~1ms normally, but it can stall for half a second while the
+# network stack reconverges (right after a resume, or during a wifi roam) and the
+# default 500ms cap then prints a warning on every prompt. Give it headroom: the
+# prompt only pays for it when the command is actually slow.
+command_timeout = 1500
+
+[character]
+success_symbol = "[❯](bold #E8EDE3)"
+error_symbol = "[❯](bold #C9877A)"
+
+[directory]
+truncation_length = 4
+truncate_to_repo = true
+style = "bold #E8EDE3"
+
+[git_branch]
+symbol = " "
+style = "bold #E8EDE3"
+
+[git_status]
+style = "bold #9AA294"
+
+# Symbols are plain text with an optional $count: starship does not parse them as
+# format strings, so a `[bold #hex]` prefix is not a style, it is garbage that
+# makes the whole segment disappear (it warned about `untracked` and rendered
+# nothing). One colour comes from `style` above; the glyph carries the state.
+conflicted = "="
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕"
+untracked = "?"
+stashed = "📦"
+modified = "!"
+staged = "++$count"
+renamed = "»"
+deleted = "✘"
+
+[cmd_duration]
+min_time = 500
+format = "took [$duration](bold #E8EDE3) "
+
+[python]
+symbol = " "
+style = "bold #E8EDE3"
+
+[nodejs]
+symbol = " "
+style = "bold #C6BC85"
+
+[rust]
+symbol = " "
+style = "bold #C9877A"
+
+[golang]
+symbol = " "
+style = "bold #7FB7B4"
