@@ -1,9 +1,9 @@
-"""Session handoff: a rolling summary that survives ``/new``.
+"""Session reopen: a rolling note that survives ``/new``.
 
 What it does, in order:
 
 1. ``/note`` is the only writer: it asks the session's own model, through the
-   ``side_question`` lease, to rewrite ``<HERMES_HOME>/handoff.md`` with the whole-session
+   ``side_question`` lease, to rewrite ``<HERMES_HOME>/reopen.md`` with the whole-session
    summary (summary, done, remaining, limitations, references). Nothing is written
    automatically;
 2. the note only ever changes when you run ``/note``: nothing rewrites it automatically, and
@@ -12,7 +12,7 @@ What it does, in order:
 4. ``/note`` is the manual trigger: it rewrites the note in place with the model and never
    opens a chat; ``/note -n`` starts it from zero, dropping the topics of the note this session
    opened from;
-5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
+5. ``hermes reopen`` mints a session through the gateway (``session.create``: a bare DB row is
    not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
    session and re-execs into the new chat.
 
@@ -36,15 +36,15 @@ from . import store
 
 logger = logging.getLogger(__name__)
 
-SECTION_ID = "handoff"
-NOTE_NAME = "handoff.md"
+SECTION_ID = "reopen"
+NOTE_NAME = "reopen.md"
 MANUAL_MARK = "<!-- manual -->"
-STATE_NAME = "handoff-state.json"
+STATE_NAME = "reopen-state.json"
 MAX_NOTE_CHARS = 4000
 # The side-question lease refuses a prompt over 4096 chars; the ledger has to fit with it.
 MAX_PROMPT_CHARS = 4000
-SUMMARY_TIMEOUT = float(os.environ.get("HANDOFF_SUMMARY_TIMEOUT", "30"))
-PENDING_TTL_SECONDS = float(os.environ.get("HANDOFF_PENDING_TTL_MINUTES", "30")) * 60
+SUMMARY_TIMEOUT = float(os.environ.get("REOPEN_SUMMARY_TIMEOUT", "30"))
+PENDING_TTL_SECONDS = float(os.environ.get("REOPEN_PENDING_TTL_MINUTES", "30")) * 60
 
 # The sections every note carries, in order, with the character budget of the prose ones.
 SCHEMA: tuple[tuple[str, str, str], ...] = (
@@ -86,7 +86,7 @@ Hard limit: 3000 characters in total."""
 
 
 _FRESH_DIRECTIVE = """This note starts from scratch. The session may have opened with an earlier
-handoff section injected into the system prompt; that material describes work that is already
+note section injected into the system prompt; that material describes work that is already
 finished and closed. Ignore it completely: cover only this conversation, from its first message
 on, and drop every topic that only appeared in the earlier note. Do not carry anything forward."""
 
@@ -131,7 +131,7 @@ def write_note(text: str) -> None:
     except OSError:
         pass
     stamp = time.strftime("%Y-%m-%d %H:%M")
-    body = f"<!-- session handoff, {stamp} -->\n\n{text[:MAX_NOTE_CHARS]}\n"
+    body = f"<!-- session reopen, {stamp} -->\n\n{text[:MAX_NOTE_CHARS]}\n"
     tmp = note_path().with_suffix(".md.tmp")
     tmp.write_text(body, encoding="utf-8")
     tmp.replace(note_path())
@@ -167,6 +167,7 @@ def _text_of(value: Any) -> str:
 
 
 _SYNTHETIC_MARKS = ("[OUT-OF-BAND", "[Context from the interrupted", "hermes-plugin-sections",
+                    "<!-- reopen from", "<!-- session reopen",
                     "<!-- handoff from", "<!-- session handoff", "--- END OF CONTEXT SUMMARY",
                     "[PRIOR CONTEXT")
 
@@ -261,7 +262,7 @@ def _bullets(text: str) -> list[str]:
 
 
 def _fit(text: str) -> str:
-    """Clamp model output onto the handoff schema; "" when it carries none of the sections."""
+    """Clamp model output onto the note schema; "" when it carries none of the sections."""
     sections = _parse_sections(text)
     if not sections:
         return ""
@@ -408,7 +409,7 @@ def _ledger(session_id: str, limit: int = 2500) -> str:
 def _prompt_for(session_id: str, fresh: bool = False) -> str:
     """The rewrite prompt, plus the whole-session ledger when it fits the lease's 4096 bytes.
 
-    ``fresh`` asks for a note that starts from zero: the earlier handoff section injected into
+    ``fresh`` asks for a note that starts from zero: the earlier reopen section injected into
     this session's prompt belongs to finished work and must not leak into the new note.
     """
     base = f"{_FRESH_DIRECTIVE}\n\n{_PROMPT}" if fresh else _PROMPT
@@ -427,7 +428,7 @@ def _summarize(ctx, session_id: str, token: Optional[str], fresh: bool = False) 
     place and the next turn retries.
     """
     if not token:
-        logger.warning("handoff: no side_question lease for this rewrite; note left as it was")
+        logger.warning("reopen: no side_question lease for this rewrite; note left as it was")
         _save_state(note_attempts=int(_state().get("note_attempts") or 0) + 1)
         return ""
     text = ""
@@ -435,9 +436,9 @@ def _summarize(ctx, session_id: str, token: Optional[str], fresh: bool = False) 
         text = _fit(ctx.side_question(token, _prompt_for(session_id, fresh),
                                       timeout=SUMMARY_TIMEOUT) or "")
     except Exception as exc:  # a failed courtesy call must not break the turn
-        logger.warning("handoff: side_question failed: %s", exc)
+        logger.warning("reopen: side_question failed: %s", exc)
     if not text.strip():
-        logger.warning("handoff: the model reply carried none of the handoff sections")
+        logger.warning("reopen: the model reply carried none of the note sections")
         _save_state(note_attempts=int(_state().get("note_attempts") or 0) + 1)
         return ""
     write_note(text)
@@ -459,7 +460,7 @@ def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] 
     """In-session ``/note``: the manual trigger for the model rewrite. Never opens a chat.
 
     Nothing writes the note on its own, so this is the only way to bring it up to date before
-    `hermes rotate` seeds it into the next chat. ``-n`` drops the earlier note's topics instead
+    `hermes reopen` seeds it into the next chat. ``-n`` drops the earlier note's topics instead
     of continuing them, for a session that has nothing to do with the one it opened from.
     """
     fresh = _fresh_requested(raw_args)
@@ -475,17 +476,17 @@ def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] 
     sections = [title for _key, title, _mode in SCHEMA if f"## {title}" in text]
     kind = "Fresh note" if fresh else "Note"
     tail = ("Started from zero: the earlier note's topics were dropped."
-            if fresh else "Fresh chat with it: `hermes rotate` (seeds the note and opens it).")
+            if fresh else "Fresh chat with it: `hermes reopen` (seeds the note and opens it).")
     return (f"{kind} written by the model: {len(text)} chars, {len(sections)} sections "
             f"({', '.join(sections)})\n"
             f"File: {note_path()}\n"
             f"{tail}")
 
 
-# --- hermes rotate ---------------------------------------------------------------------------
+# --- hermes reopen ---------------------------------------------------------------------------
 
 def _pending_session(state: dict[str, Any]) -> Optional[str]:
-    """A session `/rotate` already seeded and nobody entered yet, if it is still fresh."""
+    """A session `/reopen` already seeded and nobody entered yet, if it is still fresh."""
     session_id = str(state.get("pending_id") or "")
     if not session_id:
         return None
@@ -500,21 +501,21 @@ def _pending_session(state: dict[str, Any]) -> Optional[str]:
     return session_id if len(store.transcript_tail(session_id, limit=2)) <= 1 else None
 
 
-def rotate_cli(args) -> int:
+def reopen_cli(args) -> int:
     state = _state()
     old = str(state.get("session_id") or "")
     pending = _pending_session(state)
 
     if pending:
         new_id = pending
-        print(f"reusing the session /rotate already created: {new_id}")
+        print(f"reusing the session /reopen already created: {new_id}")
         _save_state(pending_id=None, pending_at=0)
     else:
         note = read_note()
         if not note.strip():
-            print("No model-written handoff note yet: use a session for a turn or two, then retry.")
+            print("No model-written note yet: use a session for a turn or two, then retry.")
             return 1
-        body = f"<!-- handoff from {old or 'previous session'} -->\n\n{_strip_comments(note)}"
+        body = f"<!-- reopen from {old or 'previous session'} -->\n\n{_strip_comments(note)}"
         try:
             new_id = store.create_seeded(body, title=getattr(args, "name", None) or None,
                                          cwd=os.getcwd())
@@ -560,11 +561,11 @@ def register(ctx) -> None:
         ctx.register_system_prompt_section(SECTION_ID, section, position="after_memory",
                                            max_chars=MAX_NOTE_CHARS)
     except Exception as exc:
-        logger.warning("handoff: system prompt section not registered: %s", exc)
+        logger.warning("reopen: system prompt section not registered: %s", exc)
 
     def on_post_llm(session_id: str = "", model: str = "", platform: str = "", **_kw: Any) -> None:
-        # Bookkeeping only: `hermes rotate` reads the session id it has to replace. The note is
-        # never written from here — only `/handoff` asks the model for it.
+        # Bookkeeping only: `hermes reopen` reads the session id it has to replace. The note is
+        # never written from here — only `/note` asks the model for it.
         state = _state()
         turns = (int(state.get("turns") or 0) + 1) if state.get("session_id") == session_id else 1
         _save_state(session_id=session_id, model=model, platform=platform, turns=turns,
@@ -577,12 +578,12 @@ def register(ctx) -> None:
         return refresh(ctx, raw_args, session_id, side_question_token)
 
     ctx.register_command("note", refresh_command,
-                         description="Reescribe la nota de handoff con el modelo (no abre chat); -n la empieza de cero",
+                         description="Reescribe la nota de reapertura con el modelo (no abre chat); -n la empieza de cero",
                          args_hint="[-n]")
 
     ctx.register_cli_command(
-        "rotate",
-        help="Seed a fresh session with the handoff note, delete the old one, and open it",
+        "reopen",
+        help="Seed a fresh session with the reopen note, delete the old one, and open it",
         setup_fn=_cli.setup,
         handler_fn=_cli.run,
     )

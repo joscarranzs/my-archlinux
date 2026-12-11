@@ -1,9 +1,0 @@
-name: handoff
-version: 1.5.0
-description: "Manual session handoff: /note has the model rewrite the note, every new session starts with it, and hermes rotate opens a fresh chat seeded with it."
-author: "Hermes Agent"
-provides_hooks:
-  - post_llm_call
-  - on_session_end
-capabilities:
-  - llm.side_question

@@ -1,17 +1,17 @@
-# handoff
+# reopen
 
-A rolling summary of the session that survives `/new`, plus two ways to rotate into a fresh
-chat that starts with it.
+A rolling note of the session that survives `/new`, plus the command that reopens the work in
+a fresh chat that starts with it.
 
 ## What it does
 
 | When | What |
 |---|---|
-| `/note` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from the whole conversation; it never opens a chat |
+| `/note` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/reopen.md` from the whole conversation; it never opens a chat |
 | `/note -n` | same, but the note starts from zero: the earlier note's topics (still injected in this session's prompt) are dropped instead of carried forward, for a chat that has nothing to do with the one it opened from |
-| every turn (no model call) | records session id, model, cwd and turn count in `handoff-state.json`, so `hermes rotate` knows which chat it is replacing |
-| every new session | `~/.hermes/handoff.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
-| `hermes rotate [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
+| every turn (no model call) | records session id, model, cwd and turn count in `reopen-state.json`, so `hermes reopen` knows which chat it is replacing |
+| every new session | `~/.hermes/reopen.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
+| `hermes reopen [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
 
 ## The note
 
@@ -41,7 +41,7 @@ says so); above 12 requests the ledger lists the first 6 and the last 10. Whatev
 returns is clamped back onto the schema (`_fit`), so a chatty reply cannot blow the budget.
 
 A reply that carries none of the sections is discarded and the previous note is kept;
-`handoff-state.json` records the session the note came from (`note_session`) and the failed
+`reopen-state.json` records the session the note came from (`note_session`) and the failed
 attempts (`note_attempts`).
 
 Nothing else is touched: not the running transcript, not the model, not the current prompt.
@@ -49,45 +49,46 @@ Nothing else is touched: not the running transcript, not the model, not the curr
 ## Commands
 
 ```bash
-hermes rotate                 # rotate, delete the old session, open the new chat
-hermes rotate "topic"         # same, with a title
-hermes rotate --no-delete     # keep the old session
-hermes rotate --no-exec       # create it and print the resume command instead of opening
+hermes reopen                 # seed a new session, delete the old one, open it
+hermes reopen "topic"         # same, with a title
+hermes reopen --no-delete     # keep the old session
+hermes reopen --no-exec       # create it and print the resume command instead of opening
 ```
 
 In-session: `/note` rewrites the note with the model, in place — it is the only writer, so the
 note changes when you ask for it and never behind your back. It does not open a chat. If minting
-fails (no gateway to serve `session.create`), `hermes rotate` opens a plain new chat: the note
+fails (no gateway to serve `session.create`), `hermes reopen` opens a plain new chat: the note
 still rides in its system prompt.
 
 When the work in this chat has nothing to do with the note it opened from, `/note -n` writes a
-fresh one: the model is told to ignore the earlier handoff section injected into the prompt and to
+fresh one: the model is told to ignore the earlier note section injected into the prompt and to
 drop every topic that only appeared there, and the file is replaced, never merged. `--new` and
 `--fresh` are the same flag. Without it the note keeps covering the session as before.
 
-### Already rotated?
+### Already reopened?
 
-`hermes rotate --no-exec` leaves the new session pending in `handoff-state.json`. If you then
-run `hermes rotate` before entering it, the command reuses that session instead of seeding a
-second one — the pending mark is dropped after 30 minutes (`HANDOFF_PENDING_TTL_MINUTES`) or as
+`hermes reopen --no-exec` leaves the new session pending in `reopen-state.json`. If you then
+run `hermes reopen` before entering it, the command reuses that session instead of seeding a
+second one — the pending mark is dropped after 30 minutes (`REOPEN_PENDING_TTL_MINUTES`) or as
 soon as the session gets a message of its own.
 
 ## Files
 
-- `~/.hermes/handoff.md` — the note. Editable by hand; `/note` overwrites it unless the file
+- `~/.hermes/reopen.md` — the note. Editable by hand; `/note` overwrites it unless the file
   starts with `<!-- manual -->`, which makes every rewrite skip it.
-- `~/.hermes/handoff-state.json` — last session id, cwd, model, turn counter.
+- `~/.hermes/reopen-state.json` — last session id, cwd, model, turn counter.
 
 ## Settings
 
-- `HANDOFF_SUMMARY_TIMEOUT` (default 30 s) — the side-question timeout; a whole-session summary
+- `REOPEN_SUMMARY_TIMEOUT` (default 30 s) — the side-question timeout; a whole-session summary
   needs more than a tail rewrite did.
 
 ## Requirements
 
-- Capability `llm.side_question`, granted: `hermes plugins capabilities handoff` shows the state.
+- Capability `llm.side_question`, granted: `hermes plugins capabilities reopen` shows the state.
   Without it `/note` writes nothing and the previous note keeps riding in the new session's
-  prompt.
+  prompt. The grant is stored per plugin name, so a rename from `handoff` starts un-granted:
+  `hermes plugins capabilities reopen --allow llm.side_question`.
 - Sessions are minted through the running gateway (`session.create`): a row written straight
   into `hermes_state.SessionDB` has no creation receipt and `hermes --resume <id>` answers
   `not_found`. The store keeps every DB call in `store.py`.

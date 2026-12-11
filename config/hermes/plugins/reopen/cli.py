@@ -1,4 +1,4 @@
-"""``hermes rotate`` — the out-of-session half of the handoff plugin."""
+"""``hermes reopen`` — the out-of-session half of the reopen plugin."""
 
 from __future__ import annotations
 
@@ -12,6 +12,6 @@ def setup(parser) -> None:
 
 
 def run(args) -> int:
-    from . import rotate_cli  # late: the package imports this module at load time
+    from . import reopen_cli  # late: the package imports this module at load time
 
-    return rotate_cli(args)
+    return reopen_cli(args)

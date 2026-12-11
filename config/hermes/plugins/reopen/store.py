@@ -1,4 +1,4 @@
-"""Storage access for the handoff plugin, in one place.
+"""Storage access for the reopen plugin, in one place.
 
 A session minted straight into ``hermes_state.SessionDB`` gets a bare ``sessions`` row and no
 creation receipt, so the owner refuses to attach it: ``hermes --resume <id>`` lands on
@@ -107,7 +107,7 @@ def create_seeded(summary: str, *, title: str | None = None, cwd: str | None = N
     return session_id
 
 
-def end(session_id: str, reason: str = "handoff") -> None:
+def end(session_id: str, reason: str = "reopen") -> None:
     if not session_id:
         return
     db = _db()
