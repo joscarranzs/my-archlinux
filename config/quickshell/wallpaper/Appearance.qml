@@ -53,17 +53,25 @@ QtObject {
     readonly property int spaceXxl: 32
 
     // Type
+    readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
     readonly property string fontIcons: "Material Symbols Rounded"
     readonly property int sizeTerminal: 10
+    readonly property int sizeOverline: 9
+    readonly property int sizeHint: 10
     readonly property int sizeMicro: 11
     readonly property int sizeLabel: 11
     readonly property int sizeSmall: 12
     readonly property int sizeCaption: 13
     readonly property int sizeBody: 15
     readonly property int sizeTitle: 18
+    readonly property int sizeHeadline: 20
     readonly property int sizeDisplay: 24
     readonly property int sizeClock: 72
+    readonly property real trackingValue: 0.6
+    readonly property real trackingHint: 0.8
+    readonly property real trackingTag: 1.2
+    readonly property real trackingLabel: 1.4
 
     // Motion (ms, the same leaves the compositor animates)
     readonly property int motionFast: 120

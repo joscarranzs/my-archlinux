@@ -1,0 +1,110 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import QtQuick
+
+// The launcher window and the only place a process is started.
+//
+// The panel draws and searches; this file owns the two side effects: reading the
+// desktop-entry index (once per open, so a fresh install shows up without a
+// restart) and launching the chosen app. It also exposes `qs ipc call launcher
+// toggle` so Hyprland's keybind can raise it without owning a second process.
+ShellRoot {
+    id: shell
+
+    property bool opened: false
+    property var index: []
+
+    readonly property string indexer: Quickshell.env("HOME") + "/.scripts/session/launcher-index.py"
+
+    function show() {
+        opened = true
+        scan.running = true
+    }
+
+    function close() {
+        opened = false
+    }
+
+    function launch(app) {
+        close()
+        Quickshell.execDetached(["sh", "-c", app.exec])
+        // Frecency is written after the command is handed off: a slow disk must
+        // not delay the app, and the counter only matters for the next open.
+        record.command = ["python3", shell.indexer, "record", app.id]
+        record.running = true
+    }
+
+    Process {
+        id: scan
+        command: ["python3", shell.indexer, "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    shell.index = JSON.parse(text).apps
+                } catch (e) {
+                    console.log("launcher: unreadable index: " + e)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: record
+        command: []
+    }
+
+    IpcHandler {
+        target: "launcher"
+
+        function toggle(): void {
+            if (shell.opened) shell.close()
+            else shell.show()
+        }
+
+        function open(): void {
+            shell.show()
+        }
+
+        function close(): void {
+            shell.close()
+        }
+
+        function status(): string {
+            return shell.opened ? "open" : "closed"
+        }
+    }
+
+    PanelWindow {
+        id: win
+
+        visible: shell.opened
+        implicitWidth: 728
+        implicitHeight: 400
+        color: "transparent"
+
+        // A floating surface centred on the output: the sheet's 728 × 400 has to
+        // sit on the optical centre, so the margins are half the leftover space.
+        anchors {
+            top: true
+            left: true
+        }
+        margins {
+            top: Math.round((win.screen.height - win.implicitHeight) / 2)
+            left: Math.round((win.screen.width - win.implicitWidth) / 2)
+        }
+
+        exclusiveZone: -1
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell:launcher"
+        WlrLayershell.keyboardFocus: shell.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        LauncherPanel {
+            anchors.fill: parent
+            shown: shell.opened
+            apps: shell.index
+            onLaunchRequested: (app) => shell.launch(app)
+            onCloseRequested: shell.close()
+        }
+    }
+}

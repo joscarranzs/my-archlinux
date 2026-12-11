@@ -53,6 +53,7 @@ hl.config({
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus --new-window"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("chromium"))
+hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(home .. "/.scripts/session/launcher.sh toggle"))
 hl.bind(mainMod .. " + CTRL + RETURN", hl.dsp.exec_cmd("kitty herdr"))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exit())
@@ -107,6 +108,10 @@ load("animations")
 -- Wallpaper (Quickshell): the desktop itself, one background layer per output,
 -- filled with the palette's wallpaper. It is the first surface of the rebuild.
 hl.exec_cmd(home .. "/.scripts/session/wallpaper.sh &")
+
+-- Launcher (Quickshell): a 728 × 400 overlay that starts hidden. The keybind
+-- toggles the running instance over IPC instead of spawning one per press.
+hl.exec_cmd(home .. "/.scripts/session/launcher.sh &")
 
 -- Captive-portal watcher: when NetworkManager reports connectivity 'portal'
 -- (open wifi gated by a login page, e.g. the university student network), it

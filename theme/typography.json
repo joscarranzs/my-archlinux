@@ -1,21 +1,34 @@
 {
-  "$comment": "Typography: the families and the size ladder every surface sets type with. Sizes are the Figma text styles (label 11, caption 13, body 15, title 18, display 24, clock 72) plus the two the desktop needed before the design file existed: the terminal at 10 and the editor and UI at 13. Families are the ones actually installed on this box.",
+  "$comment": "Typography: the families, the size ladder and the tracking steps every surface sets type with. Sizes are the Figma text styles (label 11, caption 13, body 15, title 18, display 24, clock 72), the three the launcher sheet draws below and above the label (overline 9, hint 10, headline 20), plus the terminal at 10 that predates the design file. Families are the ones actually installed on this box.",
   "family": {
+    "sans": "Inter",
     "mono": "JetBrainsMono Nerd Font",
     "icons": "Material Symbols Rounded"
   },
   "size": {
     "terminal": 10,
+    "overline": 9,
+    "hint": 10,
     "micro": 11,
     "label": 11,
     "small": 12,
     "caption": 13,
     "body": 15,
     "title": 18,
+    "headline": 20,
     "display": 24,
     "clock": 72
   },
+  "tracking": {
+    "value": 0.6,
+    "hint": 0.8,
+    "tag": 1.2,
+    "label": 1.4
+  },
   "provenance": {
+    "size.overline": "Launcher sheet: row category and detail tag, 9 px, +1.2 tracking",
+    "size.hint": "Launcher sheet: footer key labels, 10 px, +0.8 tracking",
+    "size.headline": "Launcher sheet: selected app name in the detail column, 20 px",
     "size.label": "Figma instrument/label 11",
     "size.caption": "Figma instrument/caption 13",
     "size.body": "Figma instrument/body 15",
@@ -23,6 +36,8 @@
     "size.display": "Figma instrument/display 96 reduced to 24 for panel use",
     "size.clock": "Figma clock 72 drawn value",
     "size.terminal": "kitty has run at 10 since before the palette; it is the readable floor on a 1080p laptop",
+    "tracking": "Launcher sheet: panel label +1.4, row tag +1.2, key label +0.8, mono value +0.6",
+    "family.sans": "installed: Inter 4.1 static TTFs under ~/.local/share/fonts/inter (extra/inter-font is the package)",
     "family.mono": "installed: ttf-jetbrains-mono-nerd"
   }
 }

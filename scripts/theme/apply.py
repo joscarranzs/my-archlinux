@@ -563,10 +563,13 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     for k, v in scale["space"].items():
         lines.append(f"    readonly property int space{k.capitalize()}: {v}")
     lines += ["", "    // Type"]
+    lines.append(f'    readonly property string fontSans: "{typo["family"]["sans"]}"')
     lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')
     lines.append(f'    readonly property string fontIcons: "{typo["family"]["icons"]}"')
     for k, v in typo["size"].items():
         lines.append(f"    readonly property int size{k.capitalize()}: {v}")
+    for k, v in typo.get("tracking", {}).items():
+        lines.append(f"    readonly property real tracking{k.capitalize()}: {v}")
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
     lines += [
         "",
