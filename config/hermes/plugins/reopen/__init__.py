@@ -2,15 +2,15 @@
 
 What it does, in order:
 
-1. ``/note`` is the only writer: it asks the session's own model, through the
+1. ``/scribe`` is the only writer: it asks the session's own model, through the
    ``side_question`` lease, to rewrite ``<HERMES_HOME>/reopen.md`` with the whole-session
    summary (summary, done, remaining, limitations, references). Nothing is written
    automatically;
-2. the note only ever changes when you run ``/note``: nothing rewrites it automatically, and
+2. the note only ever changes when you run ``/scribe``: nothing rewrites it automatically, and
    no path ever replaces it with a deterministic digest;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
-4. ``/note`` is the manual trigger: it rewrites the note in place with the model and never
-   opens a chat; ``/note -n`` starts it from zero, dropping the topics of the note this session
+4. ``/scribe`` is the manual trigger: it rewrites the note in place with the model and never
+   opens a chat; ``/scribe -n`` starts it from zero, dropping the topics of the note this session
    opened from;
 5. ``hermes reopen`` mints a session through the gateway (``session.create``: a bare DB row is
    not resumable, the owner answers ``not_found``), seeds the note into it, deletes the old
@@ -446,18 +446,18 @@ def _summarize(ctx, session_id: str, token: Optional[str], fresh: bool = False) 
     return text
 
 
-# --- /note -----------------------------------------------------------------------------------
+# --- /scribe -----------------------------------------------------------------------------------
 
 FRESH_FLAGS = ("-n", "--new", "--fresh")
 
 
 def _fresh_requested(raw_args: str) -> bool:
-    """``/note -n``: a note that starts from zero instead of carrying the old one forward."""
+    """``/scribe -n``: a note that starts from zero instead of carrying the old one forward."""
     return any(word.lower() in FRESH_FLAGS for word in (raw_args or "").split())
 
 
 def refresh(ctx, raw_args: str = "", session_id: str = "", token: Optional[str] = None) -> str:
-    """In-session ``/note``: the manual trigger for the model rewrite. Never opens a chat.
+    """In-session ``/scribe``: the manual trigger for the model rewrite. Never opens a chat.
 
     Nothing writes the note on its own, so this is the only way to bring it up to date before
     `hermes reopen` seeds it into the next chat. ``-n`` drops the earlier note's topics instead
@@ -565,7 +565,7 @@ def register(ctx) -> None:
 
     def on_post_llm(session_id: str = "", model: str = "", platform: str = "", **_kw: Any) -> None:
         # Bookkeeping only: `hermes reopen` reads the session id it has to replace. The note is
-        # never written from here — only `/note` asks the model for it.
+        # never written from here — only `/scribe` asks the model for it.
         state = _state()
         turns = (int(state.get("turns") or 0) + 1) if state.get("session_id") == session_id else 1
         _save_state(session_id=session_id, model=model, platform=platform, turns=turns,
@@ -573,12 +573,12 @@ def register(ctx) -> None:
 
     ctx.register_hook("post_llm_call", on_post_llm)
 
-    def refresh_command(raw_args: str = "", session_id: str = "",
-                        side_question_token: Optional[str] = None, **_kw: Any) -> str:
+    def scribe_command(raw_args: str = "", session_id: str = "",
+                         side_question_token: Optional[str] = None, **_kw: Any) -> str:
         return refresh(ctx, raw_args, session_id, side_question_token)
 
-    ctx.register_command("note", refresh_command,
-                         description="Reescribe la nota de reapertura con el modelo (no abre chat); -n la empieza de cero",
+    ctx.register_command("scribe", scribe_command,
+                         description="Escribe el snapshot de la sesión en la nota de reapertura (no abre chat); -n la empieza de cero",
                          args_hint="[-n]")
 
     ctx.register_cli_command(

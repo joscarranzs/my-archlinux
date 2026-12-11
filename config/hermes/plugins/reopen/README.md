@@ -7,8 +7,8 @@ a fresh chat that starts with it.
 
 | When | What |
 |---|---|
-| `/note` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/reopen.md` from the whole conversation; it never opens a chat |
-| `/note -n` | same, but the note starts from zero: the earlier note's topics (still injected in this session's prompt) are dropped instead of carried forward, for a chat that has nothing to do with the one it opened from |
+| `/scribe` | the manual trigger and the only writer: asks the session's own model, through the `side_question` lease, to rewrite `~/.hermes/reopen.md` from the whole conversation; it never opens a chat |
+| `/scribe -n` | same, but the note starts from zero: the earlier note's topics (still injected in this session's prompt) are dropped instead of carried forward, for a chat that has nothing to do with the one it opened from |
 | every turn (no model call) | records session id, model, cwd and turn count in `reopen-state.json`, so `hermes reopen` knows which chat it is replacing |
 | every new session | `~/.hermes/reopen.md` is injected as a system prompt section (max 4000 chars), whatever its last update was |
 | `hermes reopen [title]` | seeds a session through the gateway with the note as its latest version, deletes the old one and re-execs into it — no rewrite |
@@ -55,12 +55,12 @@ hermes reopen --no-delete     # keep the old session
 hermes reopen --no-exec       # create it and print the resume command instead of opening
 ```
 
-In-session: `/note` rewrites the note with the model, in place — it is the only writer, so the
+In-session: `/scribe` rewrites the note with the model, in place — it is the only writer, so the
 note changes when you ask for it and never behind your back. It does not open a chat. If minting
 fails (no gateway to serve `session.create`), `hermes reopen` opens a plain new chat: the note
 still rides in its system prompt.
 
-When the work in this chat has nothing to do with the note it opened from, `/note -n` writes a
+When the work in this chat has nothing to do with the note it opened from, `/scribe -n` writes a
 fresh one: the model is told to ignore the earlier note section injected into the prompt and to
 drop every topic that only appeared there, and the file is replaced, never merged. `--new` and
 `--fresh` are the same flag. Without it the note keeps covering the session as before.
@@ -74,7 +74,7 @@ soon as the session gets a message of its own.
 
 ## Files
 
-- `~/.hermes/reopen.md` — the note. Editable by hand; `/note` overwrites it unless the file
+- `~/.hermes/reopen.md` — the note. Editable by hand; `/scribe` overwrites it unless the file
   starts with `<!-- manual -->`, which makes every rewrite skip it.
 - `~/.hermes/reopen-state.json` — last session id, cwd, model, turn counter.
 
@@ -86,7 +86,7 @@ soon as the session gets a message of its own.
 ## Requirements
 
 - Capability `llm.side_question`, granted: `hermes plugins capabilities reopen` shows the state.
-  Without it `/note` writes nothing and the previous note keeps riding in the new session's
+  Without it `/scribe` writes nothing and the previous note keeps riding in the new session's
   prompt. The grant is stored per plugin name, so a rename from `handoff` starts un-granted:
   `hermes plugins capabilities reopen --allow llm.side_question`.
 - Sessions are minted through the running gateway (`session.create`): a row written straight
