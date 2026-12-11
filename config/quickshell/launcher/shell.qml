@@ -28,7 +28,9 @@ ShellRoot {
 
     function launch(app) {
         close()
-        Quickshell.execDetached(["sh", "-c", app.exec])
+        // argv, never a shell string: the desktop entry's field codes are already
+        // resolved by the index, and a literal %U would become a file argument.
+        Quickshell.execDetached(app.argv)
         // Frecency is written after the command is handed off: a slow disk must
         // not delay the app, and the counter only matters for the next open.
         record.command = ["python3", shell.indexer, "record", app.id]

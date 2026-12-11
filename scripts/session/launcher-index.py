@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -44,6 +46,31 @@ TAGS = [
     ("System", "SYSTEM"),
     ("Utility", "TOOLS"),
 ]
+
+# Field codes are the desktop spec's placeholders for arguments the launcher does
+# not have: %U/%u are URLs, %f/%F files, %i the icon, %c the localised name and
+# %k the path to the entry itself. A literal %U reaching the command is a file
+# path, which is how `nautilus --new-window %U` ended up looking for a file named
+# "%U" in the launcher's own working directory.
+FIELD_CODES = {"%f", "%F", "%u", "%U", "%i", "%c", "%k", "%d", "%D", "%n", "%N", "%v", "%m"}
+
+
+def command_argv(command: str, icon: str, desktop_path: str, name: str) -> list[str]:
+    argv: list[str] = []
+    for token in shlex.split(command):
+        if token in FIELD_CODES:
+            if token == "%i" and icon:
+                argv += ["--icon", icon]
+            elif token == "%c":
+                argv.append(name)
+            elif token == "%k":
+                argv.append(desktop_path)
+            continue
+        stripped = re.sub(r"%[fFuU]", "", token)
+        if stripped:
+            argv.append(stripped)
+    return argv
+
 
 DESKTOP_DIRS = [
     Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "applications",
@@ -91,11 +118,15 @@ def parse_entry(path: Path) -> dict | None:
     name, command = entry.get("Name"), entry.get("Exec")
     if not name or not command:
         return None
+    icon = entry.get("Icon", "")
+    argv = command_argv(command, icon, str(path), name)
+    if not argv:
+        return None
     return {
         "id": path.name.removesuffix(".desktop"),
         "name": name,
-        "exec": command,
-        "icon": entry.get("Icon", ""),
+        "argv": argv,
+        "icon": icon,
         "tag": tag_for(entry.get("Categories", ""), name),
         "comment": entry.get("Comment", ""),
     }
@@ -155,7 +186,7 @@ def main(argv: list[str]) -> int:
         apps = build()
         names = [a["name"] for a in apps]
         assert len(names) == len(set(names)), "duplicate names in the index"
-        assert all(a["exec"] for a in apps), "entry without a command"
+        assert all(a["argv"] for a in apps), "entry without a command"
         print(json.dumps({"total": len(apps), "first": names[:8]}, ensure_ascii=False))
         return 0
     print(__doc__.strip().splitlines()[0], file=sys.stderr)

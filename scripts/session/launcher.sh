@@ -9,8 +9,11 @@
 # stack layer surfaces instead of toggling one.
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
-source ./wayland-display.sh
+# No cd: the daemon inherits its working directory from here, and a child that
+# resolves a relative path (nautilus, a file argument) would land in this folder.
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$DIR/wayland-display.sh"
+cd "$HOME"
 
 CONFIG="launcher"
 
