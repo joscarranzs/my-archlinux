@@ -8,10 +8,6 @@
   "ui_font": "JetBrainsMono Nerd Font",
   "minimum_contrast": 1,
   "appearance": "dark",
-  "theme": {
-    "light": "farline-light",
-    "dark": "farline-dark"
-  },
   "font": "JetBrainsMono Nerd Font",
   "layouts": {
     "main": {
