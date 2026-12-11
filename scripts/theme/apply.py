@@ -631,6 +631,9 @@ def main() -> int:
             shutil.copy2(REPO / rel, live)
             print(f"deployed {live}")
         print("reload: hyprctl reload · open a new terminal · restart GTK apps")
+        print("ports: a long-lived xdg-desktop-portal keeps the CSS it read at "
+              "start, so file choosers stay on the old palette until "
+              "`systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal`")
     return 0
 
 

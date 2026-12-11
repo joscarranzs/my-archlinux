@@ -127,13 +127,19 @@ from the same two-mode palette. No app keeps a hand-written copy.
 | App | Generated file | Runtime path | Applies |
 |---|---|---|---|
 | kitty | `config/kitty/theme.conf` | `~/.config/kitty/` | new terminal |
-| GTK3 / GTK4 | `config/gtk-*/gtk.css` + `settings.ini` | `~/.config/gtk-*/` | app restart |
+| GTK3 / GTK4 | `config/gtk-*/gtk.css` + `settings.ini` | `~/.config/gtk-*/` | app restart; portals need `systemctl --user restart xdg-desktop-portal{,-gtk}` |
 | Hyprland | `config/hypr/{theme,look,animations}.lua` | `~/.config/hypr/` | `hyprctl reload` |
 | herdr | `config/herdr-app/themes/<slug>-*.json` | `~/.config/herdr-app/themes/` | herdr restart |
 | yazi | `config/yazi/theme.toml` | in place (symlinked repo) | next launch |
 | Hermes | `config/hermes/skins/<slug>-*.yaml` | `~/.hermes/skins/` | live, ~1 s |
 | starship | `config/starship.toml` | `~/.config/starship.toml` | new prompt |
 | wallpaper | `wallpapers/<slug>-*.svg`, `active.*` | `~/.wallpapers/` (symlink) | wallpaper restart |
+
+GTK loads `gtk.css` once per process, and the file chooser belongs to
+`xdg-desktop-portal-gtk`, which lives for the whole session: after a palette change
+it keeps painting the previous sheet (measured: the old navy `#2E3035` next to the new
+`#222222`). Restarting the two portal units is what clears it — the same reason a GTK
+app opened before the change looks wrong until it is reopened.
 
 Hermes is the one surface that repaints while running: `hermes config set
 display.skin ocaso-dark` (or `ocaso-light`) switches it without a restart.
