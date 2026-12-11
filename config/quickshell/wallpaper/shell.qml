@@ -1,0 +1,29 @@
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+
+// The desktop itself. One background layer per output, filled with the palette's
+// wallpaper; it is the only surface that paints before anything else, so it owns
+// the base colour as well (misc:background_color in theme.lua is the fallback for
+// the first frames, before this maps).
+ShellRoot {
+    WlrLayershell {
+        layer: WlrLayer.Background
+        anchors.top: true
+        anchors.bottom: true
+        anchors.left: true
+        anchors.right: true
+        // -1 ignores every other surface's exclusive zone: without it a bar
+        // reserving height shrinks this layer and the painting stops short.
+        exclusiveZone: -1
+        // The paper, repeated here so a missing image still paints the palette.
+        color: "#EBF1E5"
+
+        Image {
+            anchors.fill: parent
+            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/instrument-light.png"
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: false
+        }
+    }
+}

@@ -2,11 +2,13 @@
 
 Personal Arch Linux dotfiles for Hyprland + Quickshell.
 
-> **Branch `ui/rewrite`:** this tree carries no visual layer. The Quickshell
-> surfaces, the SDDM greeter theme, the theme tokens and generator, the generated
-> colours (kitty, GTK, herdr), the wallpapers and the panel tests were removed on
-> purpose: the UI is rebuilt from the Figma file, not ported. Everything below
-> about panels, tokens and `apply-theme.py` describes `development`.
+> **Branch `ui/rewrite`:** the old visual layer is gone. The Quickshell bar,
+> panels, launcher, lock screen and OSD, the SDDM greeter theme, the previous
+> theme tokens and generator, the generated colours (kitty, GTK, herdr) and the
+> panel tests were removed on purpose: the UI is rebuilt from the Figma file, not
+> ported. What exists here is the new colour layer (`theme/palette.json` +
+> `scripts/theme/apply.py`) and, so far, one surface: the wallpaper. Everything
+> below about the old panels and `apply-theme.py` describes `development`.
 
 ## Branches
 

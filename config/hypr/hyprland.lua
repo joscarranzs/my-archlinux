@@ -104,6 +104,10 @@ load("theme")
 -- Disable shadows to reduce GPU load on the iGPU.
 hl.config({ decoration = { shadow = { enabled = false } } })
 
+-- Wallpaper (Quickshell): the desktop itself, one background layer per output,
+-- filled with the palette's wallpaper. It is the first surface of the rebuild.
+hl.exec_cmd(home .. "/.scripts/session/wallpaper.sh &")
+
 -- Captive-portal watcher: when NetworkManager reports connectivity 'portal'
 -- (open wifi gated by a login page, e.g. the university student network), it
 -- finds the probe's redirect and opens it in the browser. The lock dedupes
