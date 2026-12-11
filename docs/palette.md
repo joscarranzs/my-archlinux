@@ -75,3 +75,28 @@ or `border/focus`.
 The Figma collection is the design; this file is what the desktop reads. A
 change that lands in Figma has to be copied here (and `--check` catches anything
 that was not), because nothing reads the Figma API at runtime.
+
+## Look and motion
+
+`theme/` holds three files and nothing else visual is written by hand:
+
+| File | Renders | Holds |
+|---|---|---|
+| `palette.json` | `hypr/theme.lua`, kitty, GTK3/4, herdr | colour, two modes |
+| `look.json` | `hypr/look.lua` | gaps, border size, rounding, opacity, blur/shadow/dim |
+| `motion.json` | `hypr/animations.lua` | bezier curves and per-leaf durations in ms |
+
+`config/hypr/hyprland.lua` only loads the three generated files: it declares
+structure (layout, binds, window rules, environment) and no visual value.
+
+`look.json` takes its numbers from the Figma collections where they exist:
+`Spacing/xs` 4 for `gaps_in`, `Spacing/sm` 8 for `gaps_out`, `Metrics/border/width`
+1, `Radius/md` 6 for window rounding. Opacity, blur, shadow and dim are decisions,
+not extractions: ink on paper has no veils, and this box is an iGPU where blur and
+shadows cost a compositor pass. Every one of them carries its reason in the file's
+`provenance` block.
+
+`motion.json` is entirely proposed — the Figma file has no motion. Durations are
+milliseconds and the renderer converts to Hyprland's deciseconds (`200` → `speed 2`);
+curves are cubic-bezier control points. Retiming the desktop means editing this file
+and re-running the renderer, never touching the generated Lua.

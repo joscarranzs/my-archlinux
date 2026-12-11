@@ -26,10 +26,15 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-PALETTE = REPO / "theme" / "palette.json"
+THEME = REPO / "theme"
+PALETTE = THEME / "palette.json"
+LOOK = THEME / "look.json"
+MOTION = THEME / "motion.json"
 
 # Rendered files: repo path -> what writes them.
 TARGETS = [
+    "config/hypr/look.lua",
+    "config/hypr/animations.lua",
     "config/kitty/theme.conf",
     "config/gtk-3.0/gtk.css",
     "config/gtk-4.0/gtk.css",
@@ -280,11 +285,70 @@ def herdr(p: dict[str, str], mode: str) -> str:
     return json.dumps(theme, indent=2) + "\n"
 
 
+def lua_val(value) -> str:
+    """Python literals are not Lua literals: True/False/None must be spelled."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return f"{value}"
+
+
+def look_lua(look: dict) -> str:
+    general = look["general"]
+    deco = look["decoration"]
+    gaps_out = general["gaps_out"]
+    if isinstance(gaps_out, dict):
+        out = "\n".join(f"            {k} = {v}," for k, v in gaps_out.items())
+        gaps = "        gaps_out = {\n" + out + "\n        },"
+    else:
+        gaps = f"        gaps_out = {gaps_out},"
+    lines = [
+        "-- Generated from theme/look.json by scripts/theme/apply.py - do not edit.",
+        "hl.config({",
+        "    general = {",
+        f"        gaps_in = {general['gaps_in']},",
+        gaps,
+        f"        border_size = {general['border_size']},",
+        "    },",
+        "    decoration = {",
+    ]
+    for key in ("rounding", "active_opacity", "inactive_opacity", "fullscreen_opacity",
+                "dim_inactive", "dim_strength"):
+        if key in deco:
+            lines.append(f"        {key} = {lua_val(deco[key])},")
+    for key in ("blur", "shadow"):
+        if key in deco:
+            lines.append(f"        {key} = {{ enabled = {str(deco[key]).lower()} }},")
+    lines += ["    },", "})", ""]
+    return "\n".join(lines)
+
+
+def motion_lua(motion: dict) -> str:
+    lines = [
+        "-- Generated from theme/motion.json by scripts/theme/apply.py - do not edit.",
+        f"hl.config({{ animations = {{ enabled = {str(motion['enabled']).lower()} }} }})",
+    ]
+    for name, points in motion["curves"].items():
+        pts = ", ".join("{%s, %s}" % (a, b) for a, b in points)
+        lines.append(f'hl.curve("{name}", {{ type = "bezier", points = {{ {pts} }} }})')
+    for leaf in motion["leaves"]:
+        # Hyprland's animation speed is deciseconds; the source is milliseconds.
+        speed = f"{leaf['ms'] / 100:g}"
+        parts = [f'leaf = "{leaf["leaf"]}"', "enabled = true", f"speed = {speed}",
+                 f'bezier = "{leaf["curve"]}"']
+        if "style" in leaf:
+            parts.append(f'style = "{leaf["style"]}"')
+        lines.append("hl.animation({ " + ", ".join(parts) + " })")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render(mode: str) -> dict[str, str]:
     palette = json.loads(PALETTE.read_text())
     modes = palette["modes"]
     p = modes[mode]
     return {
+        "config/hypr/look.lua": look_lua(json.loads(LOOK.read_text())),
+        "config/hypr/animations.lua": motion_lua(json.loads(MOTION.read_text())),
         "config/kitty/theme.conf": kitty(p),
         "config/gtk-3.0/gtk.css": gtk3(p),
         "config/gtk-4.0/gtk.css": gtk4(p),

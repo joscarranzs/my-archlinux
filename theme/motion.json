@@ -1,0 +1,22 @@
+{
+  "$comment": "Motion for the desktop. One source: scripts/theme/apply.py renders config/hypr/animations.lua from this file. Durations are milliseconds and the renderer converts them to Hyprland's decisecond speed; curves are cubic-bezier control points. The Figma file has no motion, so these are proposed values, not extracted ones: short, eased, no bounce — the language is a control panel, not a toy.",
+  "enabled": true,
+  "curves": {
+    "standard": [[0.2, 0.0], [0.0, 1.0]],
+    "decel": [[0.05, 0.7], [0.1, 1.0]],
+    "accel": [[0.3, 0.0], [0.8, 0.15]]
+  },
+  "leaves": [
+    { "leaf": "windowsIn", "ms": 200, "curve": "decel", "style": "popin 92%" },
+    { "leaf": "windowsOut", "ms": 160, "curve": "accel", "style": "popin 92%" },
+    { "leaf": "windowsMove", "ms": 280, "curve": "standard" },
+    { "leaf": "layersIn", "ms": 200, "curve": "decel", "style": "slide" },
+    { "leaf": "layersOut", "ms": 160, "curve": "accel", "style": "slide" },
+    { "leaf": "fade", "ms": 200, "curve": "standard" },
+    { "leaf": "fadeDim", "ms": 200, "curve": "standard" },
+    { "leaf": "border", "ms": 120, "curve": "standard" },
+    { "leaf": "workspaces", "ms": 260, "curve": "standard", "style": "slidevert" },
+    { "leaf": "specialWorkspace", "ms": 260, "curve": "standard", "style": "slidefadevert 10%" },
+    { "leaf": "zoomFactor", "ms": 220, "curve": "standard" }
+  ]
+}

@@ -95,14 +95,14 @@ for i = 1, 5 do
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
--- Colour: theme.lua is generated from theme/palette.json by scripts/theme/apply.py
--- (window borders and the desktop background). Look and animations belonged to the
--- deleted visual layer and are not rebuilt yet, so gaps and rounding are Hyprland's
--- defaults until the new UI brings its own numbers.
+-- Everything visual is generated from theme/*.json by scripts/theme/apply.py; this
+-- file only loads it and declares structure (layout, binds, rules, env).
+--   theme.lua       colours: window borders + desktop background  <- theme/palette.json
+--   look.lua        gaps, border size, rounding, opacity, effects <- theme/look.json
+--   animations.lua  curves and per-leaf timings                   <- theme/motion.json
 load("theme")
-
--- Disable shadows to reduce GPU load on the iGPU.
-hl.config({ decoration = { shadow = { enabled = false } } })
+load("look")
+load("animations")
 
 -- Wallpaper (Quickshell): the desktop itself, one background layer per output,
 -- filled with the palette's wallpaper. It is the first surface of the rebuild.

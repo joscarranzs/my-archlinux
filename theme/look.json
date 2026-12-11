@@ -1,0 +1,28 @@
+{
+  "$comment": "Geometry and material for the desktop. One source: scripts/theme/apply.py renders config/hypr/look.lua from this file, and hyprland.lua only loads it. Numbers come from the Figma collections where they exist (Spacing/xs = 4, Spacing/sm = 8, Metrics/border/width = 1, Radius/md = 6); the ones the sheet has no opinion about are marked below.",
+  "general": {
+    "gaps_in": 4,
+    "gaps_out": 8,
+    "border_size": 1
+  },
+  "decoration": {
+    "rounding": 6,
+    "active_opacity": 1.0,
+    "inactive_opacity": 1.0,
+    "fullscreen_opacity": 1.0,
+    "dim_inactive": false,
+    "dim_strength": 0.0,
+    "blur": false,
+    "shadow": false
+  },
+  "provenance": {
+    "gaps_in": "Figma Spacing/xs",
+    "gaps_out": "Figma Spacing/sm",
+    "border_size": "Figma Metrics/border/width",
+    "rounding": "Figma Radius/md",
+    "active_opacity": "opaque by design: ink on paper has no veils",
+    "dim_inactive": "off: the sheet never dims a surface, and on this iGPU it costs a pass",
+    "blur": "off: iGPU, and the language has no translucency",
+    "shadow": "off: iGPU, and 1 px rules carry the edges instead"
+  }
+}
