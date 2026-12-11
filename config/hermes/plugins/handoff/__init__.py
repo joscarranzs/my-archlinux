@@ -2,11 +2,11 @@
 
 What it does, in order:
 
-1. every ``HANDOFF_EVERY_TURNS`` turns (default 5) it asks the session's own model, through the
-   ``post_llm_call`` lease, to rewrite ``<HERMES_HOME>/handoff.md``: goal, decisions, files, open
-   threads, next step;
-2. on session end it rewrites the same file deterministically from the transcript (no model
-   call), so the note is never more than one turn stale;
+1. every ``HANDOFF_EVERY_TURNS`` turns (default 3) it asks the session's own model, through the
+   ``post_llm_call`` lease, to rewrite ``<HERMES_HOME>/handoff.md`` with the whole-session
+   summary: summary, done, remaining, limitations, references;
+2. on session end it keeps whatever the model last wrote — it never replaces the note with a
+   deterministic digest, so a note is never pasted chat text;
 3. that file is registered as a system prompt section, so every NEW session starts with it;
 4. ``/rotate`` refreshes the note and points at ``/new``, which starts with it;
 5. ``hermes rotate`` mints a session through the gateway (``session.create``: a bare DB row is
@@ -35,24 +35,52 @@ logger = logging.getLogger(__name__)
 
 SECTION_ID = "handoff"
 NOTE_NAME = "handoff.md"
+MANUAL_MARK = "<!-- manual -->"
 STATE_NAME = "handoff-state.json"
 MAX_NOTE_CHARS = 4000
-EVERY_N_TURNS = max(1, int(os.environ.get("HANDOFF_EVERY_TURNS", "5") or 5))
-SUMMARY_TIMEOUT = float(os.environ.get("HANDOFF_SUMMARY_TIMEOUT", "20"))
+# The side-question lease refuses a prompt over 4096 chars; the ledger has to fit with it.
+MAX_PROMPT_CHARS = 4000
+EVERY_N_TURNS = max(1, int(os.environ.get("HANDOFF_EVERY_TURNS", "3") or 3))
+SUMMARY_TIMEOUT = float(os.environ.get("HANDOFF_SUMMARY_TIMEOUT", "30"))
 PENDING_TTL_SECONDS = float(os.environ.get("HANDOFF_PENDING_TTL_MINUTES", "30")) * 60
 
-_PROMPT = """Rewrite the handoff note for this conversation. Return markdown only, no preamble,
-under 3000 characters, with these sections and nothing else:
+# The sections every note carries, in order, with the character budget of the prose ones.
+SCHEMA: tuple[tuple[str, str, str], ...] = (
+    ("summary", "Summary", "para"),
+    ("done", "Done", "para"),
+    ("remaining", "Remaining", "list"),
+    ("limitations", "Limitations", "para"),
+    ("references", "References", "list"),
+)
+BUDGETS = {"summary": 300, "done": 500, "limitations": 300}
 
-## Goal
-## Decisions
-## Files
-## Open
-## Next
+_PROMPT = """Summarise THIS ENTIRE CONVERSATION for a fresh session that has to continue the
+work. Cover the whole session, from its first message to its last one; the final exchange
+alone is not a summary. Return markdown only, no preamble, with exactly these sections:
 
-Be specific: file paths, commands, versions, names. Drop anything the next session does not
-need in order to continue the work. If something is verified, say how; if something is pending,
-say what blocks it."""
+## Summary
+At most 300 characters: what the session was about and where it ended.
+
+## Done
+Between 200 and 500 characters: what was actually accomplished and how it was verified.
+
+## Remaining
+A short bullet list of what is still pending, one line each, saying what blocks it.
+Write "- Nothing pending." when the work is finished.
+
+## Limitations
+At most 300 characters: caveats the next session must know — unverified claims, workarounds,
+deferred work, environment limits. Write "None." when there are none.
+
+## References
+Bullets with the paths, commands, ids, documents and links the next session needs.
+
+Write in English. Be specific: file paths, commands, versions, names, ids. Never paste whole
+replies or tool output. Never quote the user's messages verbatim and never copy a request into
+the note as an example: rewrite what it asked for in your own words, as prose. The ledger below
+is raw source to understand the session, not text to reproduce.
+
+Hard limit: 3000 characters in total."""
 
 
 # --- files -----------------------------------------------------------------------------------
@@ -87,6 +115,13 @@ def write_note(text: str) -> None:
     text = _strip_comments(text)
     if not text:
         return
+    # A hand-written note carries a sentinel and is never clobbered by the
+    # periodic or session-end rewrite.
+    try:
+        if note_path().read_text(encoding="utf-8").lstrip().startswith(MANUAL_MARK):
+            return
+    except OSError:
+        pass
     stamp = time.strftime("%Y-%m-%d %H:%M")
     body = f"<!-- session handoff, {stamp} -->\n\n{text[:MAX_NOTE_CHARS]}\n"
     tmp = note_path().with_suffix(".md.tmp")
@@ -110,7 +145,7 @@ def _save_state(**fields: Any) -> None:
     tmp.replace(state_path())
 
 
-# --- summarising -----------------------------------------------------------------------------
+# --- shaping ---------------------------------------------------------------------------------
 
 def _text_of(value: Any) -> str:
     if isinstance(value, str):
@@ -123,60 +158,277 @@ def _text_of(value: Any) -> str:
         return str(value)
 
 
-def fallback_summary(session_id: str) -> str:
-    """A deterministic note from the transcript: no model call, no cost."""
-    rows = store.transcript_tail(session_id, limit=80)
-    if not rows:
+_SYNTHETIC_MARKS = ("[OUT-OF-BAND", "[Context from the interrupted", "hermes-plugin-sections",
+                    "<!-- handoff from", "<!-- session handoff", "--- END OF CONTEXT SUMMARY",
+                    "[PRIOR CONTEXT")
+
+
+def _is_synthetic(text: str) -> bool:
+    """True for harness messages that are not the user talking (OOB markers, replays)."""
+    head = text.lstrip()[:80]
+    return any(mark in head for mark in _SYNTHETIC_MARKS)
+
+
+def _clean(text: str, limit: int) -> str:
+    """One line, markdown noise dropped, never longer than *limit*."""
+    line = re.sub(r"\s+", " ", text).strip()
+    line = re.sub(r"(\*\*|__|`)", "", line)
+    if len(line) > limit:
+        line = line[:limit].rstrip() + "…"
+    return line
+
+
+def _clamp(text: str, limit: int) -> str:
+    """Trim *text* to *limit* characters on a word boundary."""
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[: max(1, limit - 1)]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,;:-") + "…"
+
+
+def _lead(text: str, limit: int) -> str:
+    """First sentence of a reply, extended until it says something (≥40 chars)."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if s.strip()]
+    out = ""
+    for sentence in sentences[:3]:
+        out = f"{out} {sentence}".strip() if out else sentence
+        if len(out) >= 40:
+            break
+    return _clean(out or text, limit)
+
+
+# Section headings a model may emit, mapped onto the canonical keys.
+_HEADINGS = {
+    "summary": "summary", "brief summary": "summary", "goal": "summary",
+    "overview": "summary", "context": "summary",
+    "done": "done", "what was done": "done", "completed": "done", "work done": "done",
+    "remaining": "remaining", "what remains": "remaining", "remaining work": "remaining",
+    "next": "remaining", "next steps": "remaining", "open": "remaining", "todo": "remaining",
+    "limitations": "limitations", "caveats": "limitations", "notes": "limitations",
+    "references": "references", "relevant information": "references", "files": "references",
+}
+
+
+def _parse_sections(text: str) -> dict[str, str]:
+    """Split a markdown reply into the schema's sections; unknown headings are dropped."""
+    # A bold line standing alone is a heading too, and some replies use "Summary: ..." lines.
+    text = re.sub(r"(?m)^\s{0,3}\*\*(.+?)\*\*\s*:?\s*$", r"## \1", text)
+    sections: dict[str, list[str]] = {}
+    current: Optional[str] = None
+    for line in text.splitlines():
+        heading = re.match(r"^\s{0,3}#{1,4}\s*(.+?)\s*#*\s*$", line)
+        if heading:
+            key = _HEADINGS.get(_clean(heading.group(1), 60).rstrip(":").lower())
+            current = key
+            if key:
+                sections.setdefault(key, [])
+            continue
+        inline = re.match(r"^\s*(?:\*\*)?([A-Za-z][A-Za-z ]{2,24}?)(?:\*\*)?\s*:\s*(.+)$", line)
+        if inline:
+            key = _HEADINGS.get(_clean(inline.group(1), 26).lower())
+            if key:
+                sections.setdefault(key, []).append(inline.group(2))
+                current = key
+                continue
+        if current:
+            sections[current].append(line)
+    return {key: "\n".join(lines).strip() for key, lines in sections.items() if "\n".join(lines).strip()}
+
+
+def _para(text: str) -> str:
+    """Collapse a section body into one paragraph."""
+    return re.sub(r"\s+", " ", re.sub(r"(?m)^\s*[-*+]\s+", "", text)).strip()
+
+
+def _bullets(text: str) -> list[str]:
+    """Bullet lines of a section; a paragraph body is split into sentences instead."""
+    lines = [re.sub(r"^\s*[-*+]\s+", "", line).strip() for line in text.splitlines()]
+    items = [line for line in lines if line]
+    if len(items) == 1 and ";" in items[0]:
+        items = [part.strip() for part in items[0].split(";") if part.strip()]
+    return [f"- {item}" for item in items]
+
+
+def _fit(text: str) -> str:
+    """Clamp model output onto the handoff schema; "" when it carries none of the sections."""
+    sections = _parse_sections(text)
+    if not sections:
         return ""
-    asked: list[str] = []
+    out: list[str] = []
+    for key, title, mode in SCHEMA:
+        body = sections.get(key, "").strip()
+        if mode == "para":
+            body = _clamp(_para(body), BUDGETS[key]) if body else ""
+        else:
+            body = "\n".join(_bullets(body)[: 8 if key == "remaining" else 16]) if body else ""
+        if not body:
+            continue
+        out += [f"## {title}", body, ""]
+    return "\n".join(out).strip()[:MAX_NOTE_CHARS]
+
+
+def _is_error_output(text: str) -> bool:
+    """True only for a tool result that really failed (not an `"error": null`)."""
+    text = text.strip()
+    if text.startswith("{"):
+        try:
+            blob = json.loads(text)
+        except Exception:
+            blob = None
+        if isinstance(blob, dict):
+            if blob.get("error") or blob.get("is_error"):
+                return True
+            results = blob.get("results")
+            if isinstance(results, list):
+                return any(isinstance(r, dict) and r.get("error") for r in results)
+            return False
+    return text[:40].lower().startswith(("error", "traceback"))
+
+
+_URL_RE = re.compile(r"https?://[^\s)\]\"'<>`]+")
+
+
+def _clean_url(url: str) -> str:
+    """Cut escaped newlines and trailing punctuation off a URL scraped from JSON output."""
+    return url.split("\\")[0].rstrip(".,;:)]}\"'*_")
+
+
+def _scan(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Everything the note needs, read once from the transcript rows.
+
+    The walk covers the WHOLE session: a note built from the tail reports the last exchange
+    and forgets the work that came before it.
+    """
+    asks: list[str] = []
+    replies: list[str] = []
     files: list[str] = []
-    tools = 0
-    last_reply = ""
+    keys: list[str] = []
+    urls: list[str] = []
+    errors: list[str] = []
+    tool_counts: dict[str, int] = {}
     for row in rows:
         role = str(row.get("role") or "")
         text = _text_of(row.get("content")).strip()
-        if role == "user" and text:
-            line = text.splitlines()[0][:160]
-            if line and (not asked or asked[-1] != line):
-                asked.append(line)
-        elif role == "assistant" and text:
-            last_reply = text[-600:]
+        if role == "user" and text and not _is_synthetic(text):
+            line = _clean(text, 160)
+            if line and (not asks or asks[-1] != line):
+                asks.append(line)
+        elif role == "assistant" and text and not text.startswith("["):
+            line = _lead(text, 150)
+            if line and (not replies or replies[-1] != line):
+                replies.append(line)
+        elif role == "tool" and _is_error_output(text):
+            errors.append(_clean(text, 180))
         calls = row.get("tool_calls")
         for call in calls if isinstance(calls, list) else []:
-            tools += 1
-            try:
-                args = json.loads((call.get("function") or {}).get("arguments") or "{}")
-            except Exception:
-                continue
-            path = args.get("path") or args.get("file_path")
-            if isinstance(path, str) and path not in files:
-                files.append(path)
+            raw = call.get("function") or {}
+            fn = str(raw.get("name") or "tool")
+            args = raw.get("arguments")
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args or "{}")
+                except Exception:
+                    args = {}
+            # The deferred/batched invokers carry the real tool name inside the args.
+            payloads: list[dict[str, Any]] = [args] if isinstance(args, dict) else []
+            if fn in ("tool_call", "tool_call_batch") and isinstance(args, dict):
+                inner = args.get("calls")
+                if isinstance(inner, list) and inner and isinstance(inner[0], dict):
+                    fn = str(inner[0].get("name") or fn)
+                    inner_args = inner[0].get("arguments")
+                    if isinstance(inner_args, str):
+                        try:
+                            inner_args = json.loads(inner_args or "{}")
+                        except Exception:
+                            inner_args = None
+                    if isinstance(inner_args, dict):
+                        payloads = [inner_args]
+                elif args.get("name"):
+                    fn = str(args["name"])
+            tool_counts[fn] = tool_counts.get(fn, 0) + 1
+            for payload in payloads:
+                for key in ("path", "file_path", "filePath", "notebook_path"):
+                    value = payload.get(key)
+                    if isinstance(value, str) and value and value not in files:
+                        files.append(value)
+                file_key = payload.get("fileKey")
+                if isinstance(file_key, str) and file_key and file_key not in keys:
+                    keys.append(file_key)
+        for url in _URL_RE.findall(text):
+            url = _clean_url(url)
+            if url and len(url) <= 200 and url not in urls:
+                urls.append(url)
+    return {"asks": asks, "replies": replies, "files": files, "keys": keys,
+            "urls": urls, "errors": errors, "tool_counts": tool_counts}
 
-    parts = []
-    if asked:
-        parts += ["## Goal", *[f"- {item}" for item in asked[-6:]], ""]
-    if files:
-        parts += ["## Files", *[f"- `{item}`" for item in files[-12:]], ""]
-    if last_reply:
-        parts += ["## Next", "- Last thing said in the session:", "", "```text",
-                  last_reply.strip()[:600], "```", ""]
-    parts += ["## Open", f"- {tools} tool call(s) this tail; verify the state before continuing.", ""]
-    note = "\n".join(parts)
-    return note[:MAX_NOTE_CHARS]
+
+def _ledger(session_id: str, limit: int = 2500) -> str:
+    """A digest of every user request in the session, for the model prompt.
+
+    The side-question lease carries the live context, which a compaction has already replaced
+    with a summary of the early turns; this ledger is read from the stored transcript (compacted
+    rows included), so the first request is still in front of the model when it writes the note.
+    """
+    found = _scan(store.transcript(session_id))
+    asks = found["asks"]
+    if not asks:
+        return ""
+    if len(asks) > 12:
+        chosen = list(enumerate(asks))
+        body = "\n".join([f"{i + 1}. {t}" for i, t in chosen[:6]] + ["…"]
+                         + [f"{i + 1}. {t}" for i, t in chosen[-10:]])
+        head = (f"User requests, oldest first ({len(asks)} total; "
+                f"{len(asks) - 16} from the middle omitted):")
+    else:
+        body = "\n".join(f"{i + 1}. {ask}" for i, ask in enumerate(asks))
+        head = f"User requests, oldest first ({len(asks)} total):"
+    text = f"Session ledger, read from the stored transcript:\n{head}\n{body}"
+    extras: list[str] = []
+    if found["files"]:
+        extras.append("Files touched: " + ", ".join(found["files"][-8:]))
+    if found["keys"]:
+        extras.append("Figma keys: " + ", ".join(found["keys"][:2]))
+    if found["errors"]:
+        extras.append("Failures: " + " | ".join(found["errors"][-3:]))
+    with_extras = text + ("\n" + "\n".join(extras) if extras else "")
+    return (with_extras if len(with_extras) <= limit else text)[:limit]
+
+
+def _prompt_for(session_id: str) -> str:
+    """The rewrite prompt plus the whole-session ledger, when it fits the lease's 4096 bytes."""
+    ledger = _ledger(session_id)
+    if not ledger:
+        return _PROMPT
+    prompt = f"{_PROMPT}\n\n{ledger}"
+    return prompt if len(prompt) <= MAX_PROMPT_CHARS else _PROMPT
 
 
 def _summarize(ctx, session_id: str, token: Optional[str]) -> str:
-    """Model summary when the lease allows it, deterministic transcript note otherwise."""
+    """Rewrite the note with the model; "" when it could not be written this turn.
+
+    Only the model writes the note. A transcript digest that pastes the user's own words is
+    worse than a note one rewrite behind, so a failed attempt leaves the previous note in
+    place and the next turn retries.
+    """
+    if not token:
+        logger.warning("handoff: no side-question lease on this turn; note left as it was")
+        _save_state(note_attempts=int(_state().get("note_attempts") or 0) + 1)
+        return ""
     text = ""
-    if token:
-        try:
-            text = ctx.side_question(token, _PROMPT, timeout=SUMMARY_TIMEOUT) or ""
-        except Exception as exc:  # a failed courtesy call must not break the turn
-            logger.debug("handoff: side_question failed: %s", exc)
+    try:
+        text = _fit(ctx.side_question(token, _prompt_for(session_id),
+                                      timeout=SUMMARY_TIMEOUT) or "")
+    except Exception as exc:  # a failed courtesy call must not break the turn
+        logger.warning("handoff: side_question failed: %s", exc)
     if not text.strip():
-        text = fallback_summary(session_id)
-    if text.strip():
-        write_note(text)
+        logger.warning("handoff: the model reply carried none of the handoff sections")
+        _save_state(note_attempts=int(_state().get("note_attempts") or 0) + 1)
+        return ""
+    write_note(text)
+    _save_state(note_source="model", note_session=session_id, note_attempts=0)
     return text
 
 
@@ -226,9 +478,9 @@ def rotate_cli(args) -> int:
         print(f"reusing the session /rotate already created: {new_id}")
         _save_state(pending_id=None, pending_at=0)
     else:
-        note = read_note() or fallback_summary(old)
+        note = read_note()
         if not note.strip():
-            print("No handoff note yet: use a session for a few turns, then run this again.")
+            print("No model-written handoff note yet: use a session for a turn or two, then retry.")
             return 1
         body = f"<!-- handoff from {old or 'previous session'} -->\n\n{_strip_comments(note)}"
         try:
@@ -270,7 +522,7 @@ def rotate_cli(args) -> int:
 
 def register(ctx) -> None:
     def section(_info: Any = None) -> str:
-        return read_note()
+        return _strip_comments(read_note())
 
     try:
         ctx.register_system_prompt_section(SECTION_ID, section, position="after_memory",
@@ -284,14 +536,21 @@ def register(ctx) -> None:
         turns = (int(state.get("turns") or 0) + 1) if state.get("session_id") == session_id else 1
         _save_state(session_id=session_id, model=model, platform=platform, turns=turns,
                     cwd=os.getcwd())
-        if turns % EVERY_N_TURNS:
-            return
+        if turns % EVERY_N_TURNS and turns != 1:
+            # A session whose note never came from the model retries at the next turn,
+            # capped so a broken lease does not cost a full-context call on every turn.
+            if state.get("note_session") == session_id or int(state.get("note_attempts") or 0) >= 3:
+                return
         _summarize(ctx, session_id, side_question_token)
 
     def on_session_end(session_id: str = "", **_kw: Any) -> None:
-        text = fallback_summary(session_id)
-        if text:
-            write_note(text)
+        # Only the model writes the note. A session that ends before a rewrite keeps the
+        # previous model note instead of replacing it with a transcript digest.
+        state = _state()
+        if state.get("note_session") == session_id and note_path().exists():
+            return
+        logger.warning("handoff: session ended before the model wrote a note; keeping %s",
+                       note_path())
 
     ctx.register_hook("post_llm_call", on_post_llm)
     ctx.register_hook("on_session_end", on_session_end)

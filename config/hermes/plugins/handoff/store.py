@@ -36,6 +36,35 @@ def transcript_tail(session_id: str, limit: int = 80) -> list[dict[str, Any]]:
         db.close()
 
 
+def transcript(session_id: str, max_rows: int = 3000) -> list[dict[str, Any]]:
+    """Every row of a session, oldest first; [] when unreadable.
+
+    A note built from the tail alone reports the last exchange and forgets the rest of the
+    session, so the whole transcript is read here. Very long sessions keep the opening turns
+    and the recent tail and drop the middle, which still shows where the work started and
+    where it ended.
+    """
+    if not session_id:
+        return []
+    db = _db(read_only=True)
+    try:
+        try:
+            # DISPLAY (include_compacted): live rows plus the rows a compaction archived. The
+            # default ACTIVE view hides them, so a compressed session would hand the note a
+            # summary of its early turns instead of the turns themselves.
+            rows = db.get_messages(session_id, limit=None, include_compacted=True) or []
+        except TypeError:  # older store without the flag
+            rows = db.get_messages(session_id, limit=None) or []
+    except Exception:
+        return []
+    finally:
+        db.close()
+    if len(rows) > max_rows:
+        head = max_rows // 6
+        rows = rows[:head] + rows[-(max_rows - head):]
+    return rows
+
+
 def create_session(*, title: str | None = None, cwd: str | None = None,
                    source: str = "cli") -> str:
     """Mint an attachable session through the owner's ``session.create`` RPC.
