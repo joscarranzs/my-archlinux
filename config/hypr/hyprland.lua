@@ -95,8 +95,11 @@ for i = 1, 5 do
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
--- Look, theme and animations were generated from theme/*.json and belong to the
--- visual layer: deleted here, re-derived from the Figma file instead of ported.
+-- Colour: theme.lua is generated from theme/palette.json by scripts/theme/apply.py
+-- (window borders and the desktop background). Look and animations belonged to the
+-- deleted visual layer and are not rebuilt yet, so gaps and rounding are Hyprland's
+-- defaults until the new UI brings its own numbers.
+load("theme")
 
 -- Disable shadows to reduce GPU load on the iGPU.
 hl.config({ decoration = { shadow = { enabled = false } } })
