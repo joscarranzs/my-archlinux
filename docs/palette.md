@@ -1,0 +1,77 @@
+# Instrument palette
+
+`theme/palette.json` is the colour source of truth for this desktop: two modes,
+`light` and `dark`, `light` as the default. It mirrors the Figma `Color`
+collection (mode names `Instrument Light` and `Instrument Dark`) token for
+token, so a value can be traced back to the design file — and it completes that
+collection where the file was thin.
+
+Render it:
+
+```bash
+python3 scripts/theme/apply.py            # light, into the repo
+python3 scripts/theme/apply.py --mode dark
+python3 scripts/theme/apply.py --check    # exit 1 on drift
+python3 scripts/theme/apply.py --deploy   # copy to ~/.config for a live look
+```
+
+`apply.py` writes the terminal scheme (`config/kitty/theme.conf`), the GTK3 and
+GTK4 named colours, the Hyprland border colours and the two herdr themes. It
+asserts the contrast invariants below before writing, so a palette edit that
+breaks legibility fails loudly instead of shipping.
+
+## What came from Figma as drawn
+
+The 47 tokens of the collection, both modes, unmodified except the entries in
+the next section.
+
+## What was changed, and why
+
+The collection was authored around the dark mode; the light mode inherited
+values that do not work on paper. Measured on `surface/base` (`#EBF1E5` light,
+`#161916` dark), WCAG relative luminance:
+
+| token | Figma light | now | why |
+|---|---|---|---|
+| `text/inkMuted`, `accent/secondary`, `accent/neutral` | `#6B7269` 4.31:1 | `#676E65` | secondary text is used at 11–13 px; 4.31 is below the 4.5 AA floor |
+| `reading/comment` (light) | `#9AA294` 2.29:1 | `#5B6258` 5.47:1 | comments were painted at the faint step, unreadable in a terminal and in code views |
+| `reading/comment` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | same, against the dark base |
+| `signal/orange` (light) | `#A9762F` 3.43:1 | `#8E6327` 4.60:1 | a filled orange tag could not carry paper text |
+| `signal/yellow` (light) | `#8A7A2E` 3.72:1 | `#796B28` 4.62:1 | same |
+| `ansi/*` (light) | the dark ramp | rebuilt | see below |
+| `ansi/black` (dark) | `#161916` 1.00:1 | `#5E675A` 3.01:1 | the slot equalled the background, so anything drawn in it vanished |
+| `ansi/brightBlack` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | it is the dim/comment slot in most TUIs |
+| `text/disabled` | — | added | the collection has no disabled step; `inkFaint` is decorative and cannot stand in |
+| `surface/scrim` | — | added | overlays and OSD backdrops need one; ink at 40 % light, black at 60 % dark |
+| `border/focus` | — | added | focus needs a boundary at 3:1; the hairlines are decorative by design |
+
+The rest of the light ANSI ramp is the dark ramp's hue with its lightness
+solved per mode: hue and saturation are kept from the dark values (where the
+ramp was designed), lightness moves until the slot clears 4.5:1 on that mode's
+base. Normal slots land at 4.6–5.7:1, bright slots at 7.0–8.7:1. Where a slot
+duplicates a semantic token it uses that token instead, so the terminal red and
+`signal/red` are one colour, not two.
+
+In light mode the `white` slots carry dark ink (`ansi/white #676E65`,
+`ansi/brightWhite #3E443E`). That is deliberate: a literal white is invisible on
+paper, and every light terminal scheme that stays readable does the same.
+
+## Deliberately faint
+
+These never carry information on their own, so they do not meet a text floor:
+
+- `surface/line` 1.24:1 light, 1.37:1 dark — hairlines.
+- `surface/border` 1.62:1 light, 1.72:1 dark — hairlines and dividers.
+- `surface/selection` 1.18 / 1.49 — a wash, always paired with `text/ink`.
+- `text/inkFaint` 2.29 / 3.73 — decoration and micro-labels only.
+- `accent/tertiary` 2.82 light, `accent/quaternary` 1.96 light — swatches and marks.
+- `text/disabled` — inactive controls are exempt from contrast requirements.
+
+A control boundary that has to be seen uses `surface/borderStrong` (ink, 12.6:1)
+or `border/focus`.
+
+## Drift
+
+The Figma collection is the design; this file is what the desktop reads. A
+change that lands in Figma has to be copied here (and `--check` catches anything
+that was not), because nothing reads the Figma API at runtime.

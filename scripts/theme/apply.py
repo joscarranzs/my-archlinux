@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Render the Instrument palette onto every colour surface that outlives the UI.
+
+One source (theme/palette.json, two modes, light by default) becomes the files
+the rest of the desktop reads: the terminal scheme, the GTK named colours, the
+herdr themes and the Hyprland window borders. Geometry, fonts and behaviour are
+not touched — only colour.
+
+    apply.py                 render the default mode into the repo
+    apply.py --mode dark     render the other mode (hypr/gtk/kitty follow it)
+    apply.py --check         exit 1 if a rendered file drifted from the palette
+    apply.py --deploy        copy the rendered files to ~/.config (live preview)
+
+Nothing here guesses a value: every colour comes from the palette, and the
+contrast invariants are asserted before anything is written, so a palette edit
+that breaks legibility fails loudly instead of shipping.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+PALETTE = REPO / "theme" / "palette.json"
+
+# Rendered files: repo path -> what writes them.
+TARGETS = [
+    "config/kitty/theme.conf",
+    "config/gtk-3.0/gtk.css",
+    "config/gtk-4.0/gtk.css",
+    "config/hypr/theme.lua",
+    "config/herdr-app/themes/instrument-light.json",
+    "config/herdr-app/themes/instrument-dark.json",
+]
+
+
+def lum(hexrgb: str) -> float:
+    h = hexrgb.lstrip("#")[:6]
+    ch = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def mix(a: str, b: str, t: float) -> str:
+    ca = [int(a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    cb = [int(b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def invariants(p: dict[str, str], mode: str) -> list[str]:
+    """Colours that must stay readable. Decorative steps are exempt and listed."""
+    base = p["surface/base"]
+    text = ["text/ink", "text/inkBright", "text/inkSoft", "text/inkMuted"]
+    ansi = [f"ansi/{n}" for n in ("red", "green", "yellow", "blue", "magenta", "cyan", "white")]
+    ansi += [f"ansi/bright{n}" for n in ("Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White")]
+    signal = [k for k in p if k.startswith("signal/")]
+    bad = []
+    for k in text + ansi + signal:
+        r = contrast(p[k][:7], base)
+        if r < 4.5:
+            bad.append(f"{mode}: {k} {p[k]} is {r:.2f}:1 on surface/base, needs 4.50")
+    for k in ("border/focus", "surface/borderStrong"):
+        if contrast(p[k][:7], base) < 3.0:
+            bad.append(f"{mode}: {k} is {contrast(p[k][:7], base):.2f}:1, needs 3.00 as a boundary")
+    for s in signal:
+        r = contrast(p["onAccent/signal"], p[s])
+        if r < 4.5:
+            bad.append(f"{mode}: onAccent/signal on {s} is {r:.2f}:1, needs 4.50")
+    return bad
+
+
+def kitty(p: dict[str, str]) -> str:
+    slots = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    lines = [
+        "# Generated from theme/palette.json by scripts/theme/apply.py - do not edit.",
+        "# Background, foreground and the 16 ANSI slots come from the palette; the",
+        "# 232-255 grays are an interpolation of the same two ends so a TUI that asks",
+        "# for a 256-colour gray lands inside the palette instead of on xterm's.",
+        f"foreground {p['text/ink']}",
+        f"background {p['surface/base']}",
+        f"selection_foreground {p['text/ink']}",
+        f"selection_background {p['surface/selection']}",
+        f"cursor {p['accent/primary']}",
+        f"cursor_text_color {p['onAccent/primary']}",
+        f"url_color {p['reading/cyan']}",
+        "",
+    ]
+    for i, name in enumerate(slots):
+        lines.append(f"color{i} {p['ansi/' + name]}")
+    for i, name in enumerate(slots):
+        lines.append(f"color{i + 8} {p['ansi/bright' + name[0].upper() + name[1:]]}")
+    lines.append("")
+    for i in range(232, 256):
+        t = (i - 232) / 23
+        lines.append(f"color{i} {mix(p['surface/base'], p['text/ink'], t)}")
+    return "\n".join(lines) + "\n"
+
+
+GTK3_KEYS = {
+    "theme_fg_color": "text/ink",
+    "theme_text_color": "text/ink",
+    "theme_bg_color": "surface/base",
+    "theme_base_color": "surface/raised",
+    "theme_selected_bg_color": "accent/primary",
+    "theme_selected_fg_color": "onAccent/primary",
+    "theme_unfocused_fg_color": "text/inkMuted",
+    "theme_unfocused_text_color": "text/ink",
+    "theme_unfocused_bg_color": "surface/base",
+    "theme_unfocused_base_color": "surface/raised",
+    "theme_unfocused_selected_bg_color": "accent/secondary",
+    "theme_unfocused_selected_fg_color": "onAccent/primary",
+    "insensitive_fg_color": "text/disabled",
+    "insensitive_bg_color": "surface/raised",
+    "insensitive_base_color": "surface/raised",
+    "borders": "surface/border",
+    "unfocused_borders": "surface/line",
+    "content_view_bg": "surface/raised",
+    "text_view_bg": "surface/raised",
+    "warning_color": "signal/yellow",
+    "error_color": "signal/red",
+    "success_color": "signal/green",
+    "warning_fg_color": "onAccent/signal",
+    "warning_bg_color": "signal/yellow",
+    "error_fg_color": "onAccent/signal",
+    "error_bg_color": "signal/red",
+}
+
+GTK4_KEYS = {
+    "accent_color": "accent/primary",
+    "accent_bg_color": "accent/primary",
+    "accent_fg_color": "onAccent/primary",
+    "window_bg_color": "surface/base",
+    "window_fg_color": "text/ink",
+    "view_bg_color": "surface/raised",
+    "view_fg_color": "text/ink",
+    "headerbar_bg_color": "surface/raised",
+    "headerbar_fg_color": "text/ink",
+    "headerbar_border_color": "surface/border",
+    "headerbar_backdrop_color": "surface/base",
+    "headerbar_shade_color": "surface/line",
+    "sidebar_bg_color": "surface/base",
+    "sidebar_fg_color": "text/ink",
+    "sidebar_backdrop_color": "surface/base",
+    "sidebar_shade_color": "surface/line",
+    "secondary_sidebar_bg_color": "surface/base",
+    "secondary_sidebar_fg_color": "text/ink",
+    "secondary_sidebar_backdrop_color": "surface/base",
+    "secondary_sidebar_shade_color": "surface/line",
+    "card_bg_color": "surface/raisedHigh",
+    "card_fg_color": "text/ink",
+    "card_shade_color": "surface/line",
+    "dialog_bg_color": "surface/raised",
+    "dialog_fg_color": "text/ink",
+    "popover_bg_color": "surface/raised",
+    "popover_fg_color": "text/ink",
+    "thumbnail_bg_color": "surface/raisedHigh",
+    "thumbnail_fg_color": "text/ink",
+    "success_color": "signal/green",
+    "warning_color": "signal/yellow",
+    "error_color": "signal/red",
+    "destructive_color": "signal/red",
+    "success_bg_color": "signal/green",
+    "success_fg_color": "onAccent/signal",
+    "warning_bg_color": "signal/yellow",
+    "warning_fg_color": "onAccent/signal",
+    "error_bg_color": "signal/red",
+    "error_fg_color": "onAccent/signal",
+    "destructive_bg_color": "signal/red",
+    "destructive_fg_color": "onAccent/signal",
+}
+
+
+def gtk3(p: dict[str, str]) -> str:
+    head = """/* Generated from theme/palette.json by scripts/theme/apply.py - do not edit.
+ *
+ * Adwaita reads its colours from these named colours, so redefining them puts a
+ * GTK3 app on this palette without replacing the theme: geometry, widget
+ * behaviour and every other style stay Adwaita's, only the ink changes.
+ *
+ * Only colours are defined here. Geometry belongs to the theme, and a rule that
+ * re-draws a widget's internals is what breaks a GTK app on the next release.
+ */
+"""
+    body = "".join(f"@define-color {k} {p[v]};\n" for k, v in GTK3_KEYS.items())
+    tail = """
+window, dialog, .background {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+}
+
+headerbar, .titlebar {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+  border-color: @borders;
+}
+
+.view, treeview.view, textview text, popover, menu {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+}
+
+.view:selected, treeview.view:selected, row:selected, list row:selected {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}
+"""
+    return head + body + tail
+
+
+def gtk4(p: dict[str, str]) -> str:
+    head = """/* Generated from theme/palette.json by scripts/theme/apply.py - do not edit.
+ *
+ * libadwaita and GTK4 read their colours from these named colours, so
+ * redefining them puts a GTK4 app on this palette while every widget keeps
+ * Adwaita's geometry and behaviour.
+ *
+ * Only colours are defined here: a rule re-drawing a widget's internals is what
+ * breaks a GTK app on the next release.
+ */
+"""
+    return head + "".join(f"@define-color {k} {p[v]};\n" for k, v in GTK4_KEYS.items())
+
+
+def hypr(p: dict[str, str], mode: str) -> str:
+    return (
+        f"-- Generated from theme/palette.json by scripts/theme/apply.py ({mode}) - do not edit.\n"
+        "hl.config({\n"
+        "    general = {\n"
+        f"        [\"col.active_border\"] = \"{p['accent/primary']}\",\n"
+        f"        [\"col.inactive_border\"] = \"{p['surface/border']}\",\n"
+        "    },\n"
+        "})\n"
+    )
+
+
+def herdr(p: dict[str, str], mode: str) -> str:
+    slots = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    theme = {
+        "background": p["surface/base"],
+        "foreground": p["text/ink"],
+        "selection": p["surface/selection"],
+        "cursor": p["accent/primary"],
+        "ansi": [p["ansi/" + s] for s in slots]
+        + [p["ansi/bright" + s[0].upper() + s[1:]] for s in slots],
+        "colors": {
+            "background": p["surface/base"],
+            "foreground": p["text/ink"],
+            "surface": p["surface/raised"],
+            "popover": p["surface/raisedHigh"],
+            "raised": p["surface/raised"],
+            "hover": p["surface/selection"],
+            "border": p["surface/border"],
+            "input": p["surface/base"],
+            "muted": p["text/inkMuted"],
+            "dim": p["text/inkFaint"],
+            "accent": p["accent/primary"],
+            "accent_foreground": p["onAccent/primary"],
+            "ring": p["border/focus"],
+            "working": p["signal/yellow"],
+            "blocked": p["signal/red"],
+            "done": p["signal/green"],
+            "idle": p["surface/line"],
+            "unknown": p["surface/line"],
+        },
+    }
+    return json.dumps(theme, indent=2) + "\n"
+
+
+def render(mode: str) -> dict[str, str]:
+    palette = json.loads(PALETTE.read_text())
+    modes = palette["modes"]
+    p = modes[mode]
+    return {
+        "config/kitty/theme.conf": kitty(p),
+        "config/gtk-3.0/gtk.css": gtk3(p),
+        "config/gtk-4.0/gtk.css": gtk4(p),
+        "config/hypr/theme.lua": hypr(p, mode),
+        "config/herdr-app/themes/instrument-light.json": herdr(modes["light"], "light"),
+        "config/herdr-app/themes/instrument-dark.json": herdr(modes["dark"], "dark"),
+    }
+
+
+def ensure_wiring() -> list[str]:
+    """A generated file nobody includes is dead weight: keep the include and the mode."""
+    notes = []
+    kitty = REPO / "config/kitty/kitty.conf"
+    text = kitty.read_text()
+    if "include theme.conf" not in text:
+        text = text.replace("# Copy on select", "# Theme (generated by scripts/theme/apply.py)\ninclude theme.conf\n\n# Copy on select", 1)
+        kitty.write_text(text)
+        notes.append("kitty.conf: restored `include theme.conf`")
+    for path in ("config/gtk-3.0/settings.ini", "config/gtk-4.0/settings.ini"):
+        f = REPO / path
+        text = f.read_text()
+        new = re.sub(r"gtk-application-prefer-dark-theme=\d", "gtk-application-prefer-dark-theme=0", text)
+        if new != text:
+            f.write_text(new)
+            notes.append(f"{path}: Adwaita light")
+    return notes
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--mode", default=None, help="light (default) or dark; overrides the palette default")
+    ap.add_argument("--check", action="store_true", help="report drift, write nothing")
+    ap.add_argument("--deploy", action="store_true", help="copy the rendered files into ~/.config")
+    args = ap.parse_args()
+
+    palette = json.loads(PALETTE.read_text())
+    mode = args.mode or palette.get("default", "light")
+    if mode not in palette["modes"]:
+        print(f"unknown mode {mode!r}; palette has {list(palette['modes'])}", file=sys.stderr)
+        return 2
+
+    bad = []
+    for m, values in palette["modes"].items():
+        bad += invariants(values, m)
+    if bad:
+        print("palette breaks its own invariants:", file=sys.stderr)
+        for line in bad:
+            print("  " + line, file=sys.stderr)
+        return 1
+
+    files = render(mode)
+    drift = [rel for rel, body in files.items()
+             if not (REPO / rel).exists() or (REPO / rel).read_text() != body]
+    if args.check:
+        for rel in drift:
+            print(f"drift: {rel}")
+        print(f"mode {mode} · {len(files) - len(drift)}/{len(files)} in sync")
+        return 1 if drift else 0
+
+    for rel, body in files.items():
+        path = REPO / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+    for note in ensure_wiring():
+        print(note)
+    print(f"rendered {len(files)} files · mode {mode} · {len(drift)} changed")
+
+    if args.deploy:
+        deploy = list(files) + ["config/gtk-3.0/settings.ini", "config/gtk-4.0/settings.ini"]
+        for rel in deploy:
+            live = Path.home() / ".config" / rel[len("config/"):]
+            live.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO / rel, live)
+            print(f"deployed {live}")
+        print("reload: hyprctl reload · open a new terminal · restart GTK apps")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
