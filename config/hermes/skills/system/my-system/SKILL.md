@@ -113,7 +113,10 @@ logind drop-ins only take effect on reboot.
   exists at `~/.local/share/hermes/skills` on branch `skills` of the same repo. The two copies
   drift: a skill edit must be written to both (`~/.hermes/skills/<cat>/<name>/` and
   `~/.local/share/hermes/skills/config/hermes/skills/<cat>/<name>/`), and the worktree copy is the
-  one that gets committed and pushed. Bundled skills were deleted with
+  one that gets committed and pushed. **`rsync` is not installed**: bulk-sync with Python
+  `shutil.copytree(..., dirs_exist_ok=True)` per skill directory, skipping the live-only
+  housekeeping (`.hub`, `.locks`, `.bundled_manifest`, `.curator_*`, `.usage.json*`), then
+  `git add -A config/hermes/skills` in the worktree. Bundled skills were deleted with
   `hermes skills opt-out --remove`, so `hermes skills list` shows local skills plus `hermes-agent`.
   Details in `references/hermes.md`.
 
