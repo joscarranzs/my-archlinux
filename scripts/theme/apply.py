@@ -233,6 +233,8 @@ def gtk4(p: dict[str, str]) -> str:
 
 
 def hypr(p: dict[str, str], mode: str) -> str:
+    # background_color is what the compositor paints before anything else draws;
+    # with no wallpaper renderer on this branch it is the desktop itself.
     return (
         f"-- Generated from theme/palette.json by scripts/theme/apply.py ({mode}) - do not edit.\n"
         "hl.config({\n"
@@ -240,6 +242,7 @@ def hypr(p: dict[str, str], mode: str) -> str:
         f"        [\"col.active_border\"] = \"{p['accent/primary']}\",\n"
         f"        [\"col.inactive_border\"] = \"{p['surface/border']}\",\n"
         "    },\n"
+        f"    misc = {{ background_color = \"{p['surface/base']}\" }},\n"
         "})\n"
     )
 

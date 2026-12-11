@@ -4,4 +4,5 @@ hl.config({
         ["col.active_border"] = "#292929",
         ["col.inactive_border"] = "#B9C0B3",
     },
+    misc = { background_color = "#EBF1E5" },
 })
