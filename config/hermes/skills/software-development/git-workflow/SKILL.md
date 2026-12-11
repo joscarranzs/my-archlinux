@@ -67,7 +67,9 @@ Always start with the preflight; it is read-only and prints everything the commi
    obvious from the diff. No co-author trailers unless asked.
 5. **Push and verify, always.** `git push origin <branch>`, then
    `git fetch -q origin <branch> && git rev-parse HEAD origin/<branch>` — both hashes must
-   match. A push that printed nothing is not a verified push.
+   match. A push that printed nothing is not a verified push. When the commit adds or moves
+   files, read the remote tree too (`git ls-tree -r --name-only origin/<branch> | grep -c
+   <pattern>`): equal hashes prove the commit landed, not that the content you meant is in it.
 6. **PRs over SSH via `gh`**: `gh pr create --fill --base <default>` only after the push
    verifies; `gh pr checks <n>` for the state. Do not force-push a branch under review.
 7. **Report** the commit sha, the branch, and whether the push is verified.

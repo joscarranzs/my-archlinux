@@ -17,6 +17,10 @@ Turns a finished system into what production and the client actually need: optim
 WebP/PDF exports, one token source of truth, and a short doc that says what each variable is
 for. It does not redesign anything and does not invent tokens the design did not use.
 
+When the destination is a Figma file rather than a repo, ship the same tokens as Figma variable
+collections plus text styles (one mode per theme) instead of a JSON-only package — see
+`figma_mcp_design` (its tokens-and-modes reference holds the collection layout).
+
 ## When to Use
 
 - "prepara la entrega", "exporta los assets", "pasa los tokens a dev"

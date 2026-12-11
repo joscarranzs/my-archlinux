@@ -44,7 +44,7 @@ conversion is a rebuild, not a copy. It does not animate the video version
 | Export PDF | `python3 scripts/deck_to_pdf.py deck.html --out deck.pdf` |
 | Page count | `pdfinfo deck.pdf \| rg Pages` |
 | Pages to images | `pdftoppm -png -r 60 deck.pdf /tmp/slide` |
-| PPTX (lossy) | `soffice --headless --convert-to pptx deck.pdf` |
+| PPTX via LibreOffice | `soffice --headless --convert-to pptx deck.pdf` — rebuild, see step 6 |
 | Editable PPTX | `uv run --with python-pptx python build_deck.py` |
 | Slide size | 16:9 → 1280×720 px or 13.333×7.5 in, margin 0 |
 | One slide preview | `chromium --headless --screenshot=/tmp/s.png --window-size=1280,720 deck.html#s3` |
@@ -64,9 +64,11 @@ conversion is a rebuild, not a copy. It does not animate the video version
    headless and checks the page count matches the number of sections.
 5. **Look at every page**: `pdftoppm -png -r 60` then `vision_analyze` on the images. Overflowing
    text, orphan headings and cut tables are what a deck review is for.
-6. **Decide the PPTX path honestly.** `soffice --convert-to pptx` on a PDF yields pictures and
-   approximate text boxes: fine as a handout, bad as a template. If the client will edit, rebuild
-   with `python-pptx` (one slide object per section, real text boxes) and state what changed.
+6. **Decide the PPTX path honestly.** `soffice --headless --convert-to pptx deck.pdf` is a
+   conversion, not a copy: open the result on one slide before promising anything, because what
+   LibreOffice produces from a PDF is neither the original layout nor editable text at the same
+   positions. If the client will edit, rebuild with `python-pptx` (one slide object per section,
+   real text boxes) and say what changed.
 7. **Speaker notes** live in `<aside class="notes">` and are exported with the script's
    `--notes` flag into a `.md` next to the PDF — PDF itself carries no notes.
 8. **Name and version** `deck-v3.pdf` by date, not `final-final`, and keep the HTML as the

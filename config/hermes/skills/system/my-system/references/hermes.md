@@ -22,17 +22,28 @@ Use `hermes config set KEY VAL`; never hand-edit `config.yaml`.
 
 One local plugin, versioned in the dotfiles repo and symlinked into place:
 
-- `handoff` — `config/hermes/plugins/handoff` → `~/.hermes/plugins/handoff`. Rolling session
-  handoff: every 5 turns it asks the session's own model, through the `post_llm_call` lease, to
-  rewrite `~/.hermes/handoff.md`; at session end it rewrites the same file from the transcript
-  with no model call; the note is registered as a system prompt section, so every new session
-  starts with it. `/rotate [title]` rewrites the note now and points at `/new` (a slash command
-  cannot switch the live session); `hermes rotate` mints a session through the gateway's
-  `session.create` RPC — a row written straight into SessionDB has no creation receipt and
-  resumes as `error: not_found` — seeds the note as its first message, deletes the old session
-  and re-execs into the new chat. State in `~/.hermes/handoff-state.json`. Needs the
-  `llm.side_question` capability granted (`hermes plugins capabilities handoff`); without it the
-  deterministic note still works.
+- `handoff` — `config/hermes/plugins/handoff` → `~/.hermes/plugins/handoff`. Manual session
+  handoff: `/note` is the only writer and the only trigger (the name `/handoff` is taken by a
+  built-in Hermes command and the loader silently skips a colliding plugin command). It asks the
+  session's own model, through the `side_question` lease, to rewrite `~/.hermes/handoff.md` from
+  the whole transcript
+  (Summary ≤300 / Done 200–500 / Remaining / Limitations ≤300 / References, in English, prose —
+  the prompt forbids quoting the user verbatim). Nothing is written automatically and no path
+  substitutes a transcript digest. The note is registered as a system prompt section, so every
+  new session starts with it, whatever its last update was. `/note -n` (o `--new`) la empieza de
+  cero: ignora la nota vieja que este chat lleva en el prompt y solo cubre la sesión actual.
+  `hermes rotate` mints a session
+  through the gateway's `session.create` RPC — a row written straight into SessionDB has no
+  creation receipt and resumes as `error: not_found` — seeds the note as it stands (no rewrite),
+  deletes the old session and re-execs into the new chat. State in `~/.hermes/handoff-state.json`,
+  kept current by a bookkeeping `post_llm_call` hook that makes no model call.
+  Needs the `llm.side_question` capability granted (`hermes plugins capabilities handoff`);
+  without it `/note` writes nothing. Los hooks (`post_llm_call`) se cargan en el proceso de la
+  sesión, así que un cambio en `__init__.py` entra en el próximo chat; los **comandos** los sirve
+  el gateway de larga vida (`commands.catalog`), de modo que añadir o renombrar un comando exige
+  recargarle los plugins (`gateway.control_socket.reload_gateway_plugins`, o `hermes gateway
+  restart`) y reabrir el TUI para que repida el catálogo — el TUI no tiene tabla propia de
+  comandos de plugin.
 
 `hermes config get plugins.enabled` is `[handoff]`, and `~/.hermes/plugins/` otherwise holds only
 `.install-metadata.json` (catalog provenance). The four earlier plugins (`improve-prompt`,

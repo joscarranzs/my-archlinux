@@ -60,7 +60,9 @@ for what the request does not already answer.
 
 1. **Extract the contract before writing.** Trigger phrases, exact inputs, exact
    outputs, and one command that proves success. If the flow just ran in this session,
-   take the commands verbatim from the transcript — real flags, real paths.
+   take the commands verbatim from the transcript — real flags, real paths. For a CLI,
+   `--help` on the installed version outranks its docs page: quote the flags from the binary
+   that is actually there, and note the version the skill was written against.
 2. **Fold in, don't duplicate.** `skills_list`, then `skill_view` on any candidate. If a
    skill already covers the topic, extend it with `skill_manage` patch or write_file.
    A near-duplicate splits routing between two skills and both go stale.
@@ -68,7 +70,10 @@ for what the request does not already answer.
    existing library, say which ones are already ~60% covered, fold those into the owning skill
    as steps/pitfalls, and create only the rest. Every new skill needs a trigger that a
    neighbour does not also satisfy — two skills answering "petición vaga" compete for the same
-   turn and both get worse. Report the fold table before writing anything.
+   turn and both get worse. Report the fold table before writing anything. Organise the batch by
+   the OUTPUTS the user must produce (a page, a deck, a video, a diff), not by the source
+   product's feature tree: one HTML source can carry three deliveries, while a skill per UI tab
+   is a library nobody can route.
 3. **Pick the layout.**
    - One procedure, no code → SKILL.md only, ~100 lines.
    - Deterministic code you would otherwise retype → `scripts/`, invoked from the body.
@@ -127,6 +132,16 @@ for what the request does not already answer.
   "every token present" check reports drift on correct output. Assert the expectations you
   name (`--key surface.border`) and leave "is everything regenerated" to the generator's own
   `--check`.
+- **A check that reports on a failure it cannot see.** A page count catches a split or merged
+  slide, not text overflowing a fixed-height one; a structure pass catches form, not meaning.
+  Name the blind spot in the script's output and in the skill text, then run the check once on
+  a case that must FAIL: if it goes green, the claim is wrong, not the fixture. An over-claiming
+  validator is worse than none, because the green check gets trusted.
+- **Building on the user's uncertain name for a feature.** When they say "slow motion or
+  something like that", resolve the product's own term first — its docs, its `--help`, its
+  editor menu — and use that in the body and in the triggers. A skill written around a guessed
+  name sends the next agent looking for an API that does not exist, and its trigger misses the
+  real one.
 - **Secrets in the body.** Name the env var, never the value.
 - **`references/` files nothing points at.** The body must say when to load each one,
   or it costs disk and never loads.

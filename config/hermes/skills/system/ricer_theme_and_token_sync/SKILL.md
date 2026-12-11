@@ -48,6 +48,10 @@ source, regenerates, and proves there is no drift.
 | Greeter | SDDM artwork under the theme tree |
 | GTK/Qt | `~/.config/gtk-3.0/gtk.css` / qt5ct or kdeglobals |
 
+Figma is a mirror surface, not a source: the same `theme/*.json` become Figma variable
+collections and text styles so designs can be built on the real tokens. Mirror one way only —
+never copy a Figma value back into `theme/*.json` by hand. Procedure: the `figma_mcp_design` skill and its tokens-and-modes reference.
+
 ## Procedure
 
 1. **Measure drift first**: `./scripts/theme/apply-theme.py --check` from `~/.dotfiles`.
