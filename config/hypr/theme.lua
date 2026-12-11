@@ -2,7 +2,7 @@
 hl.config({
     general = {
         ["col.active_border"] = "#E8EDE3",
-        ["col.inactive_border"] = "#3C423A",
+        ["col.inactive_border"] = "#3B423A",
     },
-    misc = { background_color = "#161916" },
+    misc = { background_color = "#151A14" },
 })

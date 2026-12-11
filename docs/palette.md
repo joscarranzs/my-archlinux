@@ -41,8 +41,8 @@ values that do not work on paper. Measured on `surface/base` (`#EBF1E5` light,
 | `text/inkMuted`, `accent/secondary`, `accent/neutral` | `#6B7269` 4.31:1 | `#676E65` | secondary text is used at 11–13 px; 4.31 is below the 4.5 AA floor |
 | `reading/comment` (light) | `#9AA294` 2.29:1 | `#5B6258` 5.47:1 | comments were painted at the faint step, unreadable in a terminal and in code views |
 | `reading/comment` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | same, against the dark base |
-| `signal/orange` (light) | `#A9762F` 3.43:1 | `#8E6327` 4.60:1 | a filled orange tag could not carry paper text |
-| `signal/yellow` (light) | `#8A7A2E` 3.72:1 | `#796B28` 4.62:1 | same |
+| `signal/orange` (light) | `#A9762F` 3.43:1 | `#875808` 5.32:1 | a filled orange tag could not carry paper text |
+| `signal/yellow` (light) | `#8A7A2E` 3.72:1 | `#72630F` 5.20:1 | same |
 | `ansi/*` (light) | the dark ramp | rebuilt | see below |
 | `ansi/black` (dark) | `#161916` 1.00:1 | `#5E675A` 3.01:1 | the slot equalled the background, so anything drawn in it vanished |
 | `ansi/brightBlack` (dark) | `#6E756A` 3.73:1 | `#7C8478` 4.58:1 | it is the dim/comment slot in most TUIs |
@@ -60,6 +60,31 @@ duplicates a semantic token it uses that token instead, so the terminal red and
 In light mode the `white` slots carry dark ink (`ansi/white #676E65`,
 `ansi/brightWhite #3E443E`). That is deliberate: a literal white is invisible on
 paper, and every light terminal scheme that stays readable does the same.
+
+## Second pass: substance
+
+The first pass only fixed what failed. The second one rebuilt the palette so it stops
+reading as a grey floor with a few accents:
+
+- **Signals carry chroma now.** Each was placed in OKLCH at the *minimum* lightness that
+  clears 4.75:1 against its base, then given as much chroma as that lightness allows
+  before leaving sRGB — around C 0.10–0.11 at L 0.50 in light, C 0.13 at L 0.62 in dark.
+  Pastel stops being an accident of the contrast floor and becomes a defended value.
+- **Dark surfaces take the paper's tint.** `#161916` measured C 0.007 — a grey with a
+  green whisper, which is why dark looked flat next to light. They keep the drawn
+  lightness and carry C 0.012–0.016 at hue 141, so elevation reads as ink under a lamp.
+- **Two rungs were missing between “surface” and “state”.** `surface/hover` and
+  `surface/pressed` sit at fixed steps below the base (light L 0.925 / 0.912, dark
+  0.268 / 0.300). Controls no longer invent their own blend.
+- **Five washes.** `signal/<role>Wash` is the signal at 14 % over the base — the tag
+  recipe the sheet documents (1 px stroke in the hue, 14 % fill, label in ink). They are
+  declared non-text, so the 4.5 floor does not apply to them and the label over a wash is
+  still `text/ink`.
+- **ANSI rebuilt on the new signals**, normal slots at 4.75:1 and bright ones at 7:1,
+  with the four neutral slots taken from the text ladder instead of solved.
+
+The palette is 57 tokens per mode. The table above records the first pass; where the two
+disagree, `theme/palette.json` is the value in force.
 
 ## Deliberately faint
 

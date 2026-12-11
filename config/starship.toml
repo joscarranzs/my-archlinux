@@ -11,7 +11,7 @@ command_timeout = 1500
 
 [character]
 success_symbol = "[❯](bold #E8EDE3)"
-error_symbol = "[❯](bold #C9877A)"
+error_symbol = "[❯](bold #CB6856)"
 
 [directory]
 truncation_length = 4
@@ -50,12 +50,12 @@ style = "bold #E8EDE3"
 
 [nodejs]
 symbol = " "
-style = "bold #C6BC85"
+style = "bold #9D8800"
 
 [rust]
 symbol = " "
-style = "bold #C9877A"
+style = "bold #CB6856"
 
 [golang]
 symbol = " "
-style = "bold #7FB7B4"
+style = "bold #06999A"

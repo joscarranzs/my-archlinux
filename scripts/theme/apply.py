@@ -59,7 +59,9 @@ def invariants(p: dict[str, str], mode: str) -> list[str]:
     text = ["text/ink", "text/inkBright", "text/inkSoft", "text/inkMuted"]
     ansi = [f"ansi/{n}" for n in ("red", "green", "yellow", "blue", "magenta", "cyan", "white")]
     ansi += [f"ansi/bright{n}" for n in ("Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White")]
-    signal = [k for k in p if k.startswith("signal/")]
+    # A wash is a 14 % tint of its signal on the base: it is never text, so the
+    # 4.5 floor does not apply to it (the label over a wash is text/ink).
+    signal = [k for k in p if k.startswith("signal/") and not k.endswith("Wash")]
     bad = []
     for k in text + ansi + signal:
         r = contrast(p[k][:7], base)
