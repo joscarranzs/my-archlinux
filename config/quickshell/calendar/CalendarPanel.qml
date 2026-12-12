@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 
 // The calendar as 04 · Panels draws it: the month and its two chevrons on one
 // ruled line, the weekday initials under them, then a seven-column grid of 36 px
@@ -34,7 +33,6 @@ Item {
     readonly property int lead: (month.getDay() + 6) % 7
     readonly property int daysInMonth: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
     readonly property int rows: Math.max(5, Math.ceil((lead + daysInMonth) / columns))
-    readonly property int gridWidth: columns * cell + (columns - 1) * a.calendarCellGap
     readonly property int gridHeight: rows * cell + (rows - 1) * a.calendarCellGap
     readonly property int gridTop: pad + a.calendarHeaderHeight + a.calendarHeaderGap
                                    + a.calendarWeekdayHeight + a.calendarGridGap
@@ -73,63 +71,31 @@ Item {
     }
 
     // ── the card ────────────────────────────────────────────────────────────
-    // surface/raised over the desktop, the hairline in surface/raisedHigh: the
-    // sheet's own edge measures 1.24:1 against its paper and this pair 1.21:1,
-    // so the outline reads at the same weight without borrowing the sheet's ink.
+    // surface/raised with the 1 px ink edge the sheet draws and the launcher
+    // already uses. The palette's surface/border is 1.21:1 on this fill, so as an
+    // outline it is decoration that cannot be seen.
     Rectangle {
         anchors.fill: parent
         radius: a.radiusXl
         color: a.surfaceRaised
         border.width: a.hairline
-        border.color: a.surfaceRaisedHigh
+        border.color: a.textInk
     }
 
     // ── the month line ──────────────────────────────────────────────────────
-    Item {
-        id: previous
+    // Positioned off `width`, not `implicitWidth`: the panel is 312 today, and a
+    // caller that sizes it otherwise would otherwise leave the glyph off the edge.
+    Chevron {
         x: panel.pad
         y: panel.pad
-        width: a.calendarIcon
-        height: a.calendarHeaderHeight
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -a.spaceXs
-            radius: a.radiusSm
-            color: a.surfaceHover
-            opacity: previousArea.containsMouse ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: a.motionFast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: a.curveStandard
-                }
-            }
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: "chevron_left"
-            color: a.textInk
-            font.family: a.fontIcons
-            font.pixelSize: a.calendarIcon
-            font.weight: Font.DemiBold
-        }
-
-        MouseArea {
-            id: previousArea
-            anchors.fill: parent
-            anchors.margins: -a.spaceXs
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.shift(-1)
-        }
+        glyph: "chevron_left"
+        onTriggered: panel.shift(-1)
     }
 
     Text {
         x: panel.pad
         y: panel.pad
-        width: panel.implicitWidth - 2 * panel.pad
+        width: panel.width - 2 * panel.pad
         height: a.calendarHeaderHeight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -139,8 +105,9 @@ Item {
         font.pixelSize: a.sizeCaption
         font.weight: Font.Medium
 
-        // The title is the way back to the month you are in, without a button
-        // the sheet does not draw.
+        // The title is the way back to the month you are in, without a button the
+        // sheet does not draw. The chevrons come later in the stack, so their own
+        // targets win where the boxes meet.
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -148,45 +115,11 @@ Item {
         }
     }
 
-    Item {
-        id: next
-        x: panel.implicitWidth - panel.pad - a.calendarIcon
+    Chevron {
+        x: panel.width - panel.pad - a.calendarIcon
         y: panel.pad
-        width: a.calendarIcon
-        height: a.calendarHeaderHeight
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -a.spaceXs
-            radius: a.radiusSm
-            color: a.surfaceHover
-            opacity: nextArea.containsMouse ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: a.motionFast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: a.curveStandard
-                }
-            }
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: "chevron_right"
-            color: a.textInk
-            font.family: a.fontIcons
-            font.pixelSize: a.calendarIcon
-            font.weight: Font.DemiBold
-        }
-
-        MouseArea {
-            id: nextArea
-            anchors.fill: parent
-            anchors.margins: -a.spaceXs
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.shift(1)
-        }
+        glyph: "chevron_right"
+        onTriggered: panel.shift(1)
     }
 
     // ── weekday initials ────────────────────────────────────────────────────
@@ -229,7 +162,9 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: a.calendarDayRadius
+                // The sheet's 8 px cell radius is radius.lg; a second token for
+                // the same number is one more way for the two to drift.
+                radius: a.radiusLg
                 color: parent.current ? a.accent : "transparent"
             }
 

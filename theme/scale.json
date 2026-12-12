@@ -51,7 +51,6 @@
     "gridGap": 10,
     "cell": 36,
     "cellGap": 2,
-    "dayRadius": 8,
     "icon": 16
   },
   "provenance": {

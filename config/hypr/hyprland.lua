@@ -122,6 +122,10 @@ hl.exec_cmd(home .. "/.scripts/session/wallpaper.sh &")
 -- toggles the running instance over IPC instead of spawning one per press.
 hl.exec_cmd(home .. "/.scripts/session/launcher.sh &")
 
+-- Calendar (Quickshell): the month panel, started hidden for the same reason —
+-- the clock's click finds a live IPC instead of paying a cold start.
+hl.exec_cmd(home .. "/.scripts/session/calendar.sh &")
+
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")

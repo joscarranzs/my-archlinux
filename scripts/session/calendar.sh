@@ -33,6 +33,8 @@ if ! running; then
     done
 fi
 
-if [ "${1:-}" = "toggle" ]; then
-    qs ipc -c "$CONFIG" call calendar toggle
-fi
+case "${1:-}" in
+    open)   qs ipc -c "$CONFIG" call calendar open ;;
+    close)  qs ipc -c "$CONFIG" call calendar close ;;
+    toggle) qs ipc -c "$CONFIG" call calendar toggle ;;
+esac

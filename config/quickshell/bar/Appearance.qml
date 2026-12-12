@@ -87,7 +87,6 @@ QtObject {
     readonly property int calendarGridGap: 10
     readonly property int calendarCell: 36
     readonly property int calendarCellGap: 2
-    readonly property int calendarDayRadius: 8
     readonly property int calendarIcon: 16
 
     // Type

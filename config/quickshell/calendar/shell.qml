@@ -18,7 +18,7 @@ ShellRoot {
         release.stop()
         backdrop.held = false
         opened = true
-        focus.tries = 0
+        keys.tries = 0
         focusRetry.running = true
     }
 
@@ -174,9 +174,11 @@ ShellRoot {
         }
 
         // A layer surface is mapped after Component.onCompleted, so the first
-        // forceActiveFocus can report false; retry until the field takes it.
+        // forceActiveFocus can report false; retry until the key layer takes it.
+        // The id is `keys`: an id named `focus` next to the `focus` property is a
+        // name the next reader has to resolve twice.
         Item {
-            id: focus
+            id: keys
             anchors.fill: parent
             focus: shell.opened
             property int tries: 0
@@ -205,8 +207,8 @@ ShellRoot {
             running: false
 
             onTriggered: {
-                focus.forceActiveFocus()
-                if (focus.activeFocus || ++focus.tries > 25)
+                keys.forceActiveFocus()
+                if (keys.activeFocus || ++keys.tries > 25)
                     running = false
             }
         }
