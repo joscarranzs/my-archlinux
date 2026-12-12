@@ -53,7 +53,11 @@ if [ -d "$FONT_SRC" ]; then
 fi
 
 if [ "${1:-}" = "--activate" ]; then
-    cp -n "$CONF" "$CONF.bak" 2>/dev/null || true
+    # The backup must NOT live in /etc/sddm.conf.d: SDDM reads every file in that
+    # directory, and a copy named 30-theme.conf.bak sorts after 30-theme.conf and
+    # wins, which pins the greeter to the theme the backup still names.
+    install -d /etc/sddm-backups
+    cp -n "$CONF" "/etc/sddm-backups/30-theme.conf.$(date +%F-%H%M)" 2>/dev/null || true
     sed -i 's/^Current=.*/Current=ocaso/' "$CONF"
     echo "greeter theme: $(grep '^Current=' "$CONF")"
     echo "rollback: sudo $0 --revert"
