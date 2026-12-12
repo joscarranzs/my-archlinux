@@ -142,6 +142,7 @@ Rectangle {
                 height: parent.height
                 width: parent.width - 23 - 45
                 verticalAlignment: TextInput.AlignVCenter
+                focus: true
                 enabled: !lock.verifying
                 echoMode: lock.revealed ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "\u2022"
@@ -166,6 +167,7 @@ Rectangle {
 
                 Keys.onPressed: (event) => {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        console.log("lock: enter pressed with " + passwordInput.text.length + " chars")
                         lock.attempt()
                         event.accepted = true
                     } else if (event.key === Qt.Key_Escape) {
@@ -243,6 +245,8 @@ Rectangle {
         // made the first version sit in "unlocking…" forever — `responseRequired`
         // was undefined, so nothing was ever answered.
         onPamMessage: {
+            console.log("lock: pam prompt req=" + pam.responseRequired + " err=" + pam.messageIsError
+                        + " text=" + JSON.stringify(pam.message))
             if (!pam.responseRequired)
                 return
             if (!lock.answered) {
@@ -256,6 +260,7 @@ Rectangle {
         }
 
         onCompleted: (result) => {
+            console.log("lock: pam completed result=" + result)
             guard.stop()
             lock.verifying = false
             lock.answered = false
@@ -270,6 +275,7 @@ Rectangle {
         }
 
         onError: (error) => {
+            console.log("lock: pam error " + error)
             guard.stop()
             lock.verifying = false
             lock.failed = true
@@ -344,5 +350,25 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: passwordInput.forceActiveFocus()
+    // Evidence for the next failure: the log is written to disk by lock.sh, so a
+    // lock that goes wrong leaves a trace instead of a black screen and a guess.
+    Component.onCompleted: console.log("lock: surface ready, user=" + lock.userName)
+
+    // The surface is mapped after the component completes, so the one
+    // forceActiveFocus() at load landed on nothing (focus=false) and every
+    // keystroke went to the compositor instead of the field. Keep asking until
+    // the compositor hands the keyboard over.
+    Timer {
+        interval: 200
+        repeat: true
+        running: true
+        onTriggered: {
+            if (passwordInput.activeFocus) {
+                console.log("lock: field has focus")
+                running = false
+            } else {
+                passwordInput.forceActiveFocus()
+            }
+        }
+    }
 }

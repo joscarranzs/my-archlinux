@@ -20,4 +20,8 @@ fi
 WAYLAND_DISPLAY=$(wait_for_wayland_display)
 export WAYLAND_DISPLAY
 
-setsid quickshell -c "$CONFIG" >/dev/null 2>&1 < /dev/null &
+# A lock that goes wrong must leave evidence: /run is wiped by the power cycle a
+# bad lock forces, so the greeter's own log is not enough.
+LOG="$HOME/.local/state/quickshell-lock.log"
+mkdir -p "$(dirname "$LOG")"
+setsid quickshell -c "$CONFIG" >>"$LOG" 2>&1 < /dev/null &

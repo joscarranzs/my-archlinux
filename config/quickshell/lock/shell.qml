@@ -23,7 +23,11 @@ ShellRoot {
             WlSessionLockSurface {
                 Lock {
                     anchors.fill: parent
-                    onUnlocked: sessionLock.unlock()
+                    // `unlock()` is not a method on this build of the type (it
+                    // answered "Property 'unlock' is not a function", which is
+                    // what left the session locked with no way out); clearing the
+                    // `locked` property is what releases the compositor's lock.
+                    onUnlocked: sessionLock.locked = false
                 }
             }
         }
@@ -37,7 +41,7 @@ ShellRoot {
         }
 
         function unlock(): void {
-            sessionLock.unlock()
+            sessionLock.locked = false
         }
 
         function status(): string {
