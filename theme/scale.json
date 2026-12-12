@@ -56,7 +56,9 @@
     "minRows": 5
   },
   "panel": {
-    "slack": 1
+    "slack": 1,
+    "focusRetryMs": 24,
+    "focusTries": 10
   },
   "launcher": {
     "width": 728,

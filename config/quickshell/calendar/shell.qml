@@ -13,11 +13,8 @@ ShellRoot {
     id: shell
 
     property bool opened: false
-    // Mapped while the close runs: an unmapped surface cannot animate out.
-    property bool held: false
 
     function show() {
-        held = true
         opened = true
         keys.tries = 0
         focusRetry.running = true
@@ -27,13 +24,6 @@ ShellRoot {
         if (!opened)
             return
         opened = false
-        hold.restart()
-    }
-
-    Timer {
-        id: hold
-        interval: Appearance.panelOutMs
-        onTriggered: shell.held = false
     }
 
     IpcHandler {
@@ -81,7 +71,7 @@ ShellRoot {
     PanelWindow {
         id: win
 
-        visible: shell.opened || shell.held
+        visible: shell.opened
 
         // One logical pixel of slack: at this output's 1.3333 scale the surface
         // edge falls inside a device pixel and the compositor clips a 1 px outline
@@ -152,15 +142,14 @@ ShellRoot {
 
         Timer {
             id: focusRetry
-            // A tenth of the open, ten attempts: the retry lives inside the
-            // animation, so no timing of its own is invented here.
-            interval: Math.round(Appearance.panelInMs / 10)
+            // Derived from the theme's own timing, not a stopwatch of its own.
+            interval: Appearance.panelFocusRetryMs
             repeat: true
             running: false
 
             onTriggered: {
                 keys.forceActiveFocus()
-                if (keys.activeFocus || ++keys.tries > 10)
+                if (keys.activeFocus || ++keys.tries > Appearance.panelFocusTries)
                     running = false
             }
         }

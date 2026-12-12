@@ -54,29 +54,6 @@ Item {
     implicitWidth: a.calendarWidth
     implicitHeight: gridTop + gridHeight + pad
 
-    // The open and the close are this surface's own, from the motion tokens: the
-    // compositor's layer slide travels the surface's height, so a 312 px panel
-    // and a 728 px launcher covered the same 200 ms at different speeds.
-    opacity: shown ? 1 : 0
-    scale: shown ? 1 : a.panelRestScale
-    transformOrigin: Item.Center
-
-    Behavior on opacity {
-        NumberAnimation {
-            duration: panel.shown ? a.panelInMs : a.panelOutMs
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: panel.shown ? a.panelInCurve : a.panelOutCurve
-        }
-    }
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: panel.shown ? a.panelInMs : a.panelOutMs
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: panel.shown ? a.panelInCurve : a.panelOutCurve
-        }
-    }
-
     onShownChanged: if (shown) reset()
 
     function shift(delta) {

@@ -13,8 +13,6 @@ ShellRoot {
     id: shell
 
     property bool opened: false
-    // Mapped while the close runs: an unmapped surface cannot animate out.
-    property bool held: false
     property var index: []
 
     readonly property string indexer: Quickshell.env("HOME") + "/.scripts/session/launcher-index.py"
@@ -24,7 +22,6 @@ ShellRoot {
     Component.onCompleted: scan.running = true
 
     function show() {
-        held = true
         opened = true
         scan.running = true
     }
@@ -33,13 +30,6 @@ ShellRoot {
         if (!opened)
             return
         opened = false
-        hold.restart()
-    }
-
-    Timer {
-        id: hold
-        interval: Appearance.panelOutMs
-        onTriggered: shell.held = false
     }
 
     function launch(app) {
@@ -105,7 +95,7 @@ ShellRoot {
     PanelWindow {
         id: win
 
-        visible: shell.opened || shell.held
+        visible: shell.opened
 
         // One logical pixel of transparent slack around the panel. The surface
         // edge falls on a fractional device pixel at this output's 1.3333 scale,

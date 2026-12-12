@@ -42,28 +42,6 @@ Item {
     readonly property var current: results.length > 0 && cursor >= 0 && cursor < results.length
         ? results[cursor] : null
 
-    // The same open and close the calendar uses, from the motion tokens: both
-    // surfaces cover the same distance in the same time whatever their size.
-    opacity: shown ? 1 : 0
-    scale: shown ? 1 : Appearance.panelRestScale
-    transformOrigin: Item.Center
-
-    Behavior on opacity {
-        NumberAnimation {
-            duration: panel.shown ? Appearance.panelInMs : Appearance.panelOutMs
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: panel.shown ? Appearance.panelInCurve : Appearance.panelOutCurve
-        }
-    }
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: panel.shown ? Appearance.panelInMs : Appearance.panelOutMs
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: panel.shown ? Appearance.panelInCurve : Appearance.panelOutCurve
-        }
-    }
-
     onAppsChanged: if (shown) refilter()
     onShownChanged: if (shown) reset()
 

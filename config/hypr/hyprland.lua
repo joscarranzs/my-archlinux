@@ -76,16 +76,6 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- The Quickshell panels animate their own open and close from theme/motion.json:
--- one definition, so a 312 px panel and a 728 px launcher travel alike. The
--- compositor's layer slide is proportional to the surface height and would put a
--- second, faster motion on top of it.
-hl.layer_rule({
-    name = "quickshell-panels-own-motion",
-    match = { namespace = "^(quickshell:launcher|quickshell:calendar)$" },
-    no_anim = true,
-})
-
 -- The Quickshell surfaces (bar, panels, launcher, lockscreen, wallpaper) were
 -- removed on this branch. Their binds, their exec lines and the lid-close flow
 -- that waited on the lock surface come back with the rebuild; SUPER+CTRL+L and

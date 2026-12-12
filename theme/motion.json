@@ -1,16 +1,10 @@
 {
-  "$comment": "Motion for the desktop. One source: scripts/theme/apply.py renders config/hypr/animations.lua from this file. Durations are milliseconds and the renderer converts them to Hyprland's decisecond speed; curves are cubic-bezier control points. The Figma file has no motion, so these are proposed values, not extracted ones: short, eased, no bounce — the language is a control panel, not a toy.",
+  "$comment": "Motion for the desktop. One source: scripts/theme/apply.py renders config/hypr/animations.lua from this file. Durations are milliseconds and the renderer converts them to Hyprland's decisecond speed; curves are cubic-bezier control points. The Figma file has no motion, so these are proposed values, not extracted ones: short, eased, no bounce — the language is a control panel, not a toy. layersIn and layersOut are the panels' open and close: every Quickshell panel is a layer surface, so a new one is in step with the launcher and the calendar without copying a number anywhere.",
   "enabled": true,
   "curves": {
     "standard": [[0.2, 0.0], [0.0, 1.0]],
     "decel": [[0.05, 0.7], [0.1, 1.0]],
     "accel": [[0.3, 0.0], [0.8, 0.15]]
-  },
-  "panel": {
-    "$comment": "The Quickshell panels' own in/out: one definition for the launcher and every panel under it, so two surfaces of different sizes travel the same distance at the same speed. A compositor slide is proportional to the surface's height, which is why the launcher and the calendar did not look alike.",
-    "in": { "ms": 200, "curve": "decel" },
-    "out": { "ms": 160, "curve": "accel" },
-    "restScale": 0.97
   },
   "leaves": [
     { "leaf": "windowsIn", "ms": 200, "curve": "decel", "style": "popin 92%" },

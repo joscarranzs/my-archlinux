@@ -91,6 +91,8 @@ QtObject {
 
     // Panel metrics
     readonly property int panelSlack: 1
+    readonly property int panelFocusRetryMs: 24
+    readonly property int panelFocusTries: 10
 
     // Launcher metrics
     readonly property int launcherWidth: 728
@@ -132,13 +134,6 @@ QtObject {
     readonly property var curveStandard: [0.2, 0.0, 0.0, 1.0]
     readonly property var curveDecel: [0.05, 0.7, 0.1, 1.0]
     readonly property var curveAccel: [0.3, 0.0, 0.8, 0.15]
-
-    // Panel motion (the same for every Quickshell surface)
-    readonly property int panelInMs: 200
-    readonly property int panelOutMs: 160
-    readonly property real panelRestScale: 0.97
-    readonly property var panelInCurve: [0.05, 0.7, 0.1, 1.0]
-    readonly property var panelOutCurve: [0.3, 0.0, 0.8, 0.15]
 
     // Motion (ms, the same leaves the compositor animates)
     readonly property int motionFast: 120
