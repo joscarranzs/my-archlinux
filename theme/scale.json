@@ -59,7 +59,6 @@
   },
   "panel": {
     "slack": 1,
-    "enterOffset": 14,
     "focusRetryMs": 24,
     "focusTries": 10
   },

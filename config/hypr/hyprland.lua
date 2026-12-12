@@ -89,12 +89,6 @@ hl.layer_rule({
     no_anim = true,
 })
 
-hl.layer_rule({
-    name = "quickshell-panels-own-motion",
-    match = { namespace = "^quickshell:(volume|volume-osd|calendar|ai|monitor|wifi|brightness|brightness-osd|launcher)$" },
-    no_anim = true,
-})
-
 -- The Quickshell surfaces (bar, panels, launcher, lockscreen, wallpaper) were
 -- removed on this branch. Their binds, their exec lines and the lid-close flow
 -- that waited on the lock surface come back with the rebuild; SUPER+CTRL+L and

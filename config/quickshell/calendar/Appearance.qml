@@ -94,7 +94,6 @@ QtObject {
 
     // Panel metrics
     readonly property int panelSlack: 1
-    readonly property int panelEnterOffset: 14
     readonly property int panelFocusRetryMs: 24
     readonly property int panelFocusTries: 10
 
@@ -274,6 +273,4 @@ QtObject {
     readonly property int motionFast: 120
     readonly property int motionBase: 200
     readonly property int motionSlow: 280
-    readonly property int panelEnterMs: 200
-    readonly property int panelExitMs: 160
 }

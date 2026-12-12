@@ -916,20 +916,12 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
             lines.append(f"    readonly property var curve{name[:1].upper() + name[1:]}: [{', '.join(flat)}]")
 
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
-    by_leaf = {leaf["leaf"]: leaf for leaf in motion["leaves"]}
-    # Panels open and close in QML with the compositor's own layer leaves: a layer
-    # surface's slide direction is chosen by Hyprland from where it sits, so the
-    # panels draw their own offset and keep the curve and the duration in step.
-    enter = by_leaf.get("layersIn", {}).get("ms", 200)
-    leave = by_leaf.get("layersOut", {}).get("ms", 160)
     lines += [
         "",
         "    // Motion (ms, the same leaves the compositor animates)",
         f"    readonly property int motionFast: {durations[0]}",
         f"    readonly property int motionBase: {durations[len(durations) // 2]}",
         f"    readonly property int motionSlow: {durations[-1]}",
-        f"    readonly property int panelEnterMs: {enter}",
-        f"    readonly property int panelExitMs: {leave}",
         "}",
         "",
     ]
