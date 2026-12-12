@@ -26,6 +26,7 @@ Rectangle {
 
     property bool failed: false
     property bool verifying: false
+    property bool answered: false
     property bool revealed: false
     property date now: new Date()
     property string sessionTime: ""
@@ -237,14 +238,27 @@ Rectangle {
         user: lock.userName
         config: "login"
 
-        onPamMessage: (message, isError, responseRequired, responseVisible) => {
-            if (responseRequired)
+        // The signal carries no arguments: the prompt state lives on the context
+        // (responseRequired, message). Reading handler parameters here is what
+        // made the first version sit in "unlocking…" forever — `responseRequired`
+        // was undefined, so nothing was ever answered.
+        onPamMessage: {
+            if (!pam.responseRequired)
+                return
+            if (!lock.answered) {
+                lock.answered = true
                 pam.respond(passwordInput.text)
+                return
+            }
+            // A second prompt inside one attempt means the password was wrong:
+            // answering it again would just burn PAM's retries with the same text.
+            pam.abort()
         }
 
         onCompleted: (result) => {
             guard.stop()
             lock.verifying = false
+            lock.answered = false
             if (result === PamResult.Success) {
                 passwordInput.text = ""
                 lock.unlocked()
@@ -283,6 +297,7 @@ Rectangle {
             return
         lock.failed = false
         lock.verifying = true
+        lock.answered = false
         guard.restart()
         if (!pam.start()) {
             guard.stop()
