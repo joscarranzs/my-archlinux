@@ -171,35 +171,52 @@ Rectangle {
     // Centred on the bar, not on the section between the workspaces and the
     // tray: those two sections are not the same width, and centring inside the
     // gap left the clock ten pixels off the screen's axis.
-    Row {
+    //
+    // The click target is this Item, not a child of the Row: a positioner sets
+    // its children's x and ignores their anchors, so a MouseArea filled to the
+    // Row ended up somewhere other than over the clock.
+    Item {
+        id: clockBlock
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 16
+        width: clockRow.width
+        height: parent.height
 
-        Text {
+        readonly property string clock: Qt.formatTime(bar.now, "HH:mm")
+
+        Row {
+            id: clockRow
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDate(bar.now, "ddd d MMM").toUpperCase()
-            color: a.textMuted
-            font.family: a.fontSans
-            font.pixelSize: a.barLabelSize
-            font.weight: Font.Medium
-            font.letterSpacing: a.trackingLabel
+            spacing: 16
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDate(bar.now, "ddd d MMM").toUpperCase()
+                color: a.textMuted
+                font.family: a.fontSans
+                font.pixelSize: a.barLabelSize
+                font.weight: Font.Medium
+                font.letterSpacing: a.trackingLabel
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: clockBlock.clock
+                color: a.textInk
+                font.family: a.fontSans
+                font.pixelSize: a.barClockSize
+                font.weight: Font.Medium
+                font.letterSpacing: -0.2
+            }
         }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatTime(bar.now, "HH:mm")
-            color: a.textInk
-            font.family: a.fontSans
-            font.pixelSize: a.barClockSize
-            font.weight: Font.Medium
-            font.letterSpacing: -0.2
-        }
-
-        // The clock is the calendar's trigger: the panel it opens is a separate
-        // surface, so the click goes through the script that raises it.
+        // The clock is the calendar's trigger: the panel is a separate surface,
+        // so the click goes through the script that starts and raises it.
         MouseArea {
+            id: clockArea
             anchors.fill: parent
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: Quickshell.execDetached([
                 Quickshell.env("HOME") + "/.scripts/session/calendar.sh", "toggle"
