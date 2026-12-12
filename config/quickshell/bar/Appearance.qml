@@ -201,33 +201,6 @@ QtObject {
     readonly property int wifiPollMs: 2000
     readonly property int wifiConnectWait: 25
 
-    // Bluetooth metrics
-    readonly property int bluetoothWidth: 312
-    readonly property int bluetoothPad: 24
-    readonly property int bluetoothHeaderHeight: 16
-    readonly property int bluetoothRuleGap: 15
-    readonly property int bluetoothRowsGap: 8
-    readonly property int bluetoothRowHeight: 42
-    readonly property int bluetoothRowGap: 2
-    readonly property int bluetoothRowPad: 10
-    readonly property int bluetoothTextX: 36
-    readonly property int bluetoothGlyph: 16
-    readonly property int bluetoothCheckInset: 18
-    readonly property int bluetoothMaxRows: 5
-    readonly property int bluetoothToastWidth: 312
-    readonly property int bluetoothToastHeight: 78
-    readonly property int bluetoothToastDot: 8
-    readonly property int bluetoothToastDotX: 19
-    readonly property int bluetoothToastDotY: 21
-    readonly property int bluetoothToastTextX: 39
-    readonly property int bluetoothToastTitleY: 15
-    readonly property int bluetoothToastTitleSize: 14
-    readonly property int bluetoothToastSubY: 37
-    readonly property int bluetoothToastActionY: 29
-    readonly property int bluetoothToastMs: 4000
-    readonly property int bluetoothAttemptMs: 12000
-    readonly property int bluetoothAttemptPollMs: 300
-
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
