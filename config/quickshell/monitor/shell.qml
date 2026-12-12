@@ -167,7 +167,10 @@ ShellRoot {
         readonly property int panelHeight: panel.implicitHeight
 
         implicitWidth: panelWidth + 2 * slack
-        implicitHeight: panelHeight + 2 * slack
+        // As tall as the launcher's box: the compositor picks a layer's slide
+        // direction from the window, not from the card inside it, so a short
+        // window comes up from the bottom while this one drops in from the top.
+        implicitHeight: Appearance.launcherHeight + 2 * Appearance.panelSlack
         color: "transparent"
 
         anchors {
@@ -175,9 +178,13 @@ ShellRoot {
             left: true
         }
         margins {
-            top: Math.round((win.screen.height - win.panelHeight) / 2) - win.slack
+            top: Math.round((win.screen.height - win.implicitHeight) / 2)
             left: Math.round((win.screen.width - win.panelWidth) / 2) - win.slack
         }
+
+        // Input only over the card: the bands above and below are padding for
+        // the slide and would otherwise swallow the click that dismisses.
+        mask: Region { item: panel }
 
         exclusiveZone: -1
         WlrLayershell.layer: WlrLayer.Overlay
@@ -187,7 +194,7 @@ ShellRoot {
         MonitorPanel {
             id: panel
             x: win.slack
-            y: win.slack
+            y: Math.round((win.implicitHeight - height) / 2)
             width: win.panelWidth
             height: panel.implicitHeight
             monitors: shell.monitors

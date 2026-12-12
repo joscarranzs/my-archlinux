@@ -167,7 +167,7 @@ ShellRoot {
         readonly property int panelHeight: panel.implicitHeight
 
         implicitWidth: panelWidth + 2 * slack
-        implicitHeight: panelHeight + 2 * slack
+        implicitHeight: Appearance.launcherHeight + 2 * Appearance.panelSlack
         color: "transparent"
 
         // Centred like the launcher and the calendar: one axis for every panel.
@@ -176,9 +176,14 @@ ShellRoot {
             left: true
         }
         margins {
-            top: Math.round((win.screen.height - win.panelHeight) / 2) - win.slack
+            top: Math.round((win.screen.height - 402) / 2)
             left: Math.round((win.screen.width - win.panelWidth) / 2) - win.slack
         }
+
+        // The window is as tall as the launcher's so the compositor slides it the
+        // same way, and the input region hugs the card: without the mask the bands
+        // above and below would swallow the clicks meant to dismiss the panel.
+        mask: Region { item: panel }
 
         exclusiveZone: -1
         WlrLayershell.layer: WlrLayer.Overlay
@@ -188,7 +193,7 @@ ShellRoot {
         VolumePanel {
             id: panel
             x: win.slack
-            y: win.slack
+            y: Math.round((402 - height) / 2)
             width: win.panelWidth
             height: panel.implicitHeight
             shown: shell.opened
