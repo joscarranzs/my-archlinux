@@ -375,32 +375,41 @@ quickshell -p ~/.config/quickshell/brightness/test.qml  # preview, no layer-shel
 ## Wifi panel
 
 `SUPER + N` (or a click on the wifi glyph in the bar) opens the wireless panel:
-the connection you are on, the networks in range with their signal and security,
-and a passphrase field for a network that is not saved yet.
+the networks in range with their signal and security, and a passphrase field for
+a network that is not saved yet. One 312-wide card, four states: the list, the
+passphrase, connecting, and the failure.
 
-- **Reads through `Quickshell.Networking`**, which is a NetworkManager client.
-  That module was useless while iwd ran standalone; the host now runs
-  NetworkManager as the only owner of `wlan0` with
-  `wifi.backend=wpa_supplicant` (iwd is retired and `disabled`, see
-  `docs/wifi-iwd-to-networkmanager.md`), so the panel gets a reactive model
-  instead of shelling out to `iwctl`.
+- **Reads `nmcli`, not `Quickshell.Networking`.** On 0.3.2 that module's
+  `WifiDevice.networks` holds only the network that is up (one row, `known: true`)
+  and writing `scannerEnabled` changes nothing, so it cannot fill a picker.
+  `scripts/session/wifi-state.py` turns `nmcli` into one JSON line, the same
+  source `captive-portal.sh` already watches. NetworkManager is the only owner of
+  `wlan0` with `wifi.backend=wpa_supplicant` (iwd is retired and `disabled`, see
+  `docs/wifi-iwd-to-networkmanager.md`).
 - **Connects only on an explicit selection.** A saved network connects straight
   away; a new secured one opens the passphrase field first. There is no
   auto-connect, and **no disconnect or forget action anywhere in the panel** --
   on a machine whose only uplink is wifi, "forget" is one click from a locked door.
-- **The connected network is not repeated in the list.** It gets the block above
-  it; showing it twice read as a duplicate and there is nothing to connect to.
+- **The connected network is the first row**, inverted, with `check` for "this is
+  the one that is up" and a lock or lock_open for its security. Clicking it does
+  nothing: there is nothing to connect to.
 - **Signal is four drawn bars**, not a Material glyph: the font only publishes
   three wifi steps, so a 42 % and a 64 % link would look identical.
-- Scanning runs only while the panel is open (`scannerEnabled` on open, off when
-  the process exits), so nothing polls the radio in the background.
+- **The scanner runs only while the panel is open**: a rescan on open and on `R`,
+  and a read every 2 s. Nothing touches the radio while it is closed.
+- **A failed attempt is judged by the machine, not by `nmcli`.** `--wait` is a
+  deadline: an activation can land after nmcli exits non-zero, so the panel reads
+  the state again before calling it a failure. When the attempt did create a
+  profile (a new SSID always does), that profile is removed on failure -- it
+  holds a secret that does not work and would autoconnect forever.
 
 Keyboard: `↑` `↓` select, `↵` connect (or submit the passphrase), `R` rescan,
 `Esc` closes (and cancels the passphrase field first).
 
 ```bash
-~/.scripts/session/wifi.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/wifi/test.qml  # preview, no layer-shell
+~/.scripts/session/wifi.sh                 # open the panel (also a toggle)
+qs ipc -c wifi call wifi list              # ssid:signal:security:known:active
+qs ipc -c wifi call wifi attempt "SSID" "psk"   # the same path a click takes
 ```
 
 ## Captive portal (networks with a login page)

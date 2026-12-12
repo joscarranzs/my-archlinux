@@ -162,6 +162,45 @@ QtObject {
     readonly property int brightnessStep: 5
     readonly property int brightnessSendMs: 80
 
+    // WiFi metrics
+    readonly property int wifiWidth: 312
+    readonly property int wifiPad: 24
+    readonly property int wifiHeaderHeight: 16
+    readonly property int wifiRuleGap: 15
+    readonly property int wifiRowsGap: 8
+    readonly property int wifiRowHeight: 42
+    readonly property int wifiRowGap: 2
+    readonly property int wifiRowPad: 10
+    readonly property int wifiTextX: 36
+    readonly property int wifiGlyph: 16
+    readonly property int wifiBarWidth: 2
+    readonly property int wifiBarGap: 2
+    readonly property var wifiBarHeights: [4, 7, 10, 13]
+    readonly property int wifiCheckInset: 42
+    readonly property int wifiLockInset: 18
+    readonly property int wifiMaxRows: 5
+    readonly property int wifiTitleY: 23
+    readonly property int wifiTitleX: 47
+    readonly property int wifiLabelY: 67
+    readonly property int wifiInputY: 91
+    readonly property int wifiInputHeight: 42
+    readonly property int wifiFieldPad: 16
+    readonly property int wifiButtonWidth: 103
+    readonly property int wifiButtonHeight: 35
+    readonly property int wifiButtonTextPad: 20
+    readonly property int wifiMessageY: 139
+    readonly property int wifiButtonY: 149
+    readonly property int wifiErrorButtonY: 168
+    readonly property int wifiStatusX: 57
+    readonly property int wifiSpinner: 22
+    readonly property int wifiProgressY: 193
+    readonly property int wifiProgressHeight: 4
+    readonly property int wifiSegment: 84
+    readonly property int wifiSpinMs: 900
+    readonly property int wifiSweepMs: 1400
+    readonly property int wifiPollMs: 2000
+    readonly property int wifiConnectWait: 25
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"

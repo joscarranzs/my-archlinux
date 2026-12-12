@@ -54,6 +54,8 @@ hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus --new-window"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("chromium"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(home .. "/.scripts/session/launcher.sh toggle"))
+-- The network panel: a click on the bar's wifi glyph takes the same path.
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(home .. "/.scripts/session/wifi.sh toggle"))
 hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("qs ipc -c lock call lock lock"))
 hl.bind(mainMod .. " + CTRL + RETURN", hl.dsp.exec_cmd("kitty herdr"))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
@@ -148,6 +150,10 @@ hl.exec_cmd(home .. "/.scripts/session/brightness-keys.sh &")
 -- AI (Quickshell): the neurology glyph's panel. It reads tokens.py, which owns the
 -- Nous and OpenCode calls, so this line starts a surface and nothing else.
 hl.exec_cmd(home .. "/.scripts/session/ai.sh &")
+
+-- Wifi (Quickshell): the wifi glyph's panel. It reads nmcli through
+-- scripts/session/wifi-state.py; the scanner only runs while the panel is open.
+hl.exec_cmd(home .. "/.scripts/session/wifi.sh &")
 
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.

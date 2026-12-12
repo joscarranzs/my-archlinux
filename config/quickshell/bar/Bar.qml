@@ -256,7 +256,7 @@ Rectangle {
                 model: [
                     { glyph: bar.volumeGlyph, large: false, panel: "volume" },
                     { glyph: "brightness_6", large: false, panel: "brightness" },
-                    { glyph: "wifi", large: false, panel: "" },
+                    { glyph: "wifi", large: false, panel: "wifi" },
                     { glyph: "bluetooth", large: false, panel: "" },
                     { glyph: "monitor", large: false, panel: "" },
                     { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true, panel: "" },

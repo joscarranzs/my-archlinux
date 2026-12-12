@@ -593,15 +593,21 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
                            ("calendar", "Calendar metrics"), ("panel", "Panel metrics"),
                            ("launcher", "Launcher metrics"), ("volume", "Volume metrics"),
                            ("osd", "OSD metrics"), ("ai", "AI panel metrics"),
-                           ("brightness", "Brightness metrics")):
+                           ("brightness", "Brightness metrics"), ("wifi", "WiFi metrics")):
         block = scale.get(surface, {})
         if not block:
             continue
         lines += ["", f"    // {label}"]
         for k, v in block.items():
-            kind = "real" if isinstance(v, float) else "int"
             # camel(), not capitalize(): "logoSection" must stay barLogoSection.
-            lines.append(f"    readonly property {kind} {surface}{k[:1].upper() + k[1:]}: {v}")
+            name = f"{surface}{k[:1].upper() + k[1:]}"
+            if isinstance(v, list):
+                # A small list of numbers is one metric (the wifi signal bars), and a
+                # surface that rebuilt it from a formula would own a second scale.
+                lines.append(f"    readonly property var {name}: {json.dumps(v)}")
+                continue
+            kind = "real" if isinstance(v, float) else "int"
+            lines.append(f"    readonly property {kind} {name}: {v}")
     lines += ["", "    // Type"]
     lines.append(f'    readonly property string fontSans: "{typo["family"]["sans"]}"')
     lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')
