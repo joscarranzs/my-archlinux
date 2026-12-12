@@ -499,6 +499,7 @@ def render(mode: str) -> dict[str, str]:
     return {
         **tokens,
         "config/starship.toml": starship(p, name, mode),
+        "config/quickshell/assets/arch.svg": arch_mark(p),
         **wallpapers,
         f"config/hermes/skins/{slug}-light.yaml": hermes_skin(modes["light"], "light", name, slug),
         f"config/hermes/skins/{slug}-dark.yaml": hermes_skin(modes["dark"], "dark", name, slug),
@@ -576,12 +577,21 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     lines += ["", "    // Spacing"]
     for k, v in scale["space"].items():
         lines.append(f"    readonly property int space{k.capitalize()}: {v}")
+    # The top bar's own grid: heights, icon sizes and pitches live here, so the
+    # surface is positions only.
+    lines += ["", "    // Bar metrics"]
+    for k, v in scale.get("bar", {}).items():
+        kind = "real" if isinstance(v, float) else "int"
+        # camel(), not capitalize(): "logoSection" must stay barLogoSection.
+        lines.append(f"    readonly property {kind} bar{k[:1].upper() + k[1:]}: {v}")
     lines += ["", "    // Type"]
     lines.append(f'    readonly property string fontSans: "{typo["family"]["sans"]}"')
     lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')
     lines.append(f'    readonly property string fontIcons: "{typo["family"]["icons"]}"')
     for k, v in typo["size"].items():
         lines.append(f"    readonly property int size{k.capitalize()}: {v}")
+    for k, v in typo.get("bar", {}).items():
+        lines.append(f"    readonly property int bar{k.capitalize()}Size: {v}")
     for k, v in typo.get("tracking", {}).items():
         lines.append(f"    readonly property real tracking{k.capitalize()}: {v}")
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
@@ -612,6 +622,12 @@ def starship(p: dict[str, str], name: str, mode: str) -> str:
         "# Rendered by scripts/theme/apply.py from theme/templates/starship.toml - do not edit.",
         f"# Generated from theme/templates/starship.toml by scripts/theme/apply.py ({name} · {mode}).",
     )
+
+
+def arch_mark(p: dict[str, str]) -> str:
+    """The Arch mark as a template: the artwork is the sheet's, the ink is the palette's."""
+    text = (TEMPLATES / "arch.svg").read_text()
+    return text.replace("{{ink}}", p["text/ink"])
 
 
 def wallpaper_svg(p: dict[str, str], name: str, mode: str) -> str:

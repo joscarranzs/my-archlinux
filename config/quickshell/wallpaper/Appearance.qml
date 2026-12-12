@@ -57,6 +57,20 @@ QtObject {
     readonly property int spaceXl: 24
     readonly property int spaceXxl: 32
 
+    // Bar metrics
+    readonly property int barHeight: 28
+    readonly property int barLogoSection: 60
+    readonly property int barLogo: 16
+    readonly property int barWorkspaceSection: 200
+    readonly property int barWorkspaceCell: 32
+    readonly property int barWorkspaceBlock: 20
+    readonly property int barGauge: 22
+    readonly property real barGaugeStroke: 1.3
+    readonly property int barIcon: 16
+    readonly property int barIconBattery: 18
+    readonly property int barTraySection: 280
+    readonly property int barTrayPitch: 32
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
@@ -75,6 +89,11 @@ QtObject {
     readonly property int sizeHero: 30
     readonly property int sizeClock: 72
     readonly property int sizeMasthead: 208
+    readonly property int barClockSize: 14
+    readonly property int barWorkspaceSize: 10
+    readonly property int barLabelSize: 9
+    readonly property int barAppSize: 10
+    readonly property int barGaugeSize: 8
     readonly property real trackingValue: 0.6
     readonly property real trackingHint: 0.8
     readonly property real trackingTag: 1.2

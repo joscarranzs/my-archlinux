@@ -113,6 +113,10 @@ hl.exec_cmd(home .. "/.scripts/session/wallpaper.sh &")
 -- toggles the running instance over IPC instead of spawning one per press.
 hl.exec_cmd(home .. "/.scripts/session/launcher.sh &")
 
+-- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
+-- window starts below it. Guarded, because a reload re-runs this line.
+hl.exec_cmd(home .. "/.scripts/session/bar.sh &")
+
 -- Captive-portal watcher: when NetworkManager reports connectivity 'portal'
 -- (open wifi gated by a login page, e.g. the university student network), it
 -- finds the probe's redirect and opens it in the browser. The lock dedupes

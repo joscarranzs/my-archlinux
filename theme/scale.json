@@ -22,6 +22,20 @@
     "xl": 24,
     "xxl": 32
   },
+  "bar": {
+    "height": 28,
+    "logoSection": 60,
+    "logo": 16,
+    "workspaceSection": 200,
+    "workspaceCell": 32,
+    "workspaceBlock": 20,
+    "gauge": 22,
+    "gaugeStroke": 1.3,
+    "icon": 16,
+    "iconBattery": 18,
+    "traySection": 280,
+    "trayPitch": 32
+  },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",
     "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",
