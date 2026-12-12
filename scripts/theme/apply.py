@@ -593,7 +593,8 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
                            ("calendar", "Calendar metrics"), ("panel", "Panel metrics"),
                            ("launcher", "Launcher metrics"), ("volume", "Volume metrics"),
                            ("osd", "OSD metrics"), ("ai", "AI panel metrics"),
-                           ("brightness", "Brightness metrics"), ("wifi", "WiFi metrics")):
+                           ("brightness", "Brightness metrics"), ("wifi", "WiFi metrics"),
+                           ("bluetooth", "Bluetooth metrics")):
         block = scale.get(surface, {})
         if not block:
             continue

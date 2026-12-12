@@ -412,6 +412,42 @@ qs ipc -c wifi call wifi list              # ssid:signal:security:known:active
 qs ipc -c wifi call wifi attempt "SSID" "psk"   # the same path a click takes
 ```
 
+## Bluetooth panel and toast
+
+A click on the bluetooth glyph in the bar opens the device list (04 · Panels); a
+connection or a failure raises the toast (06 · OSD). Both live in one process,
+`config/quickshell/bluetooth`, because the toast has to work with the panel shut.
+
+- **Reads `Quickshell.Bluetooth`**, which is a BlueZ client: the adapter, its device
+  model and every device's state are bindings, so nothing polls a process. The
+  adapter takes a second or two to appear at startup, and a write made before it
+  exists is lost — `discovering` is only ever set once the adapter is there.
+- **Discovery runs while the panel is open**: on open, off on close, and the header
+  glyph toggles it (`R` from the keyboard). The glyph is ink while looking, muted
+  while not.
+- **No disconnect in the panel.** A mouse or a keyboard is input, and a click that
+  takes it away is a locked door. The toast's own action is the single place that
+  offers it, right after a connection, which is the frame's own call.
+- **One row per device name.** A TV that answers on BR/EDR and on LE appears twice
+  in BlueZ; two identical rows that both say "My TV" are a puzzle. The twin with
+  state wins (connected, then paired), so the row that can act is the one shown.
+- **An attempt is confirmed, not assumed.** BlueZ can report a device connected for
+  a moment and drop it — a pairing that does not hold, a profile that fails — so the
+  toast only says "connected" once the link has survived two reads, and the same
+  attempt fails after 12 s without it.
+- **The toast's second line names the device class**, not the profile: the sheet
+  says "Audio profile · A2DP", and the module exposes the BlueZ icon (audio-card,
+  input-mouse, phone…), not the active profile.
+
+Keyboard: `↑` `↓` select, `↵` connect (pair first, then connect), `R` discovery,
+`Esc` closes.
+
+```bash
+~/.scripts/session/bluetooth.sh                   # start it (panel hidden)
+qs ipc -c bluetooth call bluetooth list           # name@address:up/down:paired:icon
+qs ipc -c bluetooth call bluetooth toast          # kind|title|subtitle|action
+```
+
 ## Captive portal (networks with a login page)
 
 Open wifi that gates internet behind a student/user login (university, airport,

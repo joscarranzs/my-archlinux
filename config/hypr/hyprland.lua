@@ -155,6 +155,11 @@ hl.exec_cmd(home .. "/.scripts/session/ai.sh &")
 -- scripts/session/wifi-state.py; the scanner only runs while the panel is open.
 hl.exec_cmd(home .. "/.scripts/session/wifi.sh &")
 
+-- Bluetooth (Quickshell): the bluetooth glyph's panel and the connection toast, one
+-- process. It reads BlueZ through Quickshell.Bluetooth; discovery runs while the
+-- panel is open.
+hl.exec_cmd(home .. "/.scripts/session/bluetooth.sh &")
+
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")
