@@ -590,7 +590,8 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     # surface is positions only. A block added to scale.json is picked up on the
     # next render; a surface without one keeps the shared steps above.
     for surface, label in (("lock", "Lock screen metrics"), ("bar", "Bar metrics"),
-                           ("calendar", "Calendar metrics")):
+                           ("calendar", "Calendar metrics"), ("panel", "Panel metrics"),
+                           ("launcher", "Launcher metrics")):
         block = scale.get(surface, {})
         if not block:
             continue
@@ -619,6 +620,21 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
         for name, points in curves.items():
             flat = [str(float(v)) for point in points for v in point]
             lines.append(f"    readonly property var curve{name[:1].upper() + name[1:]}: [{', '.join(flat)}]")
+
+    panel = motion.get("panel", {})
+    if panel:
+        # One in/out for the launcher and every panel under it: a compositor slide
+        # is proportional to the surface's height, so two panels of different
+        # sizes travel at different speeds for the same duration.
+        lines += ["", "    // Panel motion (the same for every Quickshell surface)"]
+        lines.append(f"    readonly property int panelInMs: {panel['in']['ms']}")
+        lines.append(f"    readonly property int panelOutMs: {panel['out']['ms']}")
+        rest = panel["restScale"]
+        lines.append(f"    readonly property real panelRestScale: {rest}")
+        for side in ("In", "Out"):
+            points = motion["curves"][panel[side.lower()]["curve"]]
+            flat = [str(float(v)) for point in points for v in point]
+            lines.append(f"    readonly property var panel{side}Curve: [{', '.join(flat)}]")
 
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
     lines += [

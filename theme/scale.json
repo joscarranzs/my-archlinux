@@ -51,7 +51,16 @@
     "gridGap": 10,
     "cell": 36,
     "cellGap": 2,
-    "icon": 16
+    "icon": 16,
+    "columns": 7,
+    "minRows": 5
+  },
+  "panel": {
+    "slack": 1
+  },
+  "launcher": {
+    "width": 728,
+    "height": 400
   },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",

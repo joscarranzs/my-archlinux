@@ -28,11 +28,12 @@ Item {
     readonly property int pad: a.calendarPad
     readonly property int cell: a.calendarCell
     readonly property int pitch: cell + a.calendarCellGap
-    readonly property int columns: 7
-    // Monday first, as the sheet draws it: getDay() is Sunday-first.
-    readonly property int lead: (month.getDay() + 6) % 7
+    readonly property int columns: a.calendarColumns
+    // Monday first, as the sheet draws it: getDay() is Sunday-first, so the
+    // Sunday column shifts to the end of the week.
+    readonly property int lead: (month.getDay() + columns - 1) % columns
     readonly property int daysInMonth: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-    readonly property int rows: Math.max(5, Math.ceil((lead + daysInMonth) / columns))
+    readonly property int rows: Math.max(a.calendarMinRows, Math.ceil((lead + daysInMonth) / columns))
     readonly property int gridHeight: rows * cell + (rows - 1) * a.calendarCellGap
     readonly property int gridTop: pad + a.calendarHeaderHeight + a.calendarHeaderGap
                                    + a.calendarWeekdayHeight + a.calendarGridGap
@@ -52,6 +53,29 @@ Item {
 
     implicitWidth: a.calendarWidth
     implicitHeight: gridTop + gridHeight + pad
+
+    // The open and the close are this surface's own, from the motion tokens: the
+    // compositor's layer slide travels the surface's height, so a 312 px panel
+    // and a 728 px launcher covered the same 200 ms at different speeds.
+    opacity: shown ? 1 : 0
+    scale: shown ? 1 : a.panelRestScale
+    transformOrigin: Item.Center
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: panel.shown ? a.panelInMs : a.panelOutMs
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: panel.shown ? a.panelInCurve : a.panelOutCurve
+        }
+    }
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: panel.shown ? a.panelInMs : a.panelOutMs
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: panel.shown ? a.panelInCurve : a.panelOutCurve
+        }
+    }
 
     onShownChanged: if (shown) reset()
 

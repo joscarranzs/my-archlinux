@@ -188,7 +188,7 @@ Rectangle {
         Row {
             id: clockRow
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
+            spacing: a.spaceLg
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter

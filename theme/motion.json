@@ -6,6 +6,12 @@
     "decel": [[0.05, 0.7], [0.1, 1.0]],
     "accel": [[0.3, 0.0], [0.8, 0.15]]
   },
+  "panel": {
+    "$comment": "The Quickshell panels' own in/out: one definition for the launcher and every panel under it, so two surfaces of different sizes travel the same distance at the same speed. A compositor slide is proportional to the surface's height, which is why the launcher and the calendar did not look alike.",
+    "in": { "ms": 200, "curve": "decel" },
+    "out": { "ms": 160, "curve": "accel" },
+    "restScale": 0.97
+  },
   "leaves": [
     { "leaf": "windowsIn", "ms": 200, "curve": "decel", "style": "popin 92%" },
     { "leaf": "windowsOut", "ms": 160, "curve": "accel", "style": "popin 92%" },

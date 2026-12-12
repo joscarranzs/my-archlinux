@@ -13,6 +13,8 @@ ShellRoot {
     id: shell
 
     property bool opened: false
+    // Mapped while the close runs: an unmapped surface cannot animate out.
+    property bool held: false
     property var index: []
 
     readonly property string indexer: Quickshell.env("HOME") + "/.scripts/session/launcher-index.py"
@@ -22,12 +24,22 @@ ShellRoot {
     Component.onCompleted: scan.running = true
 
     function show() {
+        held = true
         opened = true
         scan.running = true
     }
 
     function close() {
+        if (!opened)
+            return
         opened = false
+        hold.restart()
+    }
+
+    Timer {
+        id: hold
+        interval: Appearance.panelOutMs
+        onTriggered: shell.held = false
     }
 
     function launch(app) {
@@ -93,7 +105,7 @@ ShellRoot {
     PanelWindow {
         id: win
 
-        visible: shell.opened
+        visible: shell.opened || shell.held
 
         // One logical pixel of transparent slack around the panel. The surface
         // edge falls on a fractional device pixel at this output's 1.3333 scale,
@@ -101,9 +113,11 @@ ShellRoot {
         // rendered at 40 % coverage and read as missing while the left one was
         // solid. With the border inside the buffer both edges share the same
         // sub-pixel phase and draw identically.
-        readonly property int slack: 1
-        implicitWidth: 728 + 2 * slack
-        implicitHeight: 400 + 2 * slack
+        readonly property int slack: Appearance.panelSlack
+        readonly property int panelWidth: Appearance.launcherWidth
+        readonly property int panelHeight: Appearance.launcherHeight
+        implicitWidth: panelWidth + 2 * slack
+        implicitHeight: panelHeight + 2 * slack
         color: "transparent"
 
         // A floating surface centred on the output: the sheet's 728 × 400 has to
@@ -113,8 +127,8 @@ ShellRoot {
             left: true
         }
         margins {
-            top: Math.round((win.screen.height - 400) / 2) - win.slack
-            left: Math.round((win.screen.width - 728) / 2) - win.slack
+            top: Math.round((win.screen.height - win.panelHeight) / 2) - win.slack
+            left: Math.round((win.screen.width - win.panelWidth) / 2) - win.slack
         }
 
         exclusiveZone: -1
@@ -125,8 +139,8 @@ ShellRoot {
         LauncherPanel {
             x: win.slack
             y: win.slack
-            width: 728
-            height: 400
+            width: win.panelWidth
+            height: win.panelHeight
             shown: shell.opened
             apps: shell.index
             onLaunchRequested: (app) => shell.launch(app)
