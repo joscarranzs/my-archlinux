@@ -592,7 +592,7 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     for surface, label in (("lock", "Lock screen metrics"), ("bar", "Bar metrics"),
                            ("calendar", "Calendar metrics"), ("panel", "Panel metrics"),
                            ("launcher", "Launcher metrics"), ("volume", "Volume metrics"),
-                           ("osd", "OSD metrics")):
+                           ("osd", "OSD metrics"), ("ai", "AI panel metrics")):
         block = scale.get(surface, {})
         if not block:
             continue

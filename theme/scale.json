@@ -92,6 +92,24 @@
     "step": 5,
     "hideMs": 1600
   },
+  "ai": {
+    "width": 340,
+    "height": 376,
+    "pad": 24,
+    "headerY": 24,
+    "ruleY": 56,
+    "nousY": 70,
+    "amountY": 92,
+    "gaugeY": 138,
+    "gaugeHeight": 26,
+    "gaugeInset": 5,
+    "spentY": 181,
+    "rule2Y": 207,
+    "goY": 223,
+    "rowY": 254,
+    "rowPitch": 36,
+    "rowRule": 26
+  },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",
     "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",

@@ -127,6 +127,24 @@ QtObject {
     readonly property int osdStep: 5
     readonly property int osdHideMs: 1600
 
+    // AI panel metrics
+    readonly property int aiWidth: 340
+    readonly property int aiHeight: 376
+    readonly property int aiPad: 24
+    readonly property int aiHeaderY: 24
+    readonly property int aiRuleY: 56
+    readonly property int aiNousY: 70
+    readonly property int aiAmountY: 92
+    readonly property int aiGaugeY: 138
+    readonly property int aiGaugeHeight: 26
+    readonly property int aiGaugeInset: 5
+    readonly property int aiSpentY: 181
+    readonly property int aiRule2Y: 207
+    readonly property int aiGoY: 223
+    readonly property int aiRowY: 254
+    readonly property int aiRowPitch: 36
+    readonly property int aiRowRule: 26
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
@@ -138,11 +156,13 @@ QtObject {
     readonly property int sizeLabel: 11
     readonly property int sizeSmall: 12
     readonly property int sizeCaption: 13
+    readonly property int sizeRow: 14
     readonly property int sizeBody: 15
     readonly property int sizeTitle: 18
     readonly property int sizeHeadline: 20
     readonly property int sizeDisplay: 24
     readonly property int sizeHero: 30
+    readonly property int sizeAmount: 32
     readonly property int sizeClock: 72
     readonly property int sizeMasthead: 208
     readonly property int lockClockSize: 200

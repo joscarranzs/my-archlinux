@@ -260,7 +260,7 @@ Rectangle {
                     { glyph: "bluetooth", large: false, panel: "" },
                     { glyph: "monitor", large: false, panel: "" },
                     { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true, panel: "" },
-                    { glyph: "neurology", large: false, panel: "" }
+                    { glyph: "neurology", large: false, panel: "ai" }
                 ]
 
                 delegate: Item {

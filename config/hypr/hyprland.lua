@@ -131,6 +131,10 @@ hl.exec_cmd(home .. "/.scripts/session/volume.sh &")
 -- Volume capsule (Quickshell): the media keys' OSD, hidden until a key asks.
 hl.exec_cmd(home .. "/.scripts/session/volume-keys.sh &")
 
+-- AI (Quickshell): the neurology glyph's panel. It reads tokens.py, which owns the
+-- Nous and OpenCode calls, so this line starts a surface and nothing else.
+hl.exec_cmd(home .. "/.scripts/session/ai.sh &")
+
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")

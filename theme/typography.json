@@ -13,11 +13,13 @@
     "label": 11,
     "small": 12,
     "caption": 13,
+    "row": 14,
     "body": 15,
     "title": 18,
     "headline": 20,
     "display": 24,
     "hero": 30,
+    "amount": 32,
     "clock": 72,
     "masthead": 208
   },
