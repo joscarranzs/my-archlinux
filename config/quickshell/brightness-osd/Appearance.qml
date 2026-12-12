@@ -77,7 +77,7 @@ QtObject {
     readonly property int barIconBattery: 17
     readonly property int barTraySection: 280
     readonly property int barTrayGap: 18
-    readonly property var barIconOptics: {"volume_up": 1.04, "volume_down": 1.37, "volume_off": 0.99, "volume_mute": 1.37, "brightness_6": 0.93, "wifi": 0.89, "wifi_off": 0.89, "signal_wifi_bad": 0.92, "signal_wifi_4_bar": 0.91, "signal_wifi_0_bar": 0.91, "wifi_find": 0.91, "monitor": 0.95, "neurology": 1.01, "battery_android_6": 0.86, "battery_alert": 0.95}
+    readonly property var barIconOptics: {"volume_up": 1.04, "brightness_6": 0.93, "wifi": 0.89, "wifi_off": 0.89, "signal_wifi_bad": 0.92, "signal_wifi_4_bar": 0.91, "signal_wifi_0_bar": 0.91, "wifi_find": 0.91, "monitor": 0.95, "neurology": 1.01, "battery_android_6": 0.86, "battery_alert": 0.95}
 
     // Calendar metrics
     readonly property int calendarWidth: 312
@@ -224,7 +224,7 @@ QtObject {
     readonly property int monitorSegPad: 7
     readonly property int monitorSegItemHeight: 30
     readonly property int monitorSegItemGap: 6
-    readonly property var monitorSteps: [1, 1.25, 1.5, 1.75, 2]
+    readonly property var monitorSteps: [1, 1.25, 1.5, 1.6667, 2]
 
     // Type
     readonly property string fontSans: "Inter"

@@ -44,9 +44,6 @@
     "trayGap": 18,
     "iconOptics": {
       "volume_up": 1.04,
-      "volume_down": 1.37,
-      "volume_off": 0.99,
-      "volume_mute": 1.37,
       "brightness_6": 0.93,
       "wifi": 0.89,
       "wifi_off": 0.89,
@@ -185,7 +182,7 @@
       1,
       1.25,
       1.5,
-      1.75,
+      1.6667,
       2
     ]
   },

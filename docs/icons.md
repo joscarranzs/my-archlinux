@@ -16,18 +16,18 @@ the same square, which is what makes a run look even.
 Logical pixels; the compositor multiplies them by the scale. Active column in
 bold.
 
-| token              | base | 1x | 1.25x | 1.5x   | 1.75x | 2x |
-|--------------------|------|----|-------|--------|-------|----|
-| `lock.glyph`       | 18   | 18 | 17    | **17** | 16    | 16 |
-| `bar.icon`         | 16   | 16 | 15    | **15** | 14    | 14 |
-| `bar.iconBattery`  | 18   | 18 | 17    | **17** | 16    | 16 |
-| `calendar.icon`    | 16   | 16 | 15    | **15** | 14    | 14 |
-| `launcher.icon`    | 44   | 44 | 42    | **41** | 39    | 38 |
-| `volume.glyph`     | 16   | 16 | 15    | **15** | 14    | 14 |
-| `brightness.glyph` | 16   | 16 | 15    | **15** | 14    | 14 |
-| `wifi.glyph`       | 16   | 16 | 15    | **15** | 14    | 14 |
-| `monitor.glyph`    | 16   | 16 | 15    | **15** | 14    | 14 |
-| `osd.glyph`        | 22   | 22 | 21    | **20** | 20    | 19 |
+| token              | base | 1x | 1.25x | 1.5x   | 1.6667x | 1.75x | 2x |
+|--------------------|------|----|-------|--------|---------|-------|----|
+| `lock.glyph`       | 18   | 18 | 17    | **17** | 16      | 16    | 16 |
+| `bar.icon`         | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `bar.iconBattery`  | 18   | 18 | 17    | **17** | 16      | 16    | 16 |
+| `calendar.icon`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `launcher.icon`    | 44   | 44 | 42    | **41** | 40      | 39    | 38 |
+| `volume.glyph`     | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `brightness.glyph` | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `wifi.glyph`       | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `monitor.glyph`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `osd.glyph`        | 22   | 22 | 21    | **20** | 20      | 20    | 19 |
 
 ## The optical correction (bar tray, at the active scale)
 
@@ -38,9 +38,6 @@ dimension to the same envelope.
 | glyph | ink (w x h em) | optics | rendered | envelope |
 |---|---|---|---|---|
 | `volume_up` | 0.80 x 0.71 | 1.04 | 16 px | 12.8 x 11.4 |
-| `volume_down` | 0.61 x 0.61 | 1.37 | 21 px | 12.8 x 12.8 |
-| `volume_off` | 0.84 x 0.83 | 0.99 | 15 px | 12.6 x 12.4 |
-| `volume_mute` | 0.41 x 0.61 | 1.37 | 21 px | 8.6 x 12.8 |
 | `brightness_6` | 0.90 x 0.90 | 0.93 | 14 px | 12.6 x 12.6 |
 | `wifi` | 0.94 x 0.71 | 0.89 | 13 px | 12.2 x 9.2 |
 | `wifi_off` | 0.94 x 0.80 | 0.89 | 13 px | 12.2 x 10.4 |

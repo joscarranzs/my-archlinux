@@ -579,7 +579,10 @@ dropdown and an APPLY button. `SHIFT` keeps the bind clear of `SUPER + M`
 - Resolution options are the advertised modes deduped to the best refresh rate
   per resolution, biggest first; a live mode outside the advertised list
   (custom modeline) joins at its sorted position. Scale options are
-  1 / 1.25 / 1.5 / 1.75 / 2 / 2.5 / 3 plus the live scale when it is off-list.
+  1 / 1.25 / 1.5 / 1.6667 / 2 plus the live scale when it is off-list. 1.75 is
+  not offered: Hyprland derives the logical size and rounds it, so 1920 ÷ 1.75
+  lands on 1152 px — the compositor reports 1.6667 and the ladder would light
+  nothing. `monitor scale 1.6667` applies exactly.
 
 Keyboard: `↑↓` pick a monitor, `Tab` / `←→` pick a control, `↵` opens a menu or
 applies, `Esc` closes. APPLY stays disabled until a pick differs from the live

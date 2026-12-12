@@ -30,6 +30,7 @@ panel keeps its density while the text stays comfortable.
 | 1x | 1 | 157 DPI | 100 % | 100 % |
 | 1.25x | 0.956 | 126 DPI | 119 % | 125 % |
 | 1.5x | 0.922 | 105 DPI | 138 % | 150 % |
+| 1.6667x | 0.903 | 94 DPI | 151 % | 167 % |
 | 1.75x | 0.894 | 90 DPI | 156 % | 175 % |
 | 2x | 0.871 | 78 DPI | 174 % | 200 % |
 
@@ -38,24 +39,24 @@ panel keeps its density while the text stays comfortable.
 Logical pixels; the compositor multiplies them by the scale. The active column is
 in bold.
 
-| role       | base | 1x  | 1.25x | 1.5x    | 1.75x | 2x  |
-|------------|------|-----|-------|---------|-------|-----|
-| `terminal` | 10   | 10  | 10    | **9**   | 9     | 9   |
-| `overline` | 9    | 9   | 9     | **9**   | 9     | 9   |
-| `hint`     | 10   | 10  | 10    | **9**   | 9     | 9   |
-| `micro`    | 11   | 11  | 11    | **10**  | 10    | 10  |
-| `label`    | 11   | 11  | 11    | **10**  | 10    | 10  |
-| `small`    | 12   | 12  | 11    | **11**  | 11    | 10  |
-| `caption`  | 13   | 13  | 12    | **12**  | 12    | 11  |
-| `row`      | 14   | 14  | 13    | **13**  | 13    | 12  |
-| `body`     | 15   | 15  | 14    | **14**  | 13    | 13  |
-| `title`    | 18   | 18  | 17    | **17**  | 16    | 16  |
-| `headline` | 20   | 20  | 19    | **18**  | 18    | 17  |
-| `display`  | 24   | 24  | 23    | **22**  | 21    | 21  |
-| `hero`     | 30   | 30  | 29    | **28**  | 27    | 26  |
-| `amount`   | 32   | 32  | 31    | **30**  | 29    | 28  |
-| `clock`    | 72   | 72  | 69    | **66**  | 64    | 63  |
-| `masthead` | 208  | 208 | 199   | **192** | 186   | 181 |
+| role       | base | 1x  | 1.25x | 1.5x    | 1.6667x | 1.75x | 2x  |
+|------------|------|-----|-------|---------|---------|-------|-----|
+| `terminal` | 10   | 10  | 10    | **9**   | 9       | 9     | 9   |
+| `overline` | 9    | 9   | 9     | **9**   | 9       | 9     | 9   |
+| `hint`     | 10   | 10  | 10    | **9**   | 9       | 9     | 9   |
+| `micro`    | 11   | 11  | 11    | **10**  | 10      | 10    | 10  |
+| `label`    | 11   | 11  | 11    | **10**  | 10      | 10    | 10  |
+| `small`    | 12   | 12  | 11    | **11**  | 11      | 11    | 10  |
+| `caption`  | 13   | 13  | 12    | **12**  | 12      | 12    | 11  |
+| `row`      | 14   | 14  | 13    | **13**  | 13      | 13    | 12  |
+| `body`     | 15   | 15  | 14    | **14**  | 14      | 13    | 13  |
+| `title`    | 18   | 18  | 17    | **17**  | 16      | 16    | 16  |
+| `headline` | 20   | 20  | 19    | **18**  | 18      | 18    | 17  |
+| `display`  | 24   | 24  | 23    | **22**  | 22      | 21    | 21  |
+| `hero`     | 30   | 30  | 29    | **28**  | 27      | 27    | 26  |
+| `amount`   | 32   | 32  | 31    | **30**  | 29      | 29    | 28  |
+| `clock`    | 72   | 72  | 69    | **66**  | 65      | 64    | 63  |
+| `masthead` | 208  | 208 | 199   | **192** | 188     | 186   | 181 |
 
 Floor: nothing goes under 9 px. Geometry (rows, padding, tracks, icon sizes)
 is not touched by the factor — it is not type, and a panel's box is defined by its
@@ -69,6 +70,8 @@ frame.
 - at 1.25x, micro, label, small all render 11 px
 - at 1.5x, terminal, overline, hint all render 9 px
 - at 1.5x, micro, label all render 10 px
+- at 1.6667x, terminal, overline, hint all render 9 px
+- at 1.6667x, micro, label all render 10 px
 - at 1.75x, terminal, overline, hint all render 9 px
 - at 1.75x, micro, label all render 10 px
 - at 1.75x, row, body all render 13 px

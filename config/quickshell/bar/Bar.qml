@@ -40,10 +40,11 @@ Rectangle {
     // "MUTED" in words, the bar has 16 px.
     readonly property int volume: audio.level === undefined ? -1 : audio.level
     readonly property bool volumeMuted: audio.muted === true
-    readonly property string volumeGlyph:
-        volumeMuted || volume <= 0 ? "volume_off"
-        : volume < a.volumeLowLevel ? "volume_down"
-        : "volume_up"
+    // One glyph for every state. `volume_off` carries 17 % more ink than `volume_up`
+    // and `volume_down` a third less, so swapping the glyph by state changed the
+    // icon's size on mute and mid-drag. The state is told by colour instead: muted
+    // drops to textMuted, which is a solid token, not an opacity wash.
+    readonly property string volumeGlyph: "volume_up"
 
     // The wifi glyph is three states, not one. An access point that is associated
     // but has no route looks exactly like a working one otherwise — the case when
@@ -297,7 +298,7 @@ Rectangle {
                 // scripts/session/<panel>.sh toggle, so a new panel is one word
                 // here and nothing else.
                 model: [
-                    { glyph: bar.volumeGlyph, panel: "volume" },
+                    { glyph: bar.volumeGlyph, panel: "volume", dim: bar.volumeMuted || bar.volume <= 0 },
                     { glyph: "brightness_6", panel: "brightness" },
                     { glyph: bar.wifiGlyph, panel: "wifi" },
                     { glyph: "monitor", panel: "monitor" },
@@ -322,7 +323,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: modelData.glyph
-                        color: a.textInk
+                        color: modelData.dim ? a.textMuted : a.textInk
                         font.family: a.fontIcons
                         font.pixelSize: Math.round(a.barIcon * optics)
                         font.weight: Font.DemiBold
