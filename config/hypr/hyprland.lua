@@ -76,6 +76,14 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- The calendar's backdrop covers the output, so the compositor's slide would move
+-- the whole desktop with it. It fades its own opacity in QML; no animation here.
+hl.layer_rule({
+    name = "calendar-scrim-no-anim",
+    match = { namespace = "^quickshell:calendar-scrim$" },
+    no_anim = true,
+})
+
 -- The Quickshell surfaces (bar, panels, launcher, lockscreen, wallpaper) were
 -- removed on this branch. Their binds, their exec lines and the lid-close flow
 -- that waited on the lock surface come back with the rebuild; SUPER+CTRL+L and

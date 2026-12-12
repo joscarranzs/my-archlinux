@@ -55,6 +55,15 @@ def mix(a: str, b: str, t: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
 
 
+def qt_hex(value: str) -> str:
+    """CSS RRGGBBAA is not Qt's AARRGGBB: a scrim handed over verbatim renders
+    with the alpha in the red channel and paints an opaque colour."""
+    h = value.lstrip("#")
+    if len(h) == 8:
+        h = h[6:] + h[:6]
+    return "#" + h.upper()
+
+
 def invariants(p: dict[str, str], mode: str) -> list[str]:
     """Colours that must stay readable. Decorative steps are exempt and listed."""
     base = p["surface/base"]
@@ -524,6 +533,9 @@ APPEARANCE_COLOURS = {
     "surfaceLine": "surface/line",
     "surfaceBorder": "surface/border",
     "surfaceSelection": "surface/selection",
+    # A panel's backdrop: the palette's own scrim, so a modal dims the desktop
+    # with a colour the theme owns instead of a black picked here.
+    "scrim": "surface/scrim",
     "textInk": "text/ink",
     "textBright": "text/inkBright",
     "textSoft": "text/inkSoft",
@@ -567,7 +579,7 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
         "    // Colour roles",
     ]
     for prop, token in APPEARANCE_COLOURS.items():
-        lines.append(f'    readonly property color {prop}: "{p[token]}"')
+        lines.append(f'    readonly property color {prop}: "{qt_hex(p[token])}"')
     lines += ["", "    // Stroke"]
     lines.append(f"    readonly property int hairline: {scale['stroke']['hairline']}")
     lines.append(f"    readonly property int border: {scale['stroke']['border']}")
@@ -577,17 +589,19 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     lines += ["", "    // Spacing"]
     for k, v in scale["space"].items():
         lines.append(f"    readonly property int space{k.capitalize()}: {v}")
-    # The top bar's own grid: heights, icon sizes and pitches live here, so the
-    # surface is positions only.
-    lines += ["", "    // Lock screen metrics"]
-    for k, v in scale.get("lock", {}).items():
-        kind = "real" if isinstance(v, float) else "int"
-        lines.append(f"    readonly property {kind} lock{k[:1].upper() + k[1:]}: {v}")
-    lines += ["", "    // Bar metrics"]
-    for k, v in scale.get("bar", {}).items():
-        kind = "real" if isinstance(v, float) else "int"
-        # camel(), not capitalize(): "logoSection" must stay barLogoSection.
-        lines.append(f"    readonly property {kind} bar{k[:1].upper() + k[1:]}: {v}")
+    # Each surface's own grid: heights, icon sizes and pitches live here, so the
+    # surface is positions only. A block added to scale.json is picked up on the
+    # next render; a surface without one keeps the shared steps above.
+    for surface, label in (("lock", "Lock screen metrics"), ("bar", "Bar metrics"),
+                           ("calendar", "Calendar metrics")):
+        block = scale.get(surface, {})
+        if not block:
+            continue
+        lines += ["", f"    // {label}"]
+        for k, v in block.items():
+            kind = "real" if isinstance(v, float) else "int"
+            # camel(), not capitalize(): "logoSection" must stay barLogoSection.
+            lines.append(f"    readonly property {kind} {surface}{k[:1].upper() + k[1:]}: {v}")
     lines += ["", "    // Type"]
     lines.append(f'    readonly property string fontSans: "{typo["family"]["sans"]}"')
     lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')

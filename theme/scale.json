@@ -42,10 +42,23 @@
     "traySection": 280,
     "trayGap": 18
   },
+  "calendar": {
+    "width": 312,
+    "pad": 24,
+    "headerHeight": 19,
+    "headerGap": 13,
+    "weekdayHeight": 12,
+    "gridGap": 10,
+    "cell": 36,
+    "cellGap": 2,
+    "dayRadius": 8,
+    "icon": 16
+  },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",
     "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",
     "radius": "Figma Radius",
-    "space": "Figma Spacing"
+    "space": "Figma Spacing",
+    "calendar": "Panel 04: 312 × 290 = 7×36 + 6×2 + 2×24 wide and 2×24 + 19 + 13 + 12 + 10 + 188 tall; the 6 rows a 31-day month starting on Sunday needs are not in the frame, so the height follows the grid instead of the drawing"
   }
 }

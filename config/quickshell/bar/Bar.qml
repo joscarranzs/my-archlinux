@@ -195,6 +195,16 @@ Rectangle {
             font.weight: Font.Medium
             font.letterSpacing: -0.2
         }
+
+        // The clock is the calendar's trigger: the panel it opens is a separate
+        // surface, so the click goes through the script that raises it.
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Quickshell.execDetached([
+                Quickshell.env("HOME") + "/.scripts/session/calendar.sh", "toggle"
+            ])
+        }
     }
 
     // ── tray ────────────────────────────────────────────────────────────────

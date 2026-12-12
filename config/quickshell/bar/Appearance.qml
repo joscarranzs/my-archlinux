@@ -21,6 +21,7 @@ QtObject {
     readonly property color surfaceLine: "#1D1F1E"
     readonly property color surfaceBorder: "#1D1F1E"
     readonly property color surfaceSelection: "#282725"
+    readonly property color scrim: "#99131515"
     readonly property color textInk: "#F1E4C2"
     readonly property color textBright: "#F7F0DD"
     readonly property color textSoft: "#E5D5B1"
@@ -76,6 +77,18 @@ QtObject {
     readonly property int barIconBattery: 18
     readonly property int barTraySection: 280
     readonly property int barTrayGap: 18
+
+    // Calendar metrics
+    readonly property int calendarWidth: 312
+    readonly property int calendarPad: 24
+    readonly property int calendarHeaderHeight: 19
+    readonly property int calendarHeaderGap: 13
+    readonly property int calendarWeekdayHeight: 12
+    readonly property int calendarGridGap: 10
+    readonly property int calendarCell: 36
+    readonly property int calendarCellGap: 2
+    readonly property int calendarDayRadius: 8
+    readonly property int calendarIcon: 16
 
     // Type
     readonly property string fontSans: "Inter"
