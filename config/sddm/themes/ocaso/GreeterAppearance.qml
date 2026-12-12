@@ -20,7 +20,6 @@ QtObject {
     readonly property color surfaceLine: "#1D1F1E"
     readonly property color surfaceBorder: "#1D1F1E"
     readonly property color surfaceSelection: "#282725"
-    readonly property color scrim: "#99131515"
     readonly property color textInk: "#F1E4C2"
     readonly property color textBright: "#F7F0DD"
     readonly property color textSoft: "#E5D5B1"

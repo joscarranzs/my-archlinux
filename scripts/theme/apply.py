@@ -533,9 +533,6 @@ APPEARANCE_COLOURS = {
     "surfaceLine": "surface/line",
     "surfaceBorder": "surface/border",
     "surfaceSelection": "surface/selection",
-    # A panel's backdrop: the palette's own scrim, so a modal dims the desktop
-    # with a colour the theme owns instead of a black picked here.
-    "scrim": "surface/scrim",
     "textInk": "text/ink",
     "textBright": "text/inkBright",
     "textSoft": "text/inkSoft",

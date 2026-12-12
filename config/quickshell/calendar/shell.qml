@@ -15,8 +15,6 @@ ShellRoot {
     property bool opened: false
 
     function show() {
-        release.stop()
-        backdrop.held = false
         opened = true
         keys.tries = 0
         focusRetry.running = true
@@ -24,16 +22,6 @@ ShellRoot {
 
     function close() {
         opened = false
-        // The layer stays mapped for one fade: an unmapped surface cannot animate
-        // its own opacity out.
-        backdrop.held = true
-        release.running = true
-    }
-
-    Timer {
-        id: release
-        interval: Appearance.motionFast + 40
-        onTriggered: backdrop.held = false
     }
 
     IpcHandler {
@@ -77,57 +65,7 @@ ShellRoot {
         }
     }
 
-    // ── backdrop ────────────────────────────────────────────────────────────
-    // The desktop dims behind the panel with the palette's own scrim. It is its
-    // own layer surface underneath the panel: the panel keeps its slide from the
-    // top edge, and a fullscreen surface travelling with it would drag the whole
-    // desktop instead.
-    PanelWindow {
-        id: backdrop
-
-        // Held one fade past `opened`, so the opacity can animate out.
-        property bool held: false
-
-        visible: shell.opened || held
-        color: "transparent"
-
-        anchors {
-            top: true
-            left: true
-            right: true
-            bottom: true
-        }
-        exclusiveZone: -1
-
-        // Below the panel by layer, not by creation order: both surfaces are
-        // remapped on every open, and two Overlay layers keep swapping places, so
-        // the scrim ended up painted over the card.
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell:calendar-scrim"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-        Rectangle {
-            anchors.fill: parent
-            color: Appearance.scrim
-            opacity: shell.opened ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.motionFast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curveStandard
-                }
-            }
-
-            // A click outside the panel closes it: the scrim is everything the
-            // card does not cover.
-            MouseArea {
-                anchors.fill: parent
-                onClicked: shell.close()
-            }
-        }
-    }
-
+    // ── the panel ───────────────────────────────────────────────────────────
     PanelWindow {
         id: win
 
