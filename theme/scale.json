@@ -33,7 +33,7 @@
     "icon": 16,
     "iconBattery": 18,
     "traySection": 280,
-    "trayPitch": 32
+    "trayGap": 18
   },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",

@@ -194,41 +194,43 @@ Rectangle {
     }
 
     // ── tray ────────────────────────────────────────────────────────────────
+    // Seven glyphs, one even run: no dividers, a single gap from the tokens, and
+    // every glyph centred in a slot of the same width so the spacing reads the
+    // same between any two of them.
     Item {
         id: tray
         x: bar.width - a.barTraySection
         width: a.barTraySection
         height: parent.height
 
-        readonly property var glyphs: [
-            { glyph: "volume_up", large: false },
-            { glyph: "brightness_6", large: false },
-            { glyph: "wifi", large: false },
-            { glyph: "bluetooth", large: false },
-            { glyph: "monitor", large: false },
-            { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true },
-            { glyph: "neurology", large: false }
-        ]
+        Row {
+            anchors.centerIn: parent
+            spacing: a.barTrayGap
 
-        // Centred from the list itself: the count changes when a glyph leaves.
-        readonly property real first: (width - (glyphs.length - 1) * a.barTrayPitch - a.barIcon) / 2
+            Repeater {
+                model: [
+                    { glyph: "volume_up", large: false },
+                    { glyph: "brightness_6", large: false },
+                    { glyph: "wifi", large: false },
+                    { glyph: "bluetooth", large: false },
+                    { glyph: "monitor", large: false },
+                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true },
+                    { glyph: "neurology", large: false }
+                ]
 
-        Repeater {
-            model: tray.glyphs
+                delegate: Text {
+                    required property var modelData
 
-            delegate: Text {
-                required property var modelData
-                required property int index
-
-                x: tray.first + index * a.barTrayPitch
-                width: a.barIcon
-                horizontalAlignment: Text.AlignHCenter
-                anchors.verticalCenter: parent.verticalCenter
-                text: modelData.glyph
-                color: a.textInk
-                font.family: a.fontIcons
-                font.pixelSize: modelData.large ? a.barIconBattery : a.barIcon
-                font.weight: Font.DemiBold
+                    width: modelData.large ? a.barIconBattery : a.barIcon
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    height: a.barIconBattery
+                    text: modelData.glyph
+                    color: a.textInk
+                    font.family: a.fontIcons
+                    font.pixelSize: modelData.large ? a.barIconBattery : a.barIcon
+                    font.weight: Font.DemiBold
+                }
             }
         }
     }

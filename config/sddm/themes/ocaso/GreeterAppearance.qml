@@ -67,7 +67,7 @@ QtObject {
     readonly property int barIcon: 16
     readonly property int barIconBattery: 18
     readonly property int barTraySection: 280
-    readonly property int barTrayPitch: 32
+    readonly property int barTrayGap: 18
 
     // Type
     readonly property string fontSans: "Inter"
