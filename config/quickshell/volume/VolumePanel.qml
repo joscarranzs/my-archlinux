@@ -70,13 +70,16 @@ Item {
     }
 
     // ── the level line ──────────────────────────────────────────────────────
+    // The number is always the level, muted or not: it is the level that comes
+    // back when the sink unmutes, and replacing it with a word was hiding it.
+    // Mute is said in the label, which is the row's state, not its value.
     Text {
         x: panel.pad
         y: panel.pad
         width: panel.contentWidth
         height: a.volumeHeaderHeight
         verticalAlignment: Text.AlignVCenter
-        text: "VOLUME"
+        text: panel.muted ? "VOLUME · MUTED" : "VOLUME"
         color: a.textMuted
         font.family: a.fontSans
         font.pixelSize: a.sizeMicro
@@ -84,7 +87,6 @@ Item {
         font.letterSpacing: a.trackingLabel
     }
 
-    // A muted sink keeps the slot: the level is not the number to trust then.
     Text {
         x: panel.pad
         y: panel.pad
@@ -92,7 +94,7 @@ Item {
         height: a.volumeHeaderHeight
         horizontalAlignment: Text.AlignRight
         verticalAlignment: Text.AlignVCenter
-        text: panel.muted ? "MUTED" : panel.shownLevel
+        text: panel.shownLevel
         color: a.textInk
         font.family: a.fontMono
         font.pixelSize: a.sizeSmall
@@ -131,7 +133,9 @@ Item {
             width: slider.knobX
             height: a.volumeTrackHeight
             radius: a.radiusXs
-            color: a.accent
+            // Muted dims the level instead of hiding it: the fill still says how
+            // far the sink is set, and the label says why nothing comes out.
+            color: panel.muted ? a.textMuted : a.accent
         }
 
         Rectangle {
@@ -140,7 +144,7 @@ Item {
             width: a.volumeKnob
             height: a.volumeKnob
             radius: a.radiusFull
-            color: a.accent
+            color: panel.muted ? a.textMuted : a.accent
         }
 
         MouseArea {

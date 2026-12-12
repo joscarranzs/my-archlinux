@@ -11,6 +11,7 @@
     "md": 6,
     "lg": 8,
     "xl": 12,
+    "xxl": 16,
     "full": 9999
   },
   "space": {
@@ -79,6 +80,17 @@
     "glyph": 16,
     "lowLevel": 50,
     "sendMs": 80
+  },
+  "osd": {
+    "width": 340,
+    "height": 64,
+    "pad": 20,
+    "glyph": 22,
+    "glyphGap": 14,
+    "trackWidth": 216,
+    "trackHeight": 6,
+    "step": 5,
+    "hideMs": 1600
   },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",

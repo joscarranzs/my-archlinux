@@ -67,6 +67,12 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind("PRINT", hl.dsp.exec_cmd("omasnap"))
 hl.bind("F12", hl.dsp.exec_cmd("omasnap"))
 
+-- Media keys: the volume pair steps the sink and raises the capsule. The script
+-- forwards to the surface, which owns the step, the level and the timing.
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(home .. "/.scripts/session/volume-keys.sh up"))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(home .. "/.scripts/session/volume-keys.sh down"))
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(home .. "/.scripts/session/volume-keys.sh mute"))
+
 -- No animation on the capture overlay.
 -- Do NOT add no_screen_share: Hyprland paints the excluded layer black and the
 -- crop comes out empty.
@@ -121,6 +127,9 @@ hl.exec_cmd(home .. "/.scripts/session/calendar.sh &")
 -- Volume (Quickshell): the speaker glyph's panel, hidden at start for the same
 -- reason. It reads PipeWire through scripts/session/volume-state.py.
 hl.exec_cmd(home .. "/.scripts/session/volume.sh &")
+
+-- Volume capsule (Quickshell): the media keys' OSD, hidden until a key asks.
+hl.exec_cmd(home .. "/.scripts/session/volume-keys.sh &")
 
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.

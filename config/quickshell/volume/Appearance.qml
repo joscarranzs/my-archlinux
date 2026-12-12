@@ -46,6 +46,7 @@ QtObject {
     readonly property int radiusMd: 6
     readonly property int radiusLg: 8
     readonly property int radiusXl: 12
+    readonly property int radiusXxl: 16
     readonly property int radiusFull: 9999
 
     // Spacing
@@ -114,6 +115,17 @@ QtObject {
     readonly property int volumeGlyph: 16
     readonly property int volumeLowLevel: 50
     readonly property int volumeSendMs: 80
+
+    // OSD metrics
+    readonly property int osdWidth: 340
+    readonly property int osdHeight: 64
+    readonly property int osdPad: 20
+    readonly property int osdGlyph: 22
+    readonly property int osdGlyphGap: 14
+    readonly property int osdTrackWidth: 216
+    readonly property int osdTrackHeight: 6
+    readonly property int osdStep: 5
+    readonly property int osdHideMs: 1600
 
     // Type
     readonly property string fontSans: "Inter"
