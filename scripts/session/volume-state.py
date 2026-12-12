@@ -122,4 +122,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "once":
         print(json.dumps(snapshot(), ensure_ascii=False))
     else:
+        # A killed panel must take its helper with it: the helper's `pactl subscribe`
+        # child then dies too, and the server does not run out of client slots.
+        _die_with_parent()
         stream()

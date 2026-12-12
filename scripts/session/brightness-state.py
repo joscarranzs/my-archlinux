@@ -34,9 +34,11 @@ by hand without changing the machine.
 from __future__ import annotations
 
 import glob
+import ctypes
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import threading
@@ -134,11 +136,17 @@ def watch_hyprland(changed: threading.Event) -> None:
                 changed.set()
 
 
+def _die_with_parent() -> None:
+    """Get SIGTERM when the process that started this one dies, whoever kills it."""
+    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+
+
 def watch_udev(changed: threading.Event) -> None:
     """Writing brightness emits a `change` uevent on the backlight device."""
     try:
         with subprocess.Popen(["udevadm", "monitor", "--subsystem-match=backlight"],
-                              stdout=subprocess.PIPE, text=True) as sub:
+                              stdout=subprocess.PIPE, text=True,
+                              preexec_fn=_die_with_parent) as sub:
             for line in sub.stdout or ():
                 if line.startswith("KERNEL["):
                     changed.set()
@@ -179,4 +187,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "once":
         print(json.dumps(snapshot(), ensure_ascii=False))
     else:
+        # A killed panel must take its helper with it, or the helper keeps the
+        # udevadm subscription alive and every later read inherits a dead pipe.
+        _die_with_parent()
         stream()
