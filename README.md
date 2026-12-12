@@ -444,7 +444,7 @@ Keyboard: `↑` `↓` select, `↵` focus that output, `Esc` closes.
 ```bash
 ~/.scripts/session/monitor.sh              # open the panel (also a toggle)
 qs ipc -c monitor call monitor list        # name:WxH:scale:focused
-qs ipc -c monitor call monitor scale 1.5   # same path a segment takes
+qs ipc -c monitor call monitor scale 1.25   # same path a segment takes
 ```
 
 ## Captive portal (networks with a login page)
@@ -623,7 +623,8 @@ a density choice, geometric between 1:1 and physical parity on this 157 PPI pane
   outweigh it.
 - **The scale is written twice and must agree.** `typography.json` (`display.scale`)
   and the active `hl.monitor` rule in `config/hypr/monitors.lua`;
-  `apply.py --check` fails when they disagree.
+  `apply.py --check` fails when they disagree. The default is **1.25** — 1536×864
+  logical on this panel — with type at 0.956 of the ladder.
 - `docs/typography.md` is generated with the whole table — the size of every role
   at every rung — so a question about "what does a caption render at 175 %" is
   read, not recomputed.

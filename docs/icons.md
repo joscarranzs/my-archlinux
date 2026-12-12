@@ -16,18 +16,18 @@ the same square, which is what makes a run look even.
 Logical pixels; the compositor multiplies them by the scale. Active column in
 bold.
 
-| token              | base | 1x | 1.25x | 1.5x   | 1.6667x | 1.75x | 2x |
-|--------------------|------|----|-------|--------|---------|-------|----|
-| `lock.glyph`       | 18   | 18 | 17    | **17** | 16      | 16    | 16 |
-| `bar.icon`         | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `bar.iconBattery`  | 18   | 18 | 17    | **17** | 16      | 16    | 16 |
-| `calendar.icon`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `launcher.icon`    | 44   | 44 | 42    | **41** | 40      | 39    | 38 |
-| `volume.glyph`     | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `brightness.glyph` | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `wifi.glyph`       | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `monitor.glyph`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
-| `osd.glyph`        | 22   | 22 | 21    | **20** | 20      | 20    | 19 |
+| token              | base | 1x | 1.25x  | 1.5x | 1.6667x | 1.75x | 2x |
+|--------------------|------|----|--------|------|---------|-------|----|
+| `lock.glyph`       | 18   | 18 | **17** | 17   | 16      | 16    | 16 |
+| `bar.icon`         | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `bar.iconBattery`  | 18   | 18 | **17** | 17   | 16      | 16    | 16 |
+| `calendar.icon`    | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `launcher.icon`    | 44   | 44 | **42** | 41   | 40      | 39    | 38 |
+| `volume.glyph`     | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `brightness.glyph` | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `wifi.glyph`       | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `monitor.glyph`    | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `osd.glyph`        | 22   | 22 | **21** | 20   | 20      | 20    | 19 |
 
 ## The optical correction (bar tray, at the active scale)
 
