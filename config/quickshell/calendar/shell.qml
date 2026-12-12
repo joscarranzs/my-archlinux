@@ -67,6 +67,12 @@ ShellRoot {
         }
     }
 
+    // ── the click outside ───────────────────────────────────────────────────
+    ClickAway {
+        active: shell.opened
+        onDismissed: shell.close()
+    }
+
     // ── the panel ───────────────────────────────────────────────────────────
     PanelWindow {
         id: win

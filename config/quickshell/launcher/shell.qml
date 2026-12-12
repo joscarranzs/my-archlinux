@@ -92,6 +92,11 @@ ShellRoot {
         }
     }
 
+    ClickAway {
+        active: shell.opened
+        onDismissed: shell.close()
+    }
+
     PanelWindow {
         id: win
 
