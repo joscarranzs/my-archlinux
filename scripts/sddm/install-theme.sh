@@ -16,7 +16,9 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 THEME_SRC="$REPO/config/sddm/themes/ocaso"
 THEME_DST="/usr/share/sddm/themes/ocaso"
 CONF="/etc/sddm.conf.d/30-theme.conf"
-FONT_SRC="$HOME/.local/share/fonts/inter"
+# Not $HOME: this script runs under sudo, where HOME points at root's home and
+# the Inter files installed for the session would be invisible.
+FONT_SRC="$(getent passwd "${SUDO_USER:-joscarranzs}" | cut -d: -f6)/.local/share/fonts/inter"
 FONT_DST="/usr/share/fonts/TTF/inter"
 
 if [ "$(id -u)" -ne 0 ]; then
