@@ -259,10 +259,13 @@ Item {
                         width: a.wifiBarWidth
                         height: modelData
                         anchors.bottom: parent.bottom
+                        // Filled bars are the row's ink; empty ones take the palette's
+                        // "empty slot" tone — surface/raisedHigh on the card, the muted
+                        // ink on the inverted row, where a 14 % wash of ink vanished
+                        // and every network read as full strength.
                         color: index < bars.filled
                             ? (row.selected ? a.inkOnAccent : a.textInk)
-                            : (row.selected ? a.inkOnAccent : a.textMuted)
-                        opacity: index < bars.filled ? 1 : 0.35
+                            : (row.selected ? a.textMuted : a.surfaceRaisedHigh)
                     }
                 }
             }
