@@ -20,9 +20,6 @@ Rectangle {
         { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }
     ]
     readonly property int activeWorkspace: state.active || 0
-    readonly property var current: state
-    readonly property int cpu: state.cpu || 0
-    readonly property int ram: state.ram || 0
     readonly property int battery: state.bat === undefined ? -1 : state.bat
     readonly property date now: clock.date
 
@@ -128,121 +125,33 @@ Rectangle {
         }
     }
 
-    // ── the middle: machine and focus ───────────────────────────────────────
-    Item {
-        id: middle
-        x: a.barLogoSection + a.barWorkspaceSection
-        width: bar.width - a.barLogoSection - a.barWorkspaceSection - a.barTraySection
-        height: parent.height
-
-        Row {
-            x: 24
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDate(bar.now, "ddd d MMM").toUpperCase()
-                color: a.textMuted
-                font.family: a.fontSans
-                font.pixelSize: a.barLabelSize
-                font.weight: Font.Medium
-                font.letterSpacing: a.trackingLabel
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatTime(bar.now, "HH:mm")
-                color: a.textInk
-                font.family: a.fontSans
-                font.pixelSize: a.barClockSize
-                font.weight: Font.Medium
-                font.letterSpacing: -0.2
-            }
-        }
-
-        // The focused window: its glyph, the class as the name, the title after.
-        Text {
-            id: appIcon
-            x: 200
-            anchors.verticalCenter: parent.verticalCenter
-            text: bar.glyphFor(bar.current.class)
-            color: a.textInk
-            font.family: a.fontIcons
-            font.pixelSize: a.barIcon
-            font.weight: Font.DemiBold
-        }
+    // ── the calendar, centred on the strip ──────────────────────────────────
+    // Centred on the bar, not on the section between the workspaces and the
+    // tray: those two sections are not the same width, and centring inside the
+    // gap left the clock ten pixels off the screen's axis.
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 16
 
         Text {
-            id: appName
-            x: appIcon.x + appIcon.width + 6
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 84)
-            text: bar.current.class || ""
-            elide: Text.ElideRight
-            color: a.textInk
-            font.family: a.fontSans
-            font.pixelSize: a.barAppSize
-            font.weight: Font.Medium
-            font.letterSpacing: -0.1
-        }
-
-        Text {
-            x: appName.x + appName.width + 8
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, middle.width - x - 196)
-            text: bar.current.title || ""
-            elide: Text.ElideRight
+            text: Qt.formatDate(bar.now, "ddd d MMM").toUpperCase()
             color: a.textMuted
             font.family: a.fontSans
-            font.pixelSize: a.barAppSize
+            font.pixelSize: a.barLabelSize
+            font.weight: Font.Medium
+            font.letterSpacing: a.trackingLabel
         }
 
-        Row {
-            anchors.right: parent.right
-            anchors.rightMargin: 24
+        Text {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 20
-
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "CPU"
-                    color: a.textMuted
-                    font.family: a.fontSans
-                    font.pixelSize: a.barLabelSize
-                    font.weight: Font.Medium
-                    font.letterSpacing: a.trackingLabel
-                }
-
-                Gauge {
-                    anchors.verticalCenter: parent.verticalCenter
-                    percent: bar.cpu
-                }
-            }
-
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "RAM"
-                    color: a.textMuted
-                    font.family: a.fontSans
-                    font.pixelSize: a.barLabelSize
-                    font.weight: Font.Medium
-                    font.letterSpacing: a.trackingLabel
-                }
-
-                Gauge {
-                    anchors.verticalCenter: parent.verticalCenter
-                    percent: bar.ram
-                }
-            }
+            text: Qt.formatTime(bar.now, "HH:mm")
+            color: a.textInk
+            font.family: a.fontSans
+            font.pixelSize: a.barClockSize
+            font.weight: Font.Medium
+            font.letterSpacing: -0.2
         }
     }
 
@@ -298,23 +207,4 @@ Rectangle {
         onTriggered: clock.date = new Date()
     }
 
-    // One glyph per application family; the default is the generic window mark.
-    function glyphFor(className) {
-        const name = (className || "").toLowerCase()
-        if (name.indexOf("kitty") !== -1 || name.indexOf("term") !== -1 || name.indexOf("foot") !== -1
-            || name.indexOf("herdr") !== -1)
-            return "terminal"
-        if (name.indexOf("chrom") !== -1 || name.indexOf("browser") !== -1 || name.indexOf("webapp") !== -1)
-            return "public"
-        if (name.indexOf("nautilus") !== -1 || name.indexOf("files") !== -1)
-            return "folder"
-        if (name.indexOf("mpv") !== -1 || name.indexOf("vlc") !== -1)
-            return "movie"
-        if (name.indexOf("obs") !== -1)
-            return "videocam"
-        if (name.indexOf("code") !== -1)
-            return "code"
-        // `window` is not in the family: an unknown ligature draws a box.
-        return "web_asset"
-    }
 }

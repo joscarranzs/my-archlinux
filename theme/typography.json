@@ -24,9 +24,7 @@
   "bar": {
     "clock": 14,
     "workspace": 10,
-    "label": 9,
-    "app": 10,
-    "gauge": 8
+    "label": 9
   },
   "tracking": {
     "value": 0.6,

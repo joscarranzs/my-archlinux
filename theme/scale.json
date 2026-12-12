@@ -29,8 +29,6 @@
     "workspaceSection": 200,
     "workspaceCell": 32,
     "workspaceBlock": 20,
-    "gauge": 22,
-    "gaugeStroke": 1.3,
     "icon": 16,
     "iconBattery": 18,
     "traySection": 280,

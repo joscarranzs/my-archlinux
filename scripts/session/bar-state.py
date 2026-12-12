@@ -6,9 +6,9 @@ workspace model stays empty and `connected` is undefined), so the bar reads the
 compositor the way the previous one did: Hyprland's socket2 stream says *when*
 something changed, and `hyprctl -j` answers *what*.
 
-CPU and RAM need a delta, so the loop keeps the previous /proc/stat sample and
-emits a tick every two seconds even when nothing moved. Everything is one
-process: the bar starts it, reads lines, and never polls from QML.
+The bar shows workspaces, the active one and the battery, so that is all the
+stream carries: no CPU or RAM sampling, and no polling from QML. Everything is
+one process: the bar starts it and reads lines.
 
     bar-state.py      stream JSON lines
     bar-state.py once print a single line (for tests)
@@ -38,35 +38,6 @@ def hyprctl(*args: str):
         return None
 
 
-def cpu_sample() -> tuple[int, int]:
-    fields = Path("/proc/stat").read_text().splitlines()[0].split()[1:]
-    values = [int(v) for v in fields]
-    idle = values[3] + (values[4] if len(values) > 4 else 0)
-    return sum(values), idle
-
-
-def cpu_percent(previous: tuple[int, int] | None) -> tuple[int, tuple[int, int]]:
-    now = cpu_sample()
-    if previous is None:
-        return 0, now
-    total = now[0] - previous[0]
-    idle = now[1] - previous[1]
-    busy = 0 if total <= 0 else round(100 * (total - idle) / total)
-    return max(0, min(100, busy)), now
-
-
-def ram_percent() -> int:
-    info: dict[str, int] = {}
-    for line in Path("/proc/meminfo").read_text().splitlines():
-        key, _, rest = line.partition(":")
-        info[key] = int(rest.split()[0])
-    total = info.get("MemTotal", 0)
-    available = info.get("MemAvailable", 0)
-    if total <= 0:
-        return 0
-    return max(0, min(100, round(100 * (total - available) / total)))
-
-
 def battery_percent() -> int:
     for supply in sorted(Path("/sys/class/power_supply").glob("BAT*")):
         try:
@@ -76,18 +47,13 @@ def battery_percent() -> int:
     return -1
 
 
-def snapshot(cpu: int, ram: int, bat: int) -> dict:
+def snapshot(bat: int) -> dict:
     workspaces = hyprctl("workspaces") or []
     active = hyprctl("activeworkspace") or {}
-    window = hyprctl("activewindow") or {}
     occupied = {w.get("id") for w in workspaces if w.get("windows", 0) > 0}
     return {
         "ws": [{"id": i, "occupied": i in occupied} for i in WORKSPACES],
         "active": active.get("id", 0),
-        "class": (window.get("class") or "").strip(),
-        "title": (window.get("title") or "").strip(),
-        "cpu": cpu,
-        "ram": ram,
         "bat": bat,
     }
 
@@ -98,13 +64,8 @@ def emit(payload: dict) -> None:
 
 
 def main(argv: list[str]) -> int:
-    previous = None
-    cpu, ram, bat = 0, ram_percent(), battery_percent()
     if len(argv) > 1 and argv[1] == "once":
-        cpu, previous = cpu_percent(previous)
-        time.sleep(TICK / 4)
-        cpu, previous = cpu_percent(previous)
-        emit(snapshot(cpu, ram, bat))
+        emit(snapshot(battery_percent()))
         return 0
 
     wake = threading.Event()
@@ -141,10 +102,7 @@ def main(argv: list[str]) -> int:
         if now - last < DEBOUNCE:
             continue
         last = now
-        cpu, previous = cpu_percent(previous)
-        ram = ram_percent()
-        bat = battery_percent()
-        emit(snapshot(cpu, ram, bat))
+        emit(snapshot(battery_percent()))
 
 
 if __name__ == "__main__":
