@@ -200,19 +200,21 @@ Rectangle {
         width: a.barTraySection
         height: parent.height
 
-        readonly property real first: (width - 7 * a.barTrayPitch - a.barIcon) / 2
+        readonly property var glyphs: [
+            { glyph: "volume_up", large: false },
+            { glyph: "brightness_6", large: false },
+            { glyph: "wifi", large: false },
+            { glyph: "bluetooth", large: false },
+            { glyph: "monitor", large: false },
+            { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true },
+            { glyph: "neurology", large: false }
+        ]
+
+        // Centred from the list itself: the count changes when a glyph leaves.
+        readonly property real first: (width - (glyphs.length - 1) * a.barTrayPitch - a.barIcon) / 2
 
         Repeater {
-            model: [
-                { glyph: "volume_up", large: false },
-                { glyph: "brightness_6", large: false },
-                { glyph: "wifi", large: false },
-                { glyph: "bluetooth", large: false },
-                { glyph: "monitor", large: false },
-                { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true },
-                { glyph: "neurology", large: false },
-                { glyph: "task_alt", large: false }
-            ]
+            model: tray.glyphs
 
             delegate: Text {
                 required property var modelData
