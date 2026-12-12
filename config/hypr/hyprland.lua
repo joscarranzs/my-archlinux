@@ -131,6 +131,11 @@ hl.exec_cmd(home .. "/.scripts/session/volume.sh &")
 -- Volume capsule (Quickshell): the media keys' OSD, hidden until a key asks.
 hl.exec_cmd(home .. "/.scripts/session/volume-keys.sh &")
 
+-- Brightness (Quickshell): the brightness glyph's panel, hidden at start for the
+-- same reason. It reads sysfs through scripts/session/brightness-state.py and
+-- writes through logind, because sysfs is root-owned and brightnessctl is absent.
+hl.exec_cmd(home .. "/.scripts/session/brightness.sh &")
+
 -- AI (Quickshell): the neurology glyph's panel. It reads tokens.py, which owns the
 -- Nous and OpenCode calls, so this line starts a surface and nothing else.
 hl.exec_cmd(home .. "/.scripts/session/ai.sh &")

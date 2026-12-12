@@ -255,7 +255,7 @@ Rectangle {
                 // here and nothing else.
                 model: [
                     { glyph: bar.volumeGlyph, large: false, panel: "volume" },
-                    { glyph: "brightness_6", large: false, panel: "" },
+                    { glyph: "brightness_6", large: false, panel: "brightness" },
                     { glyph: "wifi", large: false, panel: "" },
                     { glyph: "bluetooth", large: false, panel: "" },
                     { glyph: "monitor", large: false, panel: "" },

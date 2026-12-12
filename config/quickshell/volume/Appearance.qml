@@ -145,6 +145,23 @@ QtObject {
     readonly property int aiRowPitch: 36
     readonly property int aiRowRule: 26
 
+    // Brightness metrics
+    readonly property int brightnessWidth: 312
+    readonly property int brightnessPad: 24
+    readonly property int brightnessHeaderHeight: 16
+    readonly property int brightnessHeaderGap: 20
+    readonly property int brightnessTrackHeight: 3
+    readonly property int brightnessKnob: 16
+    readonly property int brightnessRuleGap: 17
+    readonly property int brightnessRowsGap: 8
+    readonly property int brightnessRowHeight: 42
+    readonly property int brightnessRowGap: 2
+    readonly property int brightnessRowPad: 10
+    readonly property int brightnessGlyph: 16
+    readonly property int brightnessMin: 5
+    readonly property int brightnessStep: 5
+    readonly property int brightnessSendMs: 80
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
