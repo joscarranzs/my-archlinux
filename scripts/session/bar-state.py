@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 TICK = 2.0
-DEBOUNCE = 0.15
+DEBOUNCE = 0.04
 WORKSPACES = [1, 2, 3, 4, 5]
 
 
@@ -47,13 +47,13 @@ def battery_percent() -> int:
     return -1
 
 
-def snapshot(bat: int) -> dict:
-    workspaces = hyprctl("workspaces") or []
-    active = hyprctl("activeworkspace") or {}
-    occupied = {w.get("id") for w in workspaces if w.get("windows", 0) > 0}
+def snapshot(bat: int, active: int | None = None) -> dict:
+    # The workspace event already carries the id, so the common case costs no
+    # process at all: hyprctl is only asked when the tick comes with no event.
+    if active is None:
+        active = (hyprctl("activeworkspace") or {}).get("id", 0)
     return {
-        "ws": [{"id": i, "occupied": i in occupied} for i in WORKSPACES],
-        "active": active.get("id", 0),
+        "active": active,
         "bat": bat,
     }
 
@@ -69,6 +69,10 @@ def main(argv: list[str]) -> int:
         return 0
 
     wake = threading.Event()
+    # The workspace event carries the new id ("workspace>>4"), so the listener
+    # hands it straight to the loop and no process has to be spawned to learn
+    # what already arrived on the socket.
+    pending = {"ws": None}
     runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
 
@@ -84,25 +88,28 @@ def main(argv: list[str]) -> int:
         interesting = ("workspace", "window", "monitor", "createworkspace", "destroyworkspace")
         with conn, conn.makefile("r", encoding="utf-8", errors="replace") as stream:
             for line in stream:
-                if line.split(">>", 1)[0] in interesting:
-                    wake.set()
+                event, _, payload = line.partition(">>")
+                if event not in interesting:
+                    continue
+                if event.startswith("workspace"):
+                    value = payload.strip()
+                    if value.isdigit():
+                        pending["ws"] = int(value)
+                wake.set()
 
     threading.Thread(target=listen, daemon=True).start()
 
-    last = 0.0
     while True:
         wake.wait(timeout=TICK)
         wake.clear()
-        # Debounce: a workspace switch emits three or four events in a row.
+        # Debounce: a workspace switch emits three or four events in a row. One
+        # sleep, then emit — an earlier version also skipped the emit when two
+        # updates fell inside the window, which dropped the update and left the
+        # bar waiting for the next tick.
         time.sleep(DEBOUNCE)
-        while wake.is_set():
-            wake.clear()
-            time.sleep(DEBOUNCE)
-        now = time.monotonic()
-        if now - last < DEBOUNCE:
-            continue
-        last = now
-        emit(snapshot(battery_percent()))
+        wake.clear()
+        workspace, pending["ws"] = pending["ws"], None
+        emit(snapshot(battery_percent(), workspace))
 
 
 if __name__ == "__main__":

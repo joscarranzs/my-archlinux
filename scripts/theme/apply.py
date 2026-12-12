@@ -594,6 +594,15 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
         lines.append(f"    readonly property int bar{k.capitalize()}Size: {v}")
     for k, v in typo.get("tracking", {}).items():
         lines.append(f"    readonly property real tracking{k.capitalize()}: {v}")
+    # Curves as cubic-bezier control points, so a QML animation eases with the
+    # same curve the compositor uses instead of Qt's default.
+    curves = motion.get("curves", {})
+    if curves:
+        lines += ["", "    // Motion curves (cubic-bezier control points)"]
+        for name, points in curves.items():
+            flat = [str(float(v)) for point in points for v in point]
+            lines.append(f"    readonly property var curve{name[:1].upper() + name[1:]}: [{', '.join(flat)}]")
+
     durations = sorted(leaf["ms"] for leaf in motion["leaves"])
     lines += [
         "",

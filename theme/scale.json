@@ -26,6 +26,7 @@
     "height": 28,
     "logoSection": 60,
     "logo": 16,
+    "workspaces": 5,
     "workspaceSection": 200,
     "workspaceCell": 32,
     "workspaceBlock": 20,

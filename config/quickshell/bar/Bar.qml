@@ -16,9 +16,14 @@ Rectangle {
 
     readonly property var a: Appearance
 
-    readonly property var workspaces: state.ws || [
-        { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }
-    ]
+    // The strip shows the session's five fixed workspaces, so the model is built
+    // from the token rather than from the state stream.
+    readonly property var workspaces: {
+        var list = []
+        for (var i = 1; i <= a.barWorkspaces; i++)
+            list.push({ id: i })
+        return list
+    }
     readonly property int activeWorkspace: state.active || 0
     readonly property int battery: state.bat === undefined ? -1 : state.bat
     readonly property date now: clock.date
@@ -98,18 +103,45 @@ Rectangle {
 
                 readonly property bool active: modelData.id === bar.activeWorkspace
 
+                // The inverted block is always there and fades in and out: a
+                // `visible` toggle pops, and the block is the one thing on this
+                // strip that should travel.
                 Rectangle {
                     anchors.centerIn: parent
                     width: a.barWorkspaceBlock
                     height: a.barWorkspaceBlock
-                    visible: wsCell.active
                     color: a.textInk
+                    opacity: wsCell.active ? 1 : 0
+                    scale: wsCell.active ? 1 : 0.82
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: a.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: a.curveStandard
+                        }
+                    }
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: a.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: a.curveStandard
+                        }
+                    }
                 }
 
                 Text {
                     anchors.centerIn: parent
                     text: (wsCell.modelData.id < 10 ? "0" : "") + wsCell.modelData.id
                     color: wsCell.active ? a.inkOnAccent : a.textMuted
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: a.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: a.curveStandard
+                        }
+                    }
                     font.family: a.fontMono
                     font.pixelSize: a.barWorkspaceSize
                     font.weight: Font.Medium
@@ -119,7 +151,13 @@ Rectangle {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(wsCell.modelData.id)])
+                    // Hyprland 0.57 parses the dispatcher argument as Lua, so the
+                    // old `dispatch workspace 3` form errors out and the click did
+                    // nothing. The selfsame call the keybind uses is this one.
+                    onClicked: Quickshell.execDetached([
+                        "hyprctl", "dispatch",
+                        "hl.dsp.focus({workspace = " + wsCell.modelData.id + "})"
+                    ])
                 }
             }
         }

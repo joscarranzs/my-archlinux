@@ -61,6 +61,7 @@ QtObject {
     readonly property int barHeight: 28
     readonly property int barLogoSection: 60
     readonly property int barLogo: 16
+    readonly property int barWorkspaces: 5
     readonly property int barWorkspaceSection: 200
     readonly property int barWorkspaceCell: 32
     readonly property int barWorkspaceBlock: 20
@@ -97,6 +98,11 @@ QtObject {
     readonly property real trackingWide: 1.8
     readonly property real trackingWidest: 2.4
     readonly property real trackingMasthead: -11
+
+    // Motion curves (cubic-bezier control points)
+    readonly property var curveStandard: [0.2, 0.0, 0.0, 1.0]
+    readonly property var curveDecel: [0.05, 0.7, 0.1, 1.0]
+    readonly property var curveAccel: [0.3, 0.0, 0.8, 0.15]
 
     // Motion (ms, the same leaves the compositor animates)
     readonly property int motionFast: 120
