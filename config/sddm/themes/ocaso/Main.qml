@@ -67,7 +67,7 @@ Rectangle {
   property int sessionIndex: {
     var best = -1, bestRank = 0
     for (var i = 0; i < sessionModel.rowCount(); i++) {
-      var name = (sessionModel.data(sessionModel.index(i, 0), Qt.DisplayRole) || "").toString()
+      var name = root.sessionLabel(i)
       var rank = root.sessionRank(name)
       if (rank > bestRank) { bestRank = rank; best = i }
     }
@@ -92,6 +92,30 @@ Rectangle {
   function sessionName(index) {
     var title = root.sessionTitles[index]
     return title === undefined ? "" : title
+  }
+
+  // A session's label. The `name` role carries what the .desktop calls itself
+  // ("Hyprland"); the test backend fills it with its sessions directory instead,
+  // which is not a name, so a path is rejected and the entry file is prettified
+  // in its place. No path ever reaches the chip.
+  function prettySession(value) {
+    var text = String(value || "")
+    if (text === "" || text.indexOf("/") !== -1)
+      return ""
+    text = text.replace(/\.desktop$/, "")
+    if (text.slice(-9) === "-sessions")
+      return ""
+    return text.charAt(0).toUpperCase() + text.slice(1)
+  }
+
+  function sessionLabel(index) {
+    if (index < 0 || index >= sessionModel.rowCount())
+      return ""
+    var row = sessionModel.index(index, 0)
+    var name = prettySession(sessionModel.data(row, Qt.UserRole + 1))
+    if (name === "")
+      name = prettySession(String(sessionModel.data(row, Qt.UserRole + 2) || "").split("/").pop())
+    return name === "" ? "session" : name
   }
 
   Connections {
@@ -442,20 +466,19 @@ Rectangle {
       }
     }
 
-    // The model's role names, read once: `name` is the label, `file` the entry.
+    // Session labels, harvested from the model's roles. Roles reach a delegate as
+    // properties of `model` (`name`, `file`), which is how SddmComponents' own
+    // ComboBox reads them; `data(index, Qt.DisplayRole)` answers an empty string
+    // for every row.
     Repeater {
       model: sessionModel
+
       delegate: Item {
         required property int index
 
         Component.onCompleted: {
-          var title = ""
-          try { title = name || "" } catch (e) { title = "" }
-          if (title === "") {
-            try { title = (file || "").split("/").pop().replace(/\.desktop$/, "") } catch (e2) { title = "" }
-          }
           var titles = root.sessionTitles.slice()
-          titles[index] = title
+          titles[index] = root.sessionLabel(index)
           root.sessionTitles = titles
         }
       }
