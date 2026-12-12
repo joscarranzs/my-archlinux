@@ -73,6 +73,11 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(home .. "/.scripts/session/volum
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(home .. "/.scripts/session/volume-keys.sh down"))
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd(home .. "/.scripts/session/volume-keys.sh mute"))
 
+-- Brightness keys: the same shape, one capsule of its own. The surface writes the
+-- level through logind and floors it at the token, so the screen cannot go black.
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(home .. "/.scripts/session/brightness-keys.sh up"))
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(home .. "/.scripts/session/brightness-keys.sh down"))
+
 -- No animation on the capture overlay.
 -- Do NOT add no_screen_share: Hyprland paints the excluded layer black and the
 -- crop comes out empty.
@@ -135,6 +140,10 @@ hl.exec_cmd(home .. "/.scripts/session/volume-keys.sh &")
 -- same reason. It reads sysfs through scripts/session/brightness-state.py and
 -- writes through logind, because sysfs is root-owned and brightnessctl is absent.
 hl.exec_cmd(home .. "/.scripts/session/brightness.sh &")
+
+-- Brightness capsule (Quickshell): the brightness keys' OSD, hidden until a key
+-- asks. Separate config from the panel, like the volume pair.
+hl.exec_cmd(home .. "/.scripts/session/brightness-keys.sh &")
 
 -- AI (Quickshell): the neurology glyph's panel. It reads tokens.py, which owns the
 -- Nous and OpenCode calls, so this line starts a surface and nothing else.

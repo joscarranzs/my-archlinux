@@ -81,6 +81,21 @@ Item {
     implicitWidth: a.brightnessWidth
     implicitHeight: rowsTop + rows * a.brightnessRowHeight + (rows - 1) * a.brightnessRowGap + pad
 
+    // The level under a pointer, in the panel's own coordinates: the whole strip is
+    // the target, so mx is clamped to the slider and the two ends are the clamped
+    // ends of the knob's travel.
+    //
+    // It never answers below the shell's floor. The drag used to preview 0 at the
+    // far left while the shell wrote 5, so the number read 0 for the round trip and
+    // then jumped — two values for one gesture. The floor belongs to the panel too.
+    function levelAt(mx) {
+        const x = Math.max(0, Math.min(slider.width, mx))
+        const percent = x <= a.brightnessKnob / 2 ? 0
+            : x >= slider.width - a.brightnessKnob / 2 ? 100
+            : Math.round(x / slider.width * 100)
+        return Math.max(a.brightnessMin, percent)
+    }
+
     // ── the card ────────────────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
@@ -170,26 +185,16 @@ Item {
             cursorShape: Qt.PointingHandCursor
 
             // mx is MouseArea-local; the margin the target extends by maps one to
-            // the other. The ends are the clamped ends of the knob's travel.
-            function levelAt(mx) {
-                const x = Math.max(0, Math.min(slider.width, mx + a.spaceSm))
-                if (x <= a.brightnessKnob / 2)
-                    return 0
-                if (x >= slider.width - a.brightnessKnob / 2)
-                    return 100
-                return Math.round(x / slider.width * 100)
-            }
-
+            // the other, and the panel answers the level (with its floor).
             // A click is a drag of zero length: both send, so a pointed click sets
-            // the level instead of previewing it and falling back. The floor is
-            // the shell's: it clamps to brightnessMin, and the knob follows.
+            // the level instead of previewing it and falling back.
             onPressed: (mouse) => {
-                panel.dragLevel = levelAt(mouse.x)
+                panel.dragLevel = panel.levelAt(mouse.x + a.spaceSm)
                 panel.levelRequested(panel.dragLevel)
             }
             onPositionChanged: (mouse) => {
                 if (!pressed) return
-                panel.dragLevel = levelAt(mouse.x)
+                panel.dragLevel = panel.levelAt(mouse.x + a.spaceSm)
                 panel.levelRequested(panel.dragLevel)
             }
             onReleased: hold.restart()
