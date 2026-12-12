@@ -645,3 +645,32 @@ Every panel drops in from above and fades out on close: 14 px, 200 ms in and
   still unmapped plays out where nobody sees it and the panel looks like it
   popped; the shell raises `entered` from the window's first visible frame, and
   again on a reopen that arrived mid-exit.
+
+### The bar's wifi glyph
+
+`scripts/session/wifi-bar.py` streams one JSON line per change from `nmcli
+monitor` — radio, association, route and the active access point's strength —
+and the bar maps it to four different failures on purpose:
+
+| glyph | when |
+|---|---|
+| `wifi_off` | radio off: nothing will connect |
+| `signal_wifi_0_bar` | radio on, not associated: no network in reach |
+| `signal_wifi_bad` | associated, `connectivity` is `none`: the access point is up, the internet behind it is not |
+| `wifi_find` | associated, captive portal |
+| `signal_wifi_1_bar` | associated, below `barWifiWeakSignal` (40 %) |
+| `wifi` | associated, reachable |
+
+`connectivity: limited` is deliberately *not* a failure: NetworkManager reports
+it while its check is still running and it would flash a failure icon on a
+working link right after a reconnect.
+
+The mapping takes its inputs as arguments (`qs ipc -c bar call bar glyphFor
+true connected none 54`), so a state the machine is not in can be asked about
+without breaking the network.
+
+```bash
+~/.scripts/session/wifi-bar.py once        # one snapshot
+qs ipc -c bar call bar wifiState           # what the bar believes
+qs ipc -c bar call bar glyphs              # volume and wifi glyph, live
+```

@@ -41,7 +41,8 @@
     "icon": 16,
     "iconBattery": 18,
     "traySection": 280,
-    "trayGap": 18
+    "trayGap": 18,
+    "wifiWeakSignal": 40
   },
   "calendar": {
     "width": 312,

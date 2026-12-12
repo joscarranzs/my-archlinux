@@ -11,7 +11,7 @@ so, which is the whole reason this is not a boolean.
 
 The shape is:
 
-    {"radio": true, "state": "connected", "connectivity": "full"}
+    {"radio": true, "state": "connected", "connectivity": "full", "signal": 53}
 """
 from __future__ import annotations
 
@@ -49,7 +49,21 @@ def snapshot() -> dict:
             state = parts[2]
             if parts[2] == "connected":
                 break
-    return {"radio": radio, "state": state, "connectivity": connectivity}
+    signal = -1
+    if state == "connected":
+        # The active access point's strength, marked with a leading `*`. A scan per
+        # event costs a few hundred milliseconds; only the connected case asks.
+        listed = subprocess.run(["nmcli", "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list"],
+                                capture_output=True, text=True).stdout
+        for line in listed.splitlines():
+            parts = line.split(":")
+            if len(parts) >= 2 and parts[0] == "*":
+                try:
+                    signal = int(parts[1])
+                except ValueError:
+                    pass
+    return {"radio": radio, "state": state, "connectivity": connectivity,
+            "signal": signal}
 
 
 def stream() -> None:

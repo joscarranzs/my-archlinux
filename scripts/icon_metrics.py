@@ -34,7 +34,7 @@ BEZEL = 24          # Material's grid
 # Every glyph the desktop draws. A glyph missing here is caught by apply.py.
 GLYPHS = [
     "volume_up", "volume_off", "volume_down",
-    "brightness_6", "wifi", "wifi_off", "signal_wifi_bad", "signal_wifi_0_bar",
+    "brightness_6", "wifi", "wifi_off", "signal_wifi_bad", "signal_wifi_0_bar", "signal_wifi_1_bar", "signal_wifi_2_bar", "wifi_find",
     "monitor", "battery_android_6", "battery_alert", "neurology",
     "check", "lock", "visibility", "visibility_off", "public",
     "keyboard_arrow_down", "chevron_left", "chevron_right",

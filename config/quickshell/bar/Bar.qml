@@ -51,16 +51,30 @@ Rectangle {
     // the internet goes down and the radio stays up.
     readonly property string wifiGlyph: wifiGlyphFor(wifi.radio === true,
                                                      wifi.state || "",
-                                                     wifi.connectivity || "")
+                                                     wifi.connectivity || "",
+                                                     wifi.signal === undefined ? -1 : wifi.signal)
 
-    function wifiGlyphFor(radio, state, connectivity) {
+    // Four ways to be off the internet, and they are not the same problem:
+    //   wifi_off            the radio is off — nothing will connect
+    //   signal_wifi_0_bar   radio on, not associated: no network in reach
+    //   signal_wifi_bad     associated, no route: the access point is up, the
+    //                       internet behind it is not
+    //   signal_wifi_1_bar   associated with a weak link
+    function wifiGlyphFor(radio, state, connectivity, signal) {
         if (!radio)
             return "wifi_off"
+        if (state !== "connected")
+            return "signal_wifi_0_bar"
+        // "limited" is left out on purpose: NetworkManager reports it while the
+        // connectivity check is still running, and it would flash a failure icon on
+        // a working link right after a reconnect.
         if (connectivity === "none")
             return "signal_wifi_bad"
-        if (state === "connected")
-            return "wifi"
-        return "signal_wifi_0_bar"
+        if (connectivity === "portal")
+            return "wifi_find"
+        if (signal >= 0 && signal < a.barWifiWeakSignal)
+            return "signal_wifi_1_bar"
+        return "wifi"
     }
 
     // Read-back for a script: what the bar believes, not what the machine says.
@@ -81,8 +95,8 @@ Rectangle {
             return JSON.stringify(audio)
         }
 
-        function glyphFor(radio: bool, state: string, connectivity: string): string {
-            return wifiGlyphFor(radio, state, connectivity)
+        function glyphFor(radio: bool, state: string, connectivity: string, signal: int): string {
+            return wifiGlyphFor(radio, state, connectivity, signal)
         }
     }
 
