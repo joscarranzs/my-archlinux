@@ -17,18 +17,28 @@
     "title": 18,
     "headline": 20,
     "display": 24,
-    "clock": 72
+    "hero": 30,
+    "clock": 72,
+    "masthead": 208
   },
   "tracking": {
     "value": 0.6,
     "hint": 0.8,
     "tag": 1.2,
-    "label": 1.4
+    "label": 1.4,
+    "wide": 1.8,
+    "widest": 2.4,
+    "masthead": -11
   },
   "provenance": {
     "size.overline": "Launcher sheet: row category and detail tag, 9 px, +1.2 tracking",
     "size.hint": "Launcher sheet: footer key labels, 10 px, +0.8 tracking",
     "size.headline": "Launcher sheet: selected app name in the detail column, 20 px",
+    "size.hero": "SDDM sheet: account name on the sign-in column, 30 px",
+    "size.masthead": "SDDM sheet: the clock at full screen, 208 px, -11 tracking",
+    "tracking.masthead": "SDDM sheet: clock tracking, -11 px at 208 px (about -5.3 %)",
+    "tracking.wide": "SDDM sheet: uppercase control label, +1.8",
+    "tracking.widest": "SDDM sheet: wordmark, +2.4",
     "size.label": "Figma instrument/label 11",
     "size.caption": "Figma instrument/caption 13",
     "size.body": "Figma instrument/body 15",

@@ -1,0 +1,7 @@
+[SddmGreeterTheme]
+Name=Ocaso
+Description=Editorial sign-in in the Ocaso palette: the machine on the left, the account on the right
+Author=joscarranzs
+Type=sddm-theme
+QtVersion=6
+Version=1.0

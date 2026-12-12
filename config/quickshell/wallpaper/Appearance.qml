@@ -1,12 +1,17 @@
-// Generated from theme/palette.json, scale.json and motion.json by scripts/theme/apply.py (Ocaso · dark) - do not edit.
-// The one place a Quickshell surface reads a colour, a stroke, a radius or a
-// spacing step from. A panel that writes its own literal is drift.
-// Declared in config/quickshell/qmldir: import ".." and read Appearance.<role>.
+// Generated from theme/palette.json, scale.json, motion.json and typography.json
+// by scripts/theme/apply.py (Ocaso · dark) - do not edit.
+// The one place a surface reads a colour, a stroke, a radius, a spacing step or a
+// type size from. A surface that writes its own literal is drift.
+// Same directory as shell.qml: read Appearance.<role>.
 pragma Singleton
 
 import QtQuick
 
 QtObject {
+    // The palette's own name: a wordmark that is typed by hand drifts the
+    // moment the theme is renamed.
+    readonly property string name: "Ocaso"
+
     // Colour roles
     readonly property color surface: "#131515"
     readonly property color surfaceRaised: "#222222"
@@ -67,11 +72,16 @@ QtObject {
     readonly property int sizeTitle: 18
     readonly property int sizeHeadline: 20
     readonly property int sizeDisplay: 24
+    readonly property int sizeHero: 30
     readonly property int sizeClock: 72
+    readonly property int sizeMasthead: 208
     readonly property real trackingValue: 0.6
     readonly property real trackingHint: 0.8
     readonly property real trackingTag: 1.2
     readonly property real trackingLabel: 1.4
+    readonly property real trackingWide: 1.8
+    readonly property real trackingWidest: 2.4
+    readonly property real trackingMasthead: -11
 
     // Motion (ms, the same leaves the compositor animates)
     readonly property int motionFast: 120

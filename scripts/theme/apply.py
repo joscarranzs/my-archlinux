@@ -488,9 +488,14 @@ def render(mode: str) -> dict[str, str]:
     scale = json.loads(SCALE.read_text())
     motion = json.loads(MOTION.read_text())
     surfaces = sorted(d.parent.name for d in (REPO / "config/quickshell").glob("*/shell.qml"))
+    typo = json.loads(TYPO.read_text())
     tokens = {f"config/quickshell/{s}/Appearance.qml": appearance_qml(
-                  p, scale, motion, json.loads(TYPO.read_text()), name, mode)
+                  p, scale, motion, typo, name, mode)
               for s in surfaces}
+    # The greeter is a theme directory, not a Quickshell config, but it reads the
+    # same tokens: the file is generated into the theme and copied with it.
+    tokens[f"config/sddm/themes/{slug}/GreeterAppearance.qml"] = appearance_qml(
+        p, scale, motion, typo, name, mode, singleton=False)
     return {
         **tokens,
         "config/starship.toml": starship(p, name, mode),
@@ -536,19 +541,28 @@ APPEARANCE_COLOURS = {
 
 
 def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
-                   name: str, mode: str) -> str:
-    """One token object for every Quickshell surface: no panel writes its own value."""
+                   name: str, mode: str, singleton: bool = True) -> str:
+    """One token object per surface: no panel and no greeter writes its own value."""
     lines = [
-        f"// Generated from theme/palette.json, scale.json and motion.json by "
-        f"scripts/theme/apply.py ({name} · {mode}) - do not edit.",
-        "// The one place a Quickshell surface reads a colour, a stroke, a radius or a",
-        "// spacing step from. A panel that writes its own literal is drift.",
-        "// Declared in config/quickshell/qmldir: import \"..\" and read Appearance.<role>.",
-        "pragma Singleton",
-        "",
+        f"// Generated from theme/palette.json, scale.json, motion.json and typography.json",
+        f"// by scripts/theme/apply.py ({name} · {mode}) - do not edit.",
+        "// The one place a surface reads a colour, a stroke, a radius, a spacing step or a",
+        "// type size from. A surface that writes its own literal is drift.",
+    ]
+    if singleton:
+        lines += ["// Same directory as shell.qml: read Appearance.<role>.", "pragma Singleton", ""]
+    else:
+        # SDDM loads the theme's Main.qml without a qmldir, so the greeter gets a
+        # plain QtObject it instantiates instead of a singleton it cannot see.
+        lines += ["// SDDM instantiates it: GreeterAppearance { id: appearance }.", ""]
+    lines += [
         "import QtQuick",
         "",
         "QtObject {",
+        f'    // The palette\'s own name: a wordmark that is typed by hand drifts the',
+        f'    // moment the theme is renamed.',
+        f'    readonly property string name: "{name}"',
+        "",
         "    // Colour roles",
     ]
     for prop, token in APPEARANCE_COLOURS.items():
