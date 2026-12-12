@@ -579,6 +579,10 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
         lines.append(f"    readonly property int space{k.capitalize()}: {v}")
     # The top bar's own grid: heights, icon sizes and pitches live here, so the
     # surface is positions only.
+    lines += ["", "    // Lock screen metrics"]
+    for k, v in scale.get("lock", {}).items():
+        kind = "real" if isinstance(v, float) else "int"
+        lines.append(f"    readonly property {kind} lock{k[:1].upper() + k[1:]}: {v}")
     lines += ["", "    // Bar metrics"]
     for k, v in scale.get("bar", {}).items():
         kind = "real" if isinstance(v, float) else "int"
@@ -590,6 +594,8 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
     lines.append(f'    readonly property string fontIcons: "{typo["family"]["icons"]}"')
     for k, v in typo["size"].items():
         lines.append(f"    readonly property int size{k.capitalize()}: {v}")
+    for k, v in typo.get("lock", {}).items():
+        lines.append(f"    readonly property int lock{k[:1].upper() + k[1:]}Size: {v}")
     for k, v in typo.get("bar", {}).items():
         lines.append(f"    readonly property int bar{k.capitalize()}Size: {v}")
     for k, v in typo.get("tracking", {}).items():

@@ -1,0 +1,121 @@
+// Generated from theme/palette.json, scale.json, motion.json and typography.json
+// by scripts/theme/apply.py (Ocaso · dark) - do not edit.
+// The one place a surface reads a colour, a stroke, a radius, a spacing step or a
+// type size from. A surface that writes its own literal is drift.
+// Same directory as shell.qml: read Appearance.<role>.
+pragma Singleton
+
+import QtQuick
+
+QtObject {
+    // The palette's own name: a wordmark that is typed by hand drifts the
+    // moment the theme is renamed.
+    readonly property string name: "Ocaso"
+
+    // Colour roles
+    readonly property color surface: "#131515"
+    readonly property color surfaceRaised: "#222222"
+    readonly property color surfaceRaisedHigh: "#32302E"
+    readonly property color surfaceHover: "#222220"
+    readonly property color surfacePressed: "#2E2D29"
+    readonly property color surfaceLine: "#1D1F1E"
+    readonly property color surfaceBorder: "#1D1F1E"
+    readonly property color surfaceSelection: "#282725"
+    readonly property color textInk: "#F1E4C2"
+    readonly property color textBright: "#F7F0DD"
+    readonly property color textSoft: "#E5D5B1"
+    readonly property color textMuted: "#A89984"
+    readonly property color textFaint: "#655E52"
+    readonly property color accent: "#F1E4C2"
+    readonly property color accentInk: "#E5D5B1"
+    readonly property color inkOnAccent: "#131515"
+    readonly property color danger: "#F16E65"
+    readonly property color warning: "#EFBE71"
+    readonly property color success: "#B6C36F"
+    readonly property color info: "#8ECD84"
+    readonly property color focus: "#A89984"
+
+    // Stroke
+    readonly property int hairline: 1
+    readonly property int border: 2
+
+    // Radius
+    readonly property int radiusNone: 0
+    readonly property int radiusXs: 2
+    readonly property int radiusSm: 4
+    readonly property int radiusMd: 6
+    readonly property int radiusLg: 8
+    readonly property int radiusXl: 12
+    readonly property int radiusFull: 9999
+
+    // Spacing
+    readonly property int spaceTight: 6
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 8
+    readonly property int spaceMd: 12
+    readonly property int spaceLg: 16
+    readonly property int spaceXl: 24
+    readonly property int spaceXxl: 32
+
+    // Lock screen metrics
+    readonly property int lockAvatar: 88
+    readonly property int lockFieldWidth: 340
+    readonly property int lockFieldHeight: 54
+    readonly property int lockInset: 56
+    readonly property int lockGlyph: 18
+
+    // Bar metrics
+    readonly property int barHeight: 28
+    readonly property int barLogoSection: 60
+    readonly property int barLogo: 16
+    readonly property int barWorkspaces: 5
+    readonly property int barWorkspaceSection: 200
+    readonly property int barWorkspaceCell: 32
+    readonly property int barWorkspaceBlock: 20
+    readonly property int barIcon: 16
+    readonly property int barIconBattery: 18
+    readonly property int barTraySection: 280
+    readonly property int barTrayGap: 18
+
+    // Type
+    readonly property string fontSans: "Inter"
+    readonly property string fontMono: "JetBrainsMono Nerd Font"
+    readonly property string fontIcons: "Material Symbols Rounded"
+    readonly property int sizeTerminal: 10
+    readonly property int sizeOverline: 9
+    readonly property int sizeHint: 10
+    readonly property int sizeMicro: 11
+    readonly property int sizeLabel: 11
+    readonly property int sizeSmall: 12
+    readonly property int sizeCaption: 13
+    readonly property int sizeBody: 15
+    readonly property int sizeTitle: 18
+    readonly property int sizeHeadline: 20
+    readonly property int sizeDisplay: 24
+    readonly property int sizeHero: 30
+    readonly property int sizeClock: 72
+    readonly property int sizeMasthead: 208
+    readonly property int lockClockSize: 200
+    readonly property int lockInitialsSize: 26
+    readonly property int lockNameSize: 17
+    readonly property int barClockSize: 14
+    readonly property int barWorkspaceSize: 10
+    readonly property int barLabelSize: 9
+    readonly property real trackingValue: 0.6
+    readonly property real trackingHint: 0.8
+    readonly property real trackingTag: 1.2
+    readonly property real trackingLabel: 1.4
+    readonly property real trackingWide: 1.8
+    readonly property real trackingWidest: 2.4
+    readonly property real trackingMasthead: -11
+
+    // Motion curves (cubic-bezier control points)
+    readonly property var curveStandard: [0.2, 0.0, 0.0, 1.0]
+    readonly property var curveDecel: [0.05, 0.7, 0.1, 1.0]
+    readonly property var curveAccel: [0.3, 0.0, 0.8, 0.15]
+
+    // Motion (ms, the same leaves the compositor animates)
+    readonly property int motionFast: 120
+    readonly property int motionBase: 200
+    readonly property int motionSlow: 280
+}

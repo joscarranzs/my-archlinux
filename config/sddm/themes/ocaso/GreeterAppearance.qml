@@ -56,6 +56,13 @@ QtObject {
     readonly property int spaceXl: 24
     readonly property int spaceXxl: 32
 
+    // Lock screen metrics
+    readonly property int lockAvatar: 88
+    readonly property int lockFieldWidth: 340
+    readonly property int lockFieldHeight: 54
+    readonly property int lockInset: 56
+    readonly property int lockGlyph: 18
+
     // Bar metrics
     readonly property int barHeight: 28
     readonly property int barLogoSection: 60
@@ -87,6 +94,9 @@ QtObject {
     readonly property int sizeHero: 30
     readonly property int sizeClock: 72
     readonly property int sizeMasthead: 208
+    readonly property int lockClockSize: 200
+    readonly property int lockInitialsSize: 26
+    readonly property int lockNameSize: 17
     readonly property int barClockSize: 14
     readonly property int barWorkspaceSize: 10
     readonly property int barLabelSize: 9

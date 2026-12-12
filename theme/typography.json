@@ -21,6 +21,11 @@
     "clock": 72,
     "masthead": 208
   },
+  "lock": {
+    "clock": 200,
+    "initials": 26,
+    "name": 17
+  },
   "bar": {
     "clock": 14,
     "workspace": 10,

@@ -54,6 +54,7 @@ hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus --new-window"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("chromium"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(home .. "/.scripts/session/launcher.sh toggle"))
+hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("qs ipc -c lock call lock lock"))
 hl.bind(mainMod .. " + CTRL + RETURN", hl.dsp.exec_cmd("kitty herdr"))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exit())
@@ -116,6 +117,11 @@ hl.exec_cmd(home .. "/.scripts/session/launcher.sh &")
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")
+
+-- Lock surface (Quickshell): started idle at login, engaged by SUPER+CTRL+L.
+-- A lock that spawns on demand paints after the compositor has already hidden
+-- the session, which is a black frame, not a lock.
+hl.exec_cmd(home .. "/.scripts/session/lock.sh &")
 
 -- Captive-portal watcher: when NetworkManager reports connectivity 'portal'
 -- (open wifi gated by a login page, e.g. the university student network), it
