@@ -18,4 +18,6 @@ fi
 WAYLAND_DISPLAY=$(wait_for_wayland_display)
 export WAYLAND_DISPLAY
 
-exec quickshell -c "$CONFIG"
+# Detached, not `exec`: started by hand the bar would die with the shell that
+# ran this, and the session's exec line has to outlive its own invocation.
+setsid quickshell -c "$CONFIG" >/dev/null 2>&1 < /dev/null &
