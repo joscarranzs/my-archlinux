@@ -375,7 +375,7 @@ Item {
             selectionColor: a.accent
             selectedTextColor: a.inkOnAccent
             font.family: a.fontSans
-            font.pixelSize: a.sizeRow
+            font.pixelSize: a.sizeCaption
             selectByMouse: true
             onTextEdited: panel.passwordEdited(text)
             onAccepted: panel.submitRequested(panel.target, text)
@@ -400,7 +400,7 @@ Item {
             text: "•".repeat(panel.password.length)
             color: a.textInk
             font.family: a.fontSans
-            font.pixelSize: a.sizeRow
+            font.pixelSize: a.sizeCaption
         }
     }
 

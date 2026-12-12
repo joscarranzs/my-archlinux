@@ -15,9 +15,11 @@ ShellRoot {
 
     property var state: ({})
     property var audio: ({})
+    property var wifi: ({})
 
     readonly property string helper: Quickshell.env("HOME") + "/.scripts/session/bar-state.py"
     readonly property string audioHelper: Quickshell.env("HOME") + "/.scripts/session/volume-state.py"
+    readonly property string wifiHelper: Quickshell.env("HOME") + "/.scripts/session/wifi-bar.py"
 
     Process {
         id: feed
@@ -66,6 +68,32 @@ ShellRoot {
         onExited: audioRetry.start()
     }
 
+    // The wifi feed: radio, association and route, one JSON line per change.
+    Process {
+        id: wifiFeed
+        command: ["python3", shell.wifiHelper]
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (!line || line[0] !== "{")
+                    return
+                try {
+                    shell.wifi = JSON.parse(line)
+                } catch (e) {
+                    console.log("bar: unreadable wifi: " + e)
+                }
+            }
+        }
+
+        onExited: wifiRetry.start()
+    }
+
+    Timer {
+        id: wifiRetry
+        interval: 3000
+        onTriggered: wifiFeed.running = true
+    }
+
     Timer {
         id: audioRetry
         interval: 2000
@@ -75,6 +103,7 @@ ShellRoot {
     Component.onCompleted: {
         feed.running = true
         audioFeed.running = true
+        wifiFeed.running = true
     }
 
     Variants {
@@ -102,6 +131,7 @@ ShellRoot {
                 anchors.fill: parent
                 state: shell.state
                 audio: shell.audio
+                wifi: shell.wifi
                 attachedTop: false
             }
         }

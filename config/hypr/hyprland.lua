@@ -89,6 +89,12 @@ hl.layer_rule({
     no_anim = true,
 })
 
+hl.layer_rule({
+    name = "quickshell-panels-own-motion",
+    match = { namespace = "^quickshell:(volume|volume-osd|calendar|ai|monitor|wifi|brightness|brightness-osd|launcher)$" },
+    no_anim = true,
+})
+
 -- The Quickshell surfaces (bar, panels, launcher, lockscreen, wallpaper) were
 -- removed on this branch. Their binds, their exec lines and the lid-close flow
 -- that waited on the lock surface come back with the rebuild; SUPER+CTRL+L and
@@ -154,6 +160,10 @@ hl.exec_cmd(home .. "/.scripts/session/ai.sh &")
 -- Wifi (Quickshell): the wifi glyph's panel. It reads nmcli through
 -- scripts/session/wifi-state.py; the scanner only runs while the panel is open.
 hl.exec_cmd(home .. "/.scripts/session/wifi.sh &")
+
+-- Monitor (Quickshell): the monitor glyph's panel — outputs and the scale ladder.
+-- It reads Quickshell.Hyprland and writes through the Lua API (hl.monitor).
+hl.exec_cmd(home .. "/.scripts/session/monitor.sh &")
 
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.

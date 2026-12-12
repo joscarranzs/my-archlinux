@@ -412,6 +412,41 @@ qs ipc -c wifi call wifi list              # ssid:signal:security:known:active
 qs ipc -c wifi call wifi attempt "SSID" "psk"   # the same path a click takes
 ```
 
+## Monitor panel
+
+A click on the monitor glyph in the bar opens the outputs (04 · Panels): one row per
+display with its resolution, the focused one inverted and checked, and the scale
+ladder for the row under the cursor.
+
+- **Reads `Quickshell.Hyprland`**, which streams the compositor's own state, so
+  nothing polls: the row's resolution and scale are bindings on the monitor model.
+- **The scale is written through the Lua API.** This Hyprland parses `keyword`
+  arguments as Lua (`hyprctl keyword monitor …` answers "unknown request"), so a
+  rung sends only the output and the scale —
+  `hyprctl eval 'hl.monitor({ output = "eDP-1", scale = 1.25 })'` — and the mode and
+  position the config chose are left alone. A row click focuses that output with
+  `hl.dsp.focus({monitor = …})`.
+- **After a write the panel refreshes the model itself.** The compositor does not
+  push a scale change into the module, so without `Hyprland.refreshMonitors()` the
+  ladder kept drawing the old rung until something else moved.
+- **The five rungs are the sheet's, 100 to 200.** This panel runs at 133.3 %, which
+  is not one of them, so nothing lights until a rung is chosen; marking the nearest
+  one would be a lie about what the output is doing.
+- **The header's monitor mark is not a switch** — unlike the wifi and bluetooth
+  glyphs — because an output has nothing to search for.
+
+The card is 258 tall with two outputs: the frame draws its hairline one pixel lower
+than wifi and bluetooth do (56 against 55), and the family grid wins, so the panels
+open at the same height.
+
+Keyboard: `↑` `↓` select, `↵` focus that output, `Esc` closes.
+
+```bash
+~/.scripts/session/monitor.sh              # open the panel (also a toggle)
+qs ipc -c monitor call monitor list        # name:WxH:scale:focused
+qs ipc -c monitor call monitor scale 1.5   # same path a segment takes
+```
+
 ## Captive portal (networks with a login page)
 
 Open wifi that gates internet behind a student/user login (university, airport,
@@ -557,3 +592,53 @@ hyprctl -j monitors all                              # the raw state the panel p
 hyprctl output create headless                       # fake external for testing
 hyprctl output remove HEADLESS-1                     # …and remove it afterwards
 ```
+
+## Type, icons and the display scale
+
+`theme/typography.json` holds the ladder every surface sets type with; its
+`display` block says how the ladder answers the compositor scale. No standard
+shrinks text as density grows — CSS px, `sp = dp × fontScale` and the GNOME and
+Windows scale factors all multiply type 1:1 with geometry — so the factor here is
+a density choice, geometric between 1:1 and physical parity on this 157 PPI panel
+(`s^-0.2`), floored at 9 px.
+
+| scale | factor | text vs 100 % | boxes vs 100 % | effective density |
+|---|---|---|---|---|
+| 1x | 1 | 100 % | 100 % | 157 DPI |
+| 1.25x | 0.956 | 119 % | 125 % | 126 DPI |
+| 1.5x | 0.922 | 138 % | 150 % | 105 DPI |
+| 1.75x | 0.894 | 156 % | 175 % | 90 DPI |
+| 2x | 0.871 | 174 % | 200 % | 78 DPI |
+
+- **One factor for the whole ladder.** Every role — label, caption, body, clock —
+  is multiplied by the same number, so their ratios survive the rounding instead
+  of drifting apart; that is what keeps a panel from having three sizes a pixel
+  apart that read as accidents.
+- **Icons follow the same factor.** `apply.py` scales the `glyph` and `icon`
+  entries in `scale.json` too: an icon is drawn against type, not against the box
+  it sits in, and an icon that keeps its size while its label shrinks starts to
+  outweigh it.
+- **The scale is written twice and must agree.** `typography.json` (`display.scale`)
+  and the active `hl.monitor` rule in `config/hypr/monitors.lua`;
+  `apply.py --check` fails when they disagree.
+- `docs/typography.md` is generated with the whole table — the size of every role
+  at every rung — so a question about "what does a caption render at 175 %" is
+  read, not recomputed.
+
+## Panel motion
+
+Every panel drops in from above and fades out on close: 14 px, 200 ms in and
+160 ms out, both from `layersIn` / `layersOut` in `theme/motion.json`.
+
+- **The offset is drawn in QML, not by the compositor.** A layer surface's slide
+  direction is chosen by Hyprland from where the surface sits, so the OSDs
+  (anchored to the bottom) slid up while the panels slid down — two directions for
+  one gesture. `hyprland.lua` turns the compositor's layer animation off for those
+  namespaces (`quickshell-panels-own-motion`) so the two do not fight.
+- **The window outlives the close.** Each shell keeps its surface mapped while
+  `closing` is set — the exit is an animation, not a pop — and releases it on a
+  timer one frame after the animation ends.
+- **`entered` flips after the map.** An animation that starts while the layer is
+  still unmapped plays out where nobody sees it and the panel looks like it
+  popped; the shell raises `entered` from the window's first visible frame, and
+  again on a reopen that arrived mid-exit.

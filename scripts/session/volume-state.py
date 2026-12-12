@@ -21,7 +21,9 @@ stays a reader and can be run by hand without changing the machine.
 
 from __future__ import annotations
 
+import ctypes
 import json
+import signal
 import subprocess
 import sys
 import threading
@@ -68,6 +70,11 @@ def snapshot() -> dict:
     return {"level": level, "muted": muted, "sink": default, "sinks": listed}
 
 
+def _die_with_parent() -> None:
+    """Child-side: get SIGTERM when this helper dies, whoever kills it."""
+    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+
+
 def stream() -> None:
     changed = threading.Event()
 
@@ -75,8 +82,14 @@ def stream() -> None:
         # `pactl subscribe` prints one line per server event and never exits.
         # stdbuf -oL: redirected to a pipe its stdout is block-buffered, and the
         # events would sit in the buffer instead of waking the panel.
+        # PR_SET_PDEATHSIG: a subscription is a client on pipewire-pulse, and a
+        # killed helper leaves it behind — silent, because with no audio events it
+        # never writes, so the broken pipe never kills it. Sixty of those exhaust
+        # the server's client slots and every `pactl` call starts failing with
+        # "Connection terminated". The kernel reaps it with the parent instead.
         with subprocess.Popen(["stdbuf", "-oL", "pactl", "subscribe"],
-                              stdout=subprocess.PIPE, text=True) as sub:
+                              stdout=subprocess.PIPE, text=True,
+                              preexec_fn=_die_with_parent) as sub:
             for line in sub.stdout or ():
                 if line.startswith("Event"):
                     changed.set()

@@ -14,6 +14,37 @@ ShellRoot {
     id: shell
 
     property bool opened: false
+    // The window stays mapped while the exit plays, so closing eases out instead of
+    // popping: visible = opened || closing, and the panel offset animates home.
+    property bool closing: false
+
+    // `entered` is what the panel animates toward. It flips a frame after the
+    // surface maps: an animation that starts while the layer is still unmapped
+    // plays out where nobody sees it, and the panel looks like it popped.
+    property bool entered: false
+
+    onOpenedChanged: {
+        if (opened) {
+            closing = false
+            // Reopened while the exit was still playing: the surface never left, so
+            // no visible change fires and `entered` has to be raised here.
+            Qt.callLater(() => {
+                if (opened)
+                    entered = true
+            })
+        } else {
+            closing = true
+            entered = false
+            exitTimer.restart()
+        }
+    }
+
+    // Holds the surface for the length of the exit, then lets it go.
+    Timer {
+        id: exitTimer
+        interval: Appearance.panelExitMs + 20
+        onTriggered: shell.closing = false
+    }
     property var data: ({})
 
     readonly property string helper: Quickshell.env("HOME") + "/.scripts/session/tokens.py"
@@ -106,7 +137,11 @@ ShellRoot {
     PanelWindow {
         id: win
 
-        visible: shell.opened
+        visible: shell.opened || shell.closing
+        onVisibleChanged: Qt.callLater(() => {
+            if (win.visible && shell.opened)
+                shell.entered = true
+        })
 
         readonly property int slack: Appearance.panelSlack
         readonly property int panelWidth: Appearance.aiWidth
@@ -133,7 +168,29 @@ ShellRoot {
         AiPanel {
             id: panel
             x: win.slack
-            y: win.slack
+            // The panel drops in from above. A layer surface's slide direction is
+            // chosen by the compositor from where the surface sits, so the offset is
+            // drawn here, where it is the same for every panel.
+            y: win.slack + (shell.entered ? 0 : -Appearance.panelEnterOffset)
+            opacity: shell.entered ? 1 : 0
+            Behavior on y {
+                NumberAnimation {
+                    duration: shell.opened ? Appearance.panelEnterMs : Appearance.panelExitMs
+                    // Named easings, not the token bezier: Qt falls back to linear
+                    // when the curve arrives as a bound value, and a linear drop reads
+                    // as a slide. This pair is the nearest name to decel and accel.
+                    easing.type: shell.opened ? Easing.OutQuint : Easing.InCubic
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: shell.opened ? Appearance.panelEnterMs : Appearance.panelExitMs
+                    // Named easings, not the token bezier: Qt falls back to linear
+                    // when the curve arrives as a bound value, and a linear drop reads
+                    // as a slide. This pair is the nearest name to decel and accel.
+                    easing.type: shell.opened ? Easing.OutQuint : Easing.InCubic
+                }
+            }
             width: win.panelWidth
             height: win.panelHeight
             shown: shell.opened

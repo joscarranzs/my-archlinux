@@ -80,6 +80,6 @@ Item {
         text: osd.level
         color: a.textInk
         font.family: a.fontMono
-        font.pixelSize: a.sizeSmall
+        font.pixelSize: a.sizeCaption
     }
 }

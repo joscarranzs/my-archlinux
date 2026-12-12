@@ -97,7 +97,7 @@ Item {
         text: panel.shownLevel
         color: a.textInk
         font.family: a.fontMono
-        font.pixelSize: a.sizeSmall
+        font.pixelSize: a.sizeCaption
     }
 
     // ── the slider ──────────────────────────────────────────────────────────

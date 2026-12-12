@@ -82,6 +82,6 @@ Item {
         text: osd.level
         color: osd.muted ? a.textMuted : a.textInk
         font.family: a.fontMono
-        font.pixelSize: a.sizeSmall
+        font.pixelSize: a.sizeCaption
     }
 }

@@ -151,7 +151,7 @@ Rectangle {
                 selectionColor: lock.a.textInk
                 selectedTextColor: lock.a.inkOnAccent
                 font.family: lock.a.fontSans
-                font.pixelSize: lock.a.sizeTitle
+                font.pixelSize: lock.a.lockNameSize
                 font.letterSpacing: 2
 
                 cursorDelegate: Component {
@@ -184,7 +184,7 @@ Rectangle {
                 text: lock.revealed ? "visibility_off" : "visibility"
                 color: Qt.rgba(lock.a.textInk.r, lock.a.textInk.g, lock.a.textInk.b, 0.4)
                 font.family: lock.a.fontIcons
-                font.pixelSize: 20
+                font.pixelSize: lock.a.lockGlyph
                 font.weight: Font.DemiBold
             }
 

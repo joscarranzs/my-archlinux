@@ -161,7 +161,7 @@ Item {
             color: Appearance.inkOnAccent
             opacity: 0.7
             font.family: Appearance.fontMono
-            font.pixelSize: Appearance.sizeSmall
+            font.pixelSize: Appearance.sizeMicro
         }
 
         MouseArea {
@@ -231,7 +231,7 @@ Item {
                 color: row.active ? Appearance.inkOnAccent : Appearance.textMuted
                 opacity: row.active ? 0.7 : 1
                 font.family: Appearance.fontSans
-                font.pixelSize: Appearance.sizeOverline
+                font.pixelSize: Appearance.sizeMicro
                 font.weight: Font.Medium
                 font.letterSpacing: Appearance.trackingTag
             }
@@ -317,7 +317,7 @@ Item {
             text: "public"
             color: Appearance.textInk
             font.family: Appearance.fontIcons
-            font.pixelSize: 44
+            font.pixelSize: Appearance.launcherIcon
             font.weight: Font.DemiBold
         }
     }
@@ -356,7 +356,7 @@ Item {
         text: "Launches"
         color: Appearance.textMuted
         font.family: Appearance.fontSans
-        font.pixelSize: Appearance.sizeSmall
+        font.pixelSize: Appearance.sizeMicro
     }
 
     Text {
@@ -364,7 +364,7 @@ Item {
         text: panel.current ? panel.current.launches : ""
         color: Appearance.textInk
         font.family: Appearance.fontMono
-        font.pixelSize: Appearance.sizeMicro
+        font.pixelSize: Appearance.sizeCaption
     }
 
     Rectangle {
@@ -378,7 +378,7 @@ Item {
         text: "Last used"
         color: Appearance.textMuted
         font.family: Appearance.fontSans
-        font.pixelSize: Appearance.sizeSmall
+        font.pixelSize: Appearance.sizeMicro
     }
 
     Text {
@@ -386,7 +386,7 @@ Item {
         text: panel.current ? panel.ago(panel.current.last) : ""
         color: Appearance.textInk
         font.family: Appearance.fontMono
-        font.pixelSize: Appearance.sizeMicro
+        font.pixelSize: Appearance.sizeCaption
     }
 
     Rectangle {

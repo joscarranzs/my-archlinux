@@ -103,7 +103,7 @@ Item {
         text: panel.monthNames[panel.month.getMonth()] + " " + panel.month.getFullYear()
         color: a.textInk
         font.family: a.fontSans
-        font.pixelSize: a.sizeCaption
+        font.pixelSize: a.sizeTitle
         font.weight: Font.Medium
 
         // The title is the way back to the month you are in, without a button the
@@ -139,7 +139,7 @@ Item {
             text: panel.weekdayNames[index]
             color: a.textMuted
             font.family: a.fontSans
-            font.pixelSize: a.sizeHint
+            font.pixelSize: a.sizeMicro
             font.weight: Font.Medium
             font.letterSpacing: a.trackingHint
         }
@@ -176,7 +176,7 @@ Item {
                 text: modelData.day
                 color: parent.current ? a.inkOnAccent : a.textInk
                 font.family: a.fontSans
-                font.pixelSize: a.sizeSmall
+                font.pixelSize: a.sizeRow
                 font.weight: Font.Normal
             }
         }

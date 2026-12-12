@@ -6,10 +6,12 @@
 -- ~/.config/environment.d/wayland.conf so systemd-started apps see it too.
 hl.env("GDK_SCALE", "1")
 
--- This 1920x1080 panel reports ~157 DPI, so "auto" resolved to 1.5. Keep the
--- value explicit: with no monitor rule at all the desktop silently falls back
--- to scale 1.0 on the next login.
-hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.333 })
+-- This 1920x1080 panel reports ~157 DPI. The value is explicit to two places that
+-- have to agree: this rule, and theme/typography.json's display.scale, which cuts
+-- the type ladder for it (apply.py refuses to render when they disagree). At 150 %
+-- the desktop works in 1280x720 logical pixels and type is drawn at 0.904 of the
+-- ladder, so text grows 36 % while every box grows 50 %.
+hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.5 })
 
 -- Configure a specific monitor.
 -- hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "0x0", scale = 1 })

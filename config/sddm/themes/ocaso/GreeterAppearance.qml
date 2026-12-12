@@ -62,7 +62,7 @@ QtObject {
     readonly property int lockFieldWidth: 340
     readonly property int lockFieldHeight: 54
     readonly property int lockInset: 56
-    readonly property int lockGlyph: 18
+    readonly property int lockGlyph: 17
 
     // Bar metrics
     readonly property int barHeight: 28
@@ -72,10 +72,11 @@ QtObject {
     readonly property int barWorkspaceSection: 200
     readonly property int barWorkspaceCell: 32
     readonly property int barWorkspaceBlock: 20
-    readonly property int barIcon: 16
-    readonly property int barIconBattery: 18
+    readonly property int barIcon: 15
+    readonly property int barIconBattery: 17
     readonly property int barTraySection: 280
     readonly property int barTrayGap: 18
+    readonly property var barIconOptics: {"volume_up": 1.04, "volume_down": 1.37, "volume_off": 0.99, "volume_mute": 1.37, "brightness_6": 0.93, "wifi": 0.89, "wifi_off": 0.89, "signal_wifi_bad": 0.92, "signal_wifi_4_bar": 0.91, "signal_wifi_0_bar": 0.91, "wifi_find": 0.91, "monitor": 0.95, "neurology": 1.01, "battery_android_6": 0.86, "battery_alert": 0.95}
 
     // Calendar metrics
     readonly property int calendarWidth: 312
@@ -86,18 +87,20 @@ QtObject {
     readonly property int calendarGridGap: 10
     readonly property int calendarCell: 36
     readonly property int calendarCellGap: 2
-    readonly property int calendarIcon: 16
+    readonly property int calendarIcon: 15
     readonly property int calendarColumns: 7
     readonly property int calendarMinRows: 5
 
     // Panel metrics
     readonly property int panelSlack: 1
+    readonly property int panelEnterOffset: 14
     readonly property int panelFocusRetryMs: 24
     readonly property int panelFocusTries: 10
 
     // Launcher metrics
     readonly property int launcherWidth: 728
     readonly property int launcherHeight: 400
+    readonly property int launcherIcon: 41
 
     // Volume metrics
     readonly property int volumeWidth: 312
@@ -111,7 +114,7 @@ QtObject {
     readonly property int volumeRowHeight: 42
     readonly property int volumeRowGap: 2
     readonly property int volumeRowPad: 10
-    readonly property int volumeGlyph: 16
+    readonly property int volumeGlyph: 15
     readonly property int volumeLowLevel: 50
     readonly property int volumeSendMs: 80
 
@@ -119,7 +122,7 @@ QtObject {
     readonly property int osdWidth: 340
     readonly property int osdHeight: 64
     readonly property int osdPad: 20
-    readonly property int osdGlyph: 22
+    readonly property int osdGlyph: 20
     readonly property int osdGlyphGap: 14
     readonly property int osdTrackWidth: 216
     readonly property int osdTrackHeight: 6
@@ -156,7 +159,7 @@ QtObject {
     readonly property int brightnessRowHeight: 42
     readonly property int brightnessRowGap: 2
     readonly property int brightnessRowPad: 10
-    readonly property int brightnessGlyph: 16
+    readonly property int brightnessGlyph: 15
     readonly property int brightnessMin: 5
     readonly property int brightnessStep: 5
     readonly property int brightnessSendMs: 80
@@ -171,7 +174,7 @@ QtObject {
     readonly property int wifiRowGap: 2
     readonly property int wifiRowPad: 10
     readonly property int wifiTextX: 36
-    readonly property int wifiGlyph: 16
+    readonly property int wifiGlyph: 15
     readonly property int wifiBarWidth: 2
     readonly property int wifiBarGap: 2
     readonly property var wifiBarHeights: [4, 7, 10, 13]
@@ -200,31 +203,55 @@ QtObject {
     readonly property int wifiPollMs: 2000
     readonly property int wifiConnectWait: 25
 
+    // Monitor metrics
+    readonly property int monitorWidth: 312
+    readonly property int monitorPad: 24
+    readonly property int monitorHeaderHeight: 16
+    readonly property int monitorRuleGap: 15
+    readonly property int monitorRowsGap: 8
+    readonly property int monitorRowHeight: 42
+    readonly property int monitorRowGap: 2
+    readonly property int monitorRowPad: 10
+    readonly property int monitorTextX: 36
+    readonly property int monitorGlyph: 15
+    readonly property int monitorCheckInset: 18
+    readonly property int monitorMaxRows: 3
+    readonly property int monitorLabelGap: 16
+    readonly property int monitorLabelHeight: 16
+    readonly property int monitorSegGap: 8
+    readonly property int monitorSegHeight: 44
+    readonly property int monitorSegPad: 7
+    readonly property int monitorSegItemHeight: 30
+    readonly property int monitorSegItemGap: 6
+    readonly property var monitorSteps: [1, 1.25, 1.5, 1.75, 2]
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
     readonly property string fontIcons: "Material Symbols Rounded"
-    readonly property int sizeTerminal: 10
+    readonly property real displayScale: 1.5
+    readonly property real fontScale: 0.922
+    readonly property int sizeTerminal: 9
     readonly property int sizeOverline: 9
-    readonly property int sizeHint: 10
-    readonly property int sizeMicro: 11
-    readonly property int sizeLabel: 11
-    readonly property int sizeSmall: 12
-    readonly property int sizeCaption: 13
-    readonly property int sizeRow: 14
-    readonly property int sizeBody: 15
-    readonly property int sizeTitle: 18
-    readonly property int sizeHeadline: 20
-    readonly property int sizeDisplay: 24
-    readonly property int sizeHero: 30
-    readonly property int sizeAmount: 32
-    readonly property int sizeClock: 72
-    readonly property int sizeMasthead: 208
-    readonly property int lockClockSize: 200
-    readonly property int lockInitialsSize: 26
-    readonly property int lockNameSize: 17
-    readonly property int barClockSize: 14
-    readonly property int barWorkspaceSize: 10
+    readonly property int sizeHint: 9
+    readonly property int sizeMicro: 10
+    readonly property int sizeLabel: 10
+    readonly property int sizeSmall: 11
+    readonly property int sizeCaption: 12
+    readonly property int sizeRow: 13
+    readonly property int sizeBody: 14
+    readonly property int sizeTitle: 17
+    readonly property int sizeHeadline: 18
+    readonly property int sizeDisplay: 22
+    readonly property int sizeHero: 28
+    readonly property int sizeAmount: 30
+    readonly property int sizeClock: 66
+    readonly property int sizeMasthead: 192
+    readonly property int lockClockSize: 184
+    readonly property int lockInitialsSize: 24
+    readonly property int lockNameSize: 16
+    readonly property int barClockSize: 13
+    readonly property int barWorkspaceSize: 9
     readonly property int barLabelSize: 9
     readonly property real trackingValue: 0.6
     readonly property real trackingHint: 0.8
@@ -243,4 +270,6 @@ QtObject {
     readonly property int motionFast: 120
     readonly property int motionBase: 200
     readonly property int motionSlow: 280
+    readonly property int panelEnterMs: 200
+    readonly property int panelExitMs: 160
 }

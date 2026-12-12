@@ -41,7 +41,24 @@
     "icon": 16,
     "iconBattery": 18,
     "traySection": 280,
-    "trayGap": 18
+    "trayGap": 18,
+    "iconOptics": {
+      "volume_up": 1.04,
+      "volume_down": 1.37,
+      "volume_off": 0.99,
+      "volume_mute": 1.37,
+      "brightness_6": 0.93,
+      "wifi": 0.89,
+      "wifi_off": 0.89,
+      "signal_wifi_bad": 0.92,
+      "signal_wifi_4_bar": 0.91,
+      "signal_wifi_0_bar": 0.91,
+      "wifi_find": 0.91,
+      "monitor": 0.95,
+      "neurology": 1.01,
+      "battery_android_6": 0.86,
+      "battery_alert": 0.95
+    }
   },
   "calendar": {
     "width": 312,
@@ -58,12 +75,14 @@
   },
   "panel": {
     "slack": 1,
+    "enterOffset": 14,
     "focusRetryMs": 24,
     "focusTries": 10
   },
   "launcher": {
     "width": 728,
-    "height": 400
+    "height": 400,
+    "icon": 44
   },
   "volume": {
     "width": 312,
@@ -111,7 +130,12 @@
     "glyph": 16,
     "barWidth": 2,
     "barGap": 2,
-    "barHeights": [4, 7, 10, 13],
+    "barHeights": [
+      4,
+      7,
+      10,
+      13
+    ],
     "checkInset": 42,
     "lockInset": 18,
     "maxRows": 5,
@@ -136,6 +160,34 @@
     "sweepMs": 1400,
     "pollMs": 2000,
     "connectWait": 25
+  },
+  "monitor": {
+    "width": 312,
+    "pad": 24,
+    "headerHeight": 16,
+    "ruleGap": 15,
+    "rowsGap": 8,
+    "rowHeight": 42,
+    "rowGap": 2,
+    "rowPad": 10,
+    "textX": 36,
+    "glyph": 16,
+    "checkInset": 18,
+    "maxRows": 3,
+    "labelGap": 16,
+    "labelHeight": 16,
+    "segGap": 8,
+    "segHeight": 44,
+    "segPad": 7,
+    "segItemHeight": 30,
+    "segItemGap": 6,
+    "steps": [
+      1,
+      1.25,
+      1.5,
+      1.75,
+      2
+    ]
   },
   "osd": {
     "width": 340,

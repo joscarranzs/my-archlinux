@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Shapes
 
@@ -14,6 +15,7 @@ Rectangle {
 
     property var state: ({})
     property var audio: ({})
+    property var wifi: ({})
 
     // Which screen edge the strip is anchored to: the rule that separates the bar
     // from the desktop belongs on the side facing the windows.
@@ -42,6 +44,47 @@ Rectangle {
         volumeMuted || volume <= 0 ? "volume_off"
         : volume < a.volumeLowLevel ? "volume_down"
         : "volume_up"
+
+    // The wifi glyph is three states, not one. An access point that is associated
+    // but has no route looks exactly like a working one otherwise — the case when
+    // the internet goes down and the radio stays up.
+    readonly property string wifiGlyph: wifiGlyphFor(wifi.radio === true,
+                                                     wifi.state || "",
+                                                     wifi.connectivity || "")
+
+    function wifiGlyphFor(radio, state, connectivity) {
+        if (!radio)
+            return "wifi_off"
+        if (connectivity === "none")
+            return "signal_wifi_bad"
+        if (state === "connected")
+            return "wifi"
+        return "signal_wifi_0_bar"
+    }
+
+    // Read-back for a script: what the bar believes, not what the machine says.
+    // The glyph mapping takes its inputs as arguments so it can be asked about a
+    // state the machine is not in.
+    IpcHandler {
+        target: "bar"
+
+        function glyphs(): string {
+            return "volume=" + volumeGlyph + " wifi=" + wifiGlyph
+        }
+
+        function wifiState(): string {
+            return JSON.stringify(wifi)
+        }
+
+        function audioState(): string {
+            return JSON.stringify(audio)
+        }
+
+        function glyphFor(radio: bool, state: string, connectivity: string): string {
+            return wifiGlyphFor(radio, state, connectivity)
+        }
+    }
+
 
     color: a.surface
 
@@ -254,12 +297,12 @@ Rectangle {
                 // scripts/session/<panel>.sh toggle, so a new panel is one word
                 // here and nothing else.
                 model: [
-                    { glyph: bar.volumeGlyph, large: false, panel: "volume" },
-                    { glyph: "brightness_6", large: false, panel: "brightness" },
-                    { glyph: "wifi", large: false, panel: "wifi" },
-                    { glyph: "monitor", large: false, panel: "" },
-                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true, panel: "" },
-                    { glyph: "neurology", large: false, panel: "ai" }
+                    { glyph: bar.volumeGlyph, panel: "volume" },
+                    { glyph: "brightness_6", panel: "brightness" },
+                    { glyph: bar.wifiGlyph, panel: "wifi" },
+                    { glyph: "monitor", panel: "monitor" },
+                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", panel: "" },
+                    { glyph: "neurology", panel: "ai" }
                 ]
 
                 delegate: Item {
@@ -267,7 +310,13 @@ Rectangle {
 
                     readonly property bool opens: modelData.panel !== ""
 
-                    width: modelData.large ? a.barIconBattery : a.barIcon
+                    // The glyph, not its box, is what the eye compares: Material
+                    // Symbols fills the em unevenly (a speaker covers 0.71 of the
+                    // height, the sun 0.90), so each one carries its measured factor
+                    // and the ink lands at the same weight as its neighbours.
+                    readonly property real optics: (a.barIconOptics || {})[modelData.glyph] || 1
+
+                    width: a.barIconBattery
                     height: a.barIconBattery
 
                     Text {
@@ -275,7 +324,7 @@ Rectangle {
                         text: modelData.glyph
                         color: a.textInk
                         font.family: a.fontIcons
-                        font.pixelSize: modelData.large ? a.barIconBattery : a.barIcon
+                        font.pixelSize: Math.round(a.barIcon * optics)
                         font.weight: Font.DemiBold
                     }
 
