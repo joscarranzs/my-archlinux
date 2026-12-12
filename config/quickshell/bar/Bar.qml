@@ -14,6 +14,10 @@ Rectangle {
 
     property var state: ({})
 
+    // Which screen edge the strip is anchored to: the rule that separates the bar
+    // from the desktop belongs on the side facing the windows.
+    property bool attachedTop: true
+
     readonly property var a: Appearance
 
     // The strip shows the session's five fixed workspaces, so the model is built
@@ -32,7 +36,7 @@ Rectangle {
 
     // ── rules ───────────────────────────────────────────────────────────────
     Rectangle {
-        anchors.bottom: parent.bottom
+        y: bar.attachedTop ? bar.height - a.hairline : 0
         width: parent.width
         height: a.hairline
         color: a.surfaceRaised

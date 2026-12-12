@@ -3,12 +3,14 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
-// The top bar: one 1440 × 40 strip per output, four ruled sections.
+// The bar: one strip per output, four ruled sections, anchored to the bottom of
+// the screen. Its separating rule therefore sits at the top of the strip, not the
+// bottom, so the line faces the windows instead of the screen edge.
 //
-// Nothing here opens a panel yet — the icons are the documented eight glyphs and
-// the click targets arrive with the panels. What is live: the workspaces, the
-// date and clock, the focused window, and the CPU/RAM rings, all fed by one
-// helper process that speaks one JSON line per change.
+// Nothing here opens a panel yet — the glyphs are the documented ones and the
+// click targets arrive with the panels. What is live: the workspaces, the date
+// and clock, the battery, all fed by one helper that speaks a JSON line per
+// change.
 ShellRoot {
     id: shell
 
@@ -57,7 +59,7 @@ ShellRoot {
             color: "transparent"
 
             anchors {
-                top: true
+                bottom: true
                 left: true
                 right: true
             }
@@ -69,6 +71,7 @@ ShellRoot {
             Bar {
                 anchors.fill: parent
                 state: shell.state
+                attachedTop: false
             }
         }
     }
