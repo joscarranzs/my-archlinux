@@ -239,28 +239,45 @@ Rectangle {
             spacing: a.barTrayGap
 
             Repeater {
+                // `panel` names the surface a glyph opens; the click runs
+                // scripts/session/<panel>.sh toggle, so a new panel is one word
+                // here and nothing else.
                 model: [
-                    { glyph: "volume_up", large: false },
-                    { glyph: "brightness_6", large: false },
-                    { glyph: "wifi", large: false },
-                    { glyph: "bluetooth", large: false },
-                    { glyph: "monitor", large: false },
-                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true },
-                    { glyph: "neurology", large: false }
+                    { glyph: "volume_up", large: false, panel: "volume" },
+                    { glyph: "brightness_6", large: false, panel: "" },
+                    { glyph: "wifi", large: false, panel: "" },
+                    { glyph: "bluetooth", large: false, panel: "" },
+                    { glyph: "monitor", large: false, panel: "" },
+                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", large: true, panel: "" },
+                    { glyph: "neurology", large: false, panel: "" }
                 ]
 
-                delegate: Text {
+                delegate: Item {
                     required property var modelData
 
+                    readonly property bool opens: modelData.panel !== ""
+
                     width: modelData.large ? a.barIconBattery : a.barIcon
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
                     height: a.barIconBattery
-                    text: modelData.glyph
-                    color: a.textInk
-                    font.family: a.fontIcons
-                    font.pixelSize: modelData.large ? a.barIconBattery : a.barIcon
-                    font.weight: Font.DemiBold
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.glyph
+                        color: a.textInk
+                        font.family: a.fontIcons
+                        font.pixelSize: modelData.large ? a.barIconBattery : a.barIcon
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: opens
+                        cursorShape: opens ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Quickshell.execDetached([
+                            Quickshell.env("HOME") + "/.scripts/session/" + modelData.panel + ".sh",
+                            "toggle"
+                        ])
+                    }
                 }
             }
         }

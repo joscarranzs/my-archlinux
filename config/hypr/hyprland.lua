@@ -118,6 +118,10 @@ hl.exec_cmd(home .. "/.scripts/session/launcher.sh &")
 -- the clock's click finds a live IPC instead of paying a cold start.
 hl.exec_cmd(home .. "/.scripts/session/calendar.sh &")
 
+-- Volume (Quickshell): the speaker glyph's panel, hidden at start for the same
+-- reason. It reads PipeWire through scripts/session/volume-state.py.
+hl.exec_cmd(home .. "/.scripts/session/volume.sh &")
+
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")

@@ -99,6 +99,21 @@ QtObject {
     readonly property int launcherWidth: 728
     readonly property int launcherHeight: 400
 
+    // Volume metrics
+    readonly property int volumeWidth: 312
+    readonly property int volumePad: 24
+    readonly property int volumeHeaderHeight: 16
+    readonly property int volumeHeaderGap: 20
+    readonly property int volumeTrackHeight: 3
+    readonly property int volumeKnob: 16
+    readonly property int volumeRuleGap: 17
+    readonly property int volumeRowsGap: 8
+    readonly property int volumeRowHeight: 42
+    readonly property int volumeRowGap: 2
+    readonly property int volumeRowPad: 10
+    readonly property int volumeGlyph: 16
+    readonly property int volumeSendMs: 80
+
     // Type
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"

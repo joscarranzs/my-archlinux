@@ -64,6 +64,21 @@
     "width": 728,
     "height": 400
   },
+  "volume": {
+    "width": 312,
+    "pad": 24,
+    "headerHeight": 16,
+    "headerGap": 20,
+    "trackHeight": 3,
+    "knob": 16,
+    "ruleGap": 17,
+    "rowsGap": 8,
+    "rowHeight": 42,
+    "rowGap": 2,
+    "rowPad": 10,
+    "glyph": 16,
+    "sendMs": 80
+  },
   "provenance": {
     "stroke.hairline": "Figma Metrics/hairline",
     "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",
