@@ -111,6 +111,7 @@ QtObject {
     readonly property int volumeRowGap: 2
     readonly property int volumeRowPad: 10
     readonly property int volumeGlyph: 16
+    readonly property int volumeLowLevel: 50
     readonly property int volumeSendMs: 80
 
     // Type

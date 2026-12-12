@@ -39,9 +39,23 @@ Item {
     readonly property int level: state.level === undefined ? 0 : state.level
     readonly property bool muted: state.muted === true
 
-    // -1 when no drag is in progress; the track then follows the machine.
+    // -1 when nothing is being dragged; the track then follows the machine.
     property int dragLevel: -1
     readonly property int shownLevel: dragLevel >= 0 ? dragLevel : level
+
+    // The preview outlives the release: the machine takes a moment to answer, and
+    // dropping the drag on mouse-up made the knob jump back to the old level for
+    // that moment. It is cleared when the state agrees, or by the hold timer.
+    onStateChanged: if (dragLevel >= 0 && Math.abs((state.level === undefined ? -100 : state.level) - dragLevel) <= 1) {
+        dragLevel = -1
+        hold.stop()
+    }
+
+    Timer {
+        id: hold
+        interval: a.volumeSendMs * 6
+        onTriggered: panel.dragLevel = -1
+    }
 
     implicitWidth: a.volumeWidth
     implicitHeight: rowsTop + rows * a.volumeRowHeight + (rows - 1) * a.volumeRowGap + pad
@@ -147,14 +161,19 @@ Item {
                 return Math.round(x / slider.width * 100)
             }
 
-            onPressed: (mouse) => panel.dragLevel = levelAt(mouse.x)
+            // A click is a drag of zero length: both send, so a pointed click sets
+            // the level instead of previewing it and falling back.
+            onPressed: (mouse) => {
+                panel.dragLevel = levelAt(mouse.x)
+                panel.volumeRequested(panel.dragLevel)
+            }
             onPositionChanged: (mouse) => {
                 if (!pressed) return
                 panel.dragLevel = levelAt(mouse.x)
                 panel.volumeRequested(panel.dragLevel)
             }
-            onReleased: panel.dragLevel = -1
-            onCanceled: panel.dragLevel = -1
+            onReleased: hold.restart()
+            onCanceled: hold.restart()
         }
     }
 

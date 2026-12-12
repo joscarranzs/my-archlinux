@@ -77,6 +77,7 @@
     "rowGap": 2,
     "rowPad": 10,
     "glyph": 16,
+    "lowLevel": 50,
     "sendMs": 80
   },
   "provenance": {

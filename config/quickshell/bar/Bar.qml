@@ -13,6 +13,7 @@ Rectangle {
     id: bar
 
     property var state: ({})
+    property var audio: ({})
 
     // Which screen edge the strip is anchored to: the rule that separates the bar
     // from the desktop belongs on the side facing the windows.
@@ -31,6 +32,16 @@ Rectangle {
     readonly property int activeWorkspace: state.active || 0
     readonly property int battery: state.bat === undefined ? -1 : state.bat
     readonly property date now: clock.date
+
+    // The audio feed drives the speaker glyph, not just the panel: the variant is
+    // the level. Off and muted are the same glyph on purpose — the panel says
+    // "MUTED" in words, the bar has 16 px.
+    readonly property int volume: audio.level === undefined ? -1 : audio.level
+    readonly property bool volumeMuted: audio.muted === true
+    readonly property string volumeGlyph:
+        volumeMuted || volume <= 0 ? "volume_off"
+        : volume < a.volumeLowLevel ? "volume_down"
+        : "volume_up"
 
     color: a.surface
 
@@ -243,7 +254,7 @@ Rectangle {
                 // scripts/session/<panel>.sh toggle, so a new panel is one word
                 // here and nothing else.
                 model: [
-                    { glyph: "volume_up", large: false, panel: "volume" },
+                    { glyph: bar.volumeGlyph, large: false, panel: "volume" },
                     { glyph: "brightness_6", large: false, panel: "" },
                     { glyph: "wifi", large: false, panel: "" },
                     { glyph: "bluetooth", large: false, panel: "" },

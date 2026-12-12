@@ -7,16 +7,17 @@ import QtQuick
 // the screen. Its separating rule therefore sits at the top of the strip, not the
 // bottom, so the line faces the windows instead of the screen edge.
 //
-// Nothing here opens a panel yet — the glyphs are the documented ones and the
-// click targets arrive with the panels. What is live: the workspaces, the date
-// and clock, the battery, all fed by one helper that speaks a JSON line per
-// change.
+// Two feeds, one per source: the compositor and the battery through bar-state.py,
+// the audio level through volume-state.py. The speaker glyph is the level's
+// variant, so the bar reads it rather than owning a second poller.
 ShellRoot {
     id: shell
 
     property var state: ({})
+    property var audio: ({})
 
     readonly property string helper: Quickshell.env("HOME") + "/.scripts/session/bar-state.py"
+    readonly property string audioHelper: Quickshell.env("HOME") + "/.scripts/session/volume-state.py"
 
     Process {
         id: feed
@@ -45,7 +46,36 @@ ShellRoot {
         onTriggered: feed.running = true
     }
 
-    Component.onCompleted: feed.running = true
+    // The audio feed: one JSON line per change from PipeWire.
+    Process {
+        id: audioFeed
+        command: ["python3", shell.audioHelper]
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (!line || line[0] !== "{")
+                    return
+                try {
+                    shell.audio = JSON.parse(line)
+                } catch (e) {
+                    console.log("bar: unreadable audio: " + e)
+                }
+            }
+        }
+
+        onExited: audioRetry.start()
+    }
+
+    Timer {
+        id: audioRetry
+        interval: 2000
+        onTriggered: audioFeed.running = true
+    }
+
+    Component.onCompleted: {
+        feed.running = true
+        audioFeed.running = true
+    }
 
     Variants {
         model: Quickshell.screens
@@ -71,6 +101,7 @@ ShellRoot {
             Bar {
                 anchors.fill: parent
                 state: shell.state
+                audio: shell.audio
                 attachedTop: false
             }
         }
