@@ -36,9 +36,23 @@ GLYPHS = [
     "volume_up", "volume_off", "volume_down",
     "brightness_6", "wifi", "wifi_off", "signal_wifi_bad", "signal_wifi_0_bar", "signal_wifi_1_bar", "signal_wifi_2_bar", "wifi_find",
     "monitor", "battery_android_6", "battery_alert", "neurology",
+    # The battery family: the level glyphs share one envelope (their ink box is
+    # identical and only the fill inside it changes), so their factor is one number
+    # and the icon does not jump when the charge crosses a band.
+    "battery_android_0", "battery_android_1", "battery_android_2",
+    "battery_android_3", "battery_android_4", "battery_android_5",
+    "battery_android_full", "battery_android_bolt", "battery_unknown",
     "check", "lock", "visibility", "visibility_off", "public",
     "keyboard_arrow_down", "chevron_left", "chevron_right",
 ]
+
+# Measured, but not part of the reference that sizes every other glyph: see
+# `measure()`. One drawing under nine names.
+REFERENCE_EXCLUDED = (
+    "battery_android_0", "battery_android_1", "battery_android_2",
+    "battery_android_3", "battery_android_4", "battery_android_5",
+    "battery_android_6", "battery_android_full", "battery_android_bolt",
+)
 
 
 def font_path() -> str:
@@ -64,7 +78,11 @@ def measure() -> dict:
         glyphs[name] = {"w": round(w, 3), "h": round(h, 3), "area": round(w * h, 3)}
 
     # Equal inked area: the square root is the linear scale a renderer applies.
-    areas = sorted(g["area"] for g in glyphs.values())
+    # The battery levels are nine names for one drawing, so they are measured but kept
+    # out of the reference: a family that repeats one ink box nine times would
+    # otherwise move the median that sizes every other glyph (it took the target from
+    # 0.65 to 0.57 em² and cost the sun its correction).
+    areas = sorted(g["area"] for name, g in glyphs.items() if name not in REFERENCE_EXCLUDED)
     target = areas[len(areas) // 2]
     for name, g in glyphs.items():
         raw = math.sqrt(target / g["area"]) if g["area"] else 1.0

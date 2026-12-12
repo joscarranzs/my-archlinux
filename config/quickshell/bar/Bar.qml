@@ -33,6 +33,10 @@ Rectangle {
     }
     readonly property int activeWorkspace: state.active || 0
     readonly property int battery: state.bat === undefined ? -1 : state.bat
+    // The bar's glyph and the panel's mark come from one table
+    // (scripts/session/battery_glyphs.py), so the two surfaces cannot disagree.
+    readonly property string batteryGlyph: state.batGlyph === undefined
+        ? "battery_unknown" : state.batGlyph
     readonly property date now: clock.date
 
     // The audio feed drives the speaker glyph, not just the panel: the variant is
@@ -84,7 +88,7 @@ Rectangle {
         target: "bar"
 
         function glyphs(): string {
-            return "volume=" + volumeGlyph + " wifi=" + wifiGlyph
+            return "volume=" + volumeGlyph + " wifi=" + wifiGlyph + " battery=" + batteryGlyph
         }
 
         function wifiState(): string {
@@ -316,7 +320,7 @@ Rectangle {
                     { glyph: "brightness_6", panel: "brightness" },
                     { glyph: bar.wifiGlyph, panel: "wifi" },
                     { glyph: "monitor", panel: "monitor" },
-                    { glyph: bar.battery >= 0 && bar.battery < 15 ? "battery_alert" : "battery_android_6", panel: "" },
+                    { glyph: bar.batteryGlyph, panel: "battery", dim: bar.battery < 0 },
                     { glyph: "neurology", panel: "ai" }
                 ]
 

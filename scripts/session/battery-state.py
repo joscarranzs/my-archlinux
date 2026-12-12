@@ -12,7 +12,8 @@ Shape:
 
     {"present": true, "percent": 54, "state": "discharging",
      "seconds": 9000, "rate": 8.4, "energy": 28.9, "energyFull": 44.0,
-     "design": 44.0, "health": 100.0, "cycles": 21, "warning": "none"}
+     "design": 44.0, "health": 100.0, "cycles": 21, "warning": "none",
+     "glyph": "battery_android_3"}
 
 A zero `seconds` means upower is not estimating; the panel prints a dash instead
 of a guess, so the field is passed through rather than smoothed here.
@@ -26,6 +27,8 @@ import subprocess
 import sys
 import threading
 import time
+
+from battery_glyphs import glyph as battery_glyph
 
 DEBOUNCE = 0.15
 
@@ -78,7 +81,8 @@ def snapshot() -> dict:
     path = device()
     data = {"present": False, "percent": -1, "state": "unknown", "seconds": 0,
             "secondsFull": 0, "rate": 0.0, "energy": 0.0, "energyFull": 0.0,
-            "design": 0.0, "health": 0.0, "cycles": 0, "warning": "none"}
+            "design": 0.0, "health": 0.0, "cycles": 0, "warning": "none",
+            "glyph": battery_glyph(-1, "unknown", False)}
     if not path:
         return data
     text = subprocess.run(["upower", "-i", path], capture_output=True, text=True).stdout
@@ -94,6 +98,7 @@ def snapshot() -> dict:
                 data[field] = cast(value)
             except (TypeError, ValueError):
                 pass
+    data["glyph"] = battery_glyph(data["percent"], data["state"], data["present"])
     return data
 
 
@@ -132,6 +137,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "once":
         print(json.dumps(snapshot()))
     else:
+        # Same rule one level up: a killed panel must take its helper with it, or the
+        # helper keeps the subscription child alive and the server runs out of slots.
+        _die_with_parent()
         try:
             stream()
         except (BrokenPipeError, KeyboardInterrupt):

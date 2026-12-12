@@ -27,6 +27,7 @@ bold.
 | `brightness.glyph` | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
 | `wifi.glyph`       | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
 | `monitor.glyph`    | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
+| `battery.glyph`    | 16   | 16 | **15** | 15   | 14      | 14    | 14 |
 | `osd.glyph`        | 22   | 22 | **21** | 20   | 20      | 20    | 19 |
 
 ## The optical correction (bar tray, at the active scale)
@@ -41,7 +42,16 @@ glyph to the same inked area as its neighbours. A `mark` is small by function
 | glyph | ink (w x h em) | kind | optics | rendered | envelope |
 |---|---|---|---|---|---|
 | `battery_alert` | 0.47 x 0.88 | mark | 1.0 | 15 px | 7.0 x 13.1 |
+| `battery_android_0` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_1` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_2` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_3` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_4` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_5` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
 | `battery_android_6` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_android_bolt` | 0.94 x 0.54 | icon | 1.135 | 17 px | 15.9 x 9.2 |
+| `battery_android_full` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
+| `battery_unknown` | 0.55 x 0.88 | icon | 1.167 | 18 px | 9.8 x 15.8 |
 | `brightness_6` | 0.90 x 0.90 | icon | 0.896 | 13 px | 11.7 x 11.7 |
 | `check` | 0.67 x 0.49 | mark | 1.0 | 15 px | 10.1 x 7.4 |
 | `chevron_left` | 0.30 x 0.49 | mark | 1.0 | 15 px | 4.5 x 7.3 |

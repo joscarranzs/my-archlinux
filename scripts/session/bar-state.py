@@ -25,6 +25,8 @@ import threading
 import time
 from pathlib import Path
 
+from battery_glyphs import glyph as battery_glyph
+
 TICK = 2.0
 DEBOUNCE = 0.04
 WORKSPACES = [1, 2, 3, 4, 5]
@@ -47,14 +49,31 @@ def battery_percent() -> int:
     return -1
 
 
-def snapshot(bat: int, active: int | None = None) -> dict:
+def battery_state() -> str:
+    """sysfs `status`: Charging, Discharging, Full, Not charging, Unknown."""
+    for supply in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        try:
+            raw = (supply / "status").read_text().strip().lower()
+        except OSError:
+            continue
+        return "fully-charged" if raw == "full" else raw.replace(" ", "-")
+    return "unknown"
+
+
+def snapshot(bat: int, active: int | None = None, state: str | None = None) -> dict:
     # The workspace event already carries the id, so the common case costs no
     # process at all: hyprctl is only asked when the tick comes with no event.
     if active is None:
         active = (hyprctl("activeworkspace") or {}).get("id", 0)
+    if state is None:
+        state = battery_state()
     return {
         "active": active,
         "bat": bat,
+        "batState": state,
+        # The bar's glyph and the panel's mark come from one table, so the two
+        # surfaces cannot disagree about what the pack is doing.
+        "batGlyph": battery_glyph(bat, state, bat >= 0),
     }
 
 

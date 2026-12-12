@@ -225,8 +225,34 @@ QtObject {
     readonly property int monitorSegItemGap: 6
     readonly property var monitorSteps: [1, 1.25, 1.5, 1.6667, 2]
 
+    // Battery metrics
+    readonly property int batteryWidth: 312
+    readonly property int batteryPad: 24
+    readonly property int batteryHeaderHeight: 16
+    readonly property int batteryRuleGap: 16
+    readonly property int batteryGlyph: 15
+    readonly property int batteryLevelGap: 11
+    readonly property int batteryLevelHeight: 38
+    readonly property int batteryMarkGap: 4
+    readonly property int batteryTrackGap: 12
+    readonly property int batteryTrackHeight: 26
+    readonly property int batteryTrackInset: 5
+    readonly property int batteryLabelGap: 14
+    readonly property int batteryLabelHeight: 16
+    readonly property int batteryOptionGap: 14
+    readonly property int batteryOptionHeight: 15
+    readonly property int batteryOptionPitch: 88
+    readonly property int batteryOptionColumns: 3
+    readonly property int batteryUnderlineGap: 19
+    readonly property int batteryUnderlineHeight: 2
+    readonly property int batteryRowGap: 38
+    readonly property int batteryRowPitch: 36
+    readonly property int batteryRowRule: 26
+    readonly property int batteryRowHeight: 17
+    readonly property int batteryPadBottom: 23
+
     // Icons: measured optical factor per glyph (equal inked area)
-    readonly property var iconOptics: {"battery_alert": 1.0, "battery_android_6": 1.117, "brightness_6": 0.896, "check": 1.0, "chevron_left": 1.0, "chevron_right": 1.0, "keyboard_arrow_down": 1.0, "lock": 1.006, "monitor": 0.97, "neurology": 1.002, "public": 0.921, "signal_wifi_0_bar": 1.0, "signal_wifi_1_bar": 1.0, "signal_wifi_2_bar": 1.0, "signal_wifi_bad": 0.989, "visibility": 1.031, "visibility_off": 0.932, "volume_down": 1.0, "volume_off": 0.963, "volume_up": 1.07, "wifi": 0.987, "wifi_find": 0.98, "wifi_off": 0.933}
+    readonly property var iconOptics: {"battery_alert": 1.0, "battery_android_0": 1.117, "battery_android_1": 1.117, "battery_android_2": 1.117, "battery_android_3": 1.117, "battery_android_4": 1.117, "battery_android_5": 1.117, "battery_android_6": 1.117, "battery_android_bolt": 1.135, "battery_android_full": 1.117, "battery_unknown": 1.167, "brightness_6": 0.896, "check": 1.0, "chevron_left": 1.0, "chevron_right": 1.0, "keyboard_arrow_down": 1.0, "lock": 1.006, "monitor": 0.97, "neurology": 1.002, "public": 0.921, "signal_wifi_0_bar": 1.0, "signal_wifi_1_bar": 1.0, "signal_wifi_2_bar": 1.0, "signal_wifi_bad": 0.989, "visibility": 1.031, "visibility_off": 0.932, "volume_down": 1.0, "volume_off": 0.963, "volume_up": 1.07, "wifi": 0.987, "wifi_find": 0.98, "wifi_off": 0.933}
 
     // Type
     readonly property string fontSans: "Inter"

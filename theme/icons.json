@@ -110,6 +110,69 @@
       "optics": 1.002,
       "kind": "icon"
     },
+    "battery_android_0": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_1": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_2": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_3": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_4": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_5": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_full": {
+      "w": 0.965,
+      "h": 0.54,
+      "area": 0.521,
+      "optics": 1.117,
+      "kind": "icon"
+    },
+    "battery_android_bolt": {
+      "w": 0.935,
+      "h": 0.54,
+      "area": 0.505,
+      "optics": 1.135,
+      "kind": "icon"
+    },
+    "battery_unknown": {
+      "w": 0.545,
+      "h": 0.875,
+      "area": 0.477,
+      "optics": 1.167,
+      "kind": "icon"
+    },
     "check": {
       "w": 0.67,
       "h": 0.495,

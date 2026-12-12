@@ -33,20 +33,31 @@ with a hairline 26 below each label's top (label 17 tall, rule 10 below it).
 
 ## Type
 
-- `BATTERY`, `PROFILE`: the `label` step (11) with its tracking, muted.
-- `82`: the `amount` step (32) — the sheet's 38 px box is a 32 px face's line box.
-- `%`: `caption` (13), muted, baseline-aligned with the number.
-- `Balanced` / `Saver` / `Performance`: `caption` (13); the active one in ink
-  with an underline, the others muted, no underline.
-- Row labels: `caption`; row values: `caption` in ink, right-aligned to 288.
+Read off the nodes, not off the `instrument/*` styles — the frame is drawn with
+loose overrides, so these are the sizes the sheet actually asks for:
+
+- `BATTERY`, `PROFILE`: 11, `Inter Medium`, +1.4 tracking, muted — the `label` step.
+- `82`: 32, `Inter Medium` — the `amount` step; the sheet's 38 px box is a 32 px
+  face's line box.
+- `%`: 11, `Inter Medium`, muted, baseline-aligned with the number (top at 74 in a
+  38 px line box that starts at 68). Not `caption` (13) as an earlier read of this
+  frame had it.
+- `Balanced` / `Saver` / `Performance`: 12, `Inter Medium`; the active one in ink
+  with a 2 px underline as wide as its own label, the others muted, no underline.
+- Row labels and values: 14, `Inter Regular` — the `row` step, and regular weight
+  rather than the medium the profile row uses. Values right-aligned to 288.
 
 ## Behaviour the sheet does not draw
 
-- **The glyph follows the state**: `battery_android_full` here, but the font's
-  bands are `battery_0_bar` … `battery_6_bar` while discharging,
-  `battery_charging_20` … `_90` while charging, `battery_alert` under the
-  critical threshold and `battery_unknown` when upower has no device. The
-  thresholds live in one place so the bar's glyph and the plaque agree.
+- **The glyph follows the state**: `battery_android_full` here, and the font's
+  **horizontal** family supplies the rest — `battery_android_0` … `_6` by band,
+  `battery_android_bolt` while charging, `battery_android_full` when topped up — so
+  the mark keeps the frame's horizontal battery instead of switching to the
+  portrait `battery_6_bar` set. `battery_alert` under the critical threshold and
+  `battery_unknown` when upower has no device are the font's vertical drawings and
+  the one shape that does not match. The thresholds live in
+  `scripts/session/battery_glyphs.py`, one table, so the bar's glyph and the
+  plaque's mark agree.
 - **The profile row is interactive**: `powerprofilesctl get` for the current
   profile, `set <name>` on click / `↵`. The three labels are the daemon's
   `power-saver`, `balanced` and `performance`, shown as Saver / Balanced /

@@ -159,6 +159,11 @@ hl.exec_cmd(home .. "/.scripts/session/wifi.sh &")
 -- It reads Quickshell.Hyprland and writes through the Lua API (hl.monitor).
 hl.exec_cmd(home .. "/.scripts/session/monitor.sh &")
 
+-- Battery (Quickshell): the battery glyph's panel — level, track, power profiles and
+-- the pack's readouts. It reads upower through battery-state.py (this pack publishes
+-- no power_now or design_capacity) and writes the profile with powerprofilesctl.
+hl.exec_cmd(home .. "/.scripts/session/battery.sh &")
+
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.
 hl.exec_cmd(home .. "/.scripts/session/bar.sh &")

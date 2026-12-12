@@ -510,40 +510,55 @@ quickshell -p ~/.config/quickshell/tokens/test.qml  # preview, no layer-shell
 
 ## Battery panel
 
-`SUPER + P` (or a click on the pack glyph in the bar) opens the battery plaque:
-level, state, time left or time to full, drain rate, energy and health.
+The battery glyph in the bar opens the pack's plaque (`config/quickshell/battery`,
+312 × 348): level, the pack's own track, the three power profiles and three ruled
+readouts — time left or time to full, health, cycles.
 
 - **Reads upower over D-Bus, not sysfs.** `/sys/class/power_supply/BAT1` on this
   MSI Modern 14 publishes no `power_now` and no `design_capacity`, so a sysfs
-  reader cannot report the drain rate or the health. `Quickshell.Services.UPower`
-  carries both, plus `timeToEmpty` and `timeToFull` in seconds; a zero means
-  "upower is not estimating" and the panel prints a dash instead of a guess.
-- **The device is the pack, not `UPower.displayDevice`.** The composite reports
-  `healthPercentage` as 0 here while the device behind it reports the measured
-  65.65 % of design capacity, so `services/BatteryState.qml` walks
-  `UPower.devices` and takes the first battery that is present.
-- **It is a component, not a singleton.** Inside a `pragma Singleton` the UPower
-  service was created before the D-Bus side existed and every field stayed at
-  zero for the life of the process, while the same reads from an ordinary object
-  answer within a second and a half.
-- **`battery/services/BatteryState.qml` is a deliberate copy of
-  `bar/services/BatteryState.qml`.** They import their own `Appearance`, and
-  Quickshell does not register a symlinked component in a directory's synthetic
-  qmldir. Change one, copy it over the other.
-- **One set of thresholds.** `theme/look.json` -> `look.battery` feeds both
-  templates, so the bar's glyph turns gold at 20 % and red at 10 % at exactly the
-  same level the plaque's bar does.
-- The glyph bands are the ones the font publishes: `battery_0_bar` ..
-  `battery_6_bar`, `battery_charging_20` .. `_90`, `battery_alert` under the
-  critical threshold, `battery_unknown` when upower has no device yet.
+  reader cannot report the drain rate or the health.
+  `scripts/session/battery-state.py` streams one JSON line per change
+  (`upower --monitor` for the wake-up, `upower -i` for the values) and both the
+  panel and the bar read it. A zero `seconds`/`secondsFull` means upower is not
+  estimating and the row prints a dash — never a guess.
+- **Health is the device's, not the composite's.** `UPower.displayDevice` reports
+  0 here while BAT1 reports 65.4 % of design capacity, so the helper reads the
+  battery device itself.
+- **One glyph table.** `scripts/session/battery_glyphs.py` maps (percent, state,
+  present) to a Material name — `battery_android_0` … `_6` by band,
+  `battery_android_bolt` charging, `battery_android_full` topped up,
+  `battery_alert` under 15 %, `battery_unknown` with no pack — and both `bar-state.py`
+  and `battery-state.py` import it, so the bar's 16 px glyph and the plaque's mark
+  cannot disagree. The level glyphs are one envelope with the fill changing inside
+  it, so they share one optical factor and the icon does not jump when the charge
+  crosses a band. `battery_alert` and `battery_unknown` are the font's vertical
+  drawings: the one shape that does not match the horizontal family.
+- **Cycles falls back to a dash.** This pack answers `charge-cycles: N/A`, so the
+  row prints `—` instead of 0. The sheet's 214 is a placeholder.
+- **The profile row has two marks, because it answers two questions.** The ink is
+  the profile `powerprofilesctl get` reports; the 2 px underline is what `↵` would
+  apply. A click or `↵` settles both on one option (`powerprofilesctl set <name>`,
+  then the daemon's answer is read back rather than assumed).
+- **312 × 348 is solved, not picked.** 2×24 pad + 16 header + 16 + 1 + 11 + 38
+  level + 12 + 26 track + 14 + 16 + 14 + 15 + 19 profile + 38 + 2×36 rows + 26 +
+  1 + 23; the three profile labels start on a 264/3 = 88 grid so the underline
+  travels with its label. Every step is a token in `theme/scale.json` (`battery`),
+  emitted into `Appearance`.
 
-Keyboard: `Esc` closes. Nothing here is editable, so there is no second key.
+Keyboard: `←→` move the profile selection, `↵` applies it, `Esc` closes.
 
 ```bash
-~/.scripts/session/battery.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/battery/test.qml  # preview, no layer-shell
+~/.scripts/session/battery.sh                        # start it, or toggle it
+qs ipc -c battery call battery open                  # open
+qs ipc -c battery call battery state                 # the helper's line, as drawn
+qs ipc -c battery call battery set power-saver       # the same path a click takes
+quickshell -p ~/.config/quickshell/battery/test.qml  # three states from fixtures
 upower -i /org/freedesktop/UPower/devices/battery_BAT1   # the raw reading
 ```
+
+`test.qml` is the probe for the states this pack cannot be put into on demand:
+82 % discharging, 46 % charging and no pack at all, rendered from fixtures by the
+same card the panel runs.
 
 ## Monitor panel
 
