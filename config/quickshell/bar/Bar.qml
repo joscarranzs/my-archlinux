@@ -315,7 +315,7 @@ Rectangle {
                     // Symbols fills the em unevenly (a speaker covers 0.71 of the
                     // height, the sun 0.90), so each one carries its measured factor
                     // and the ink lands at the same weight as its neighbours.
-                    readonly property real optics: (a.barIconOptics || {})[modelData.glyph] || 1
+                    readonly property real optics: (a.iconOptics || {})[modelData.glyph] || 1
 
                     width: a.barIconBattery
                     height: a.barIconBattery

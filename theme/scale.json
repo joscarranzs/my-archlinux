@@ -41,21 +41,7 @@
     "icon": 16,
     "iconBattery": 18,
     "traySection": 280,
-    "trayGap": 18,
-    "iconOptics": {
-      "volume_up": 1.04,
-      "brightness_6": 0.93,
-      "wifi": 0.89,
-      "wifi_off": 0.89,
-      "signal_wifi_bad": 0.92,
-      "signal_wifi_4_bar": 0.91,
-      "signal_wifi_0_bar": 0.91,
-      "wifi_find": 0.91,
-      "monitor": 0.95,
-      "neurology": 1.01,
-      "battery_android_6": 0.86,
-      "battery_alert": 0.95
-    }
+    "trayGap": 18
   },
   "calendar": {
     "width": 312,

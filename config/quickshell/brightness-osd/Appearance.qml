@@ -77,7 +77,6 @@ QtObject {
     readonly property int barIconBattery: 17
     readonly property int barTraySection: 280
     readonly property int barTrayGap: 18
-    readonly property var barIconOptics: {"volume_up": 1.04, "brightness_6": 0.93, "wifi": 0.89, "wifi_off": 0.89, "signal_wifi_bad": 0.92, "signal_wifi_4_bar": 0.91, "signal_wifi_0_bar": 0.91, "wifi_find": 0.91, "monitor": 0.95, "neurology": 1.01, "battery_android_6": 0.86, "battery_alert": 0.95}
 
     // Calendar metrics
     readonly property int calendarWidth: 312
@@ -225,6 +224,9 @@ QtObject {
     readonly property int monitorSegItemHeight: 30
     readonly property int monitorSegItemGap: 6
     readonly property var monitorSteps: [1, 1.25, 1.5, 1.6667, 2]
+
+    // Icons: measured optical factor per glyph (equal inked area)
+    readonly property var iconOptics: {"battery_alert": 1.0, "battery_android_6": 1.115, "brightness_6": 0.894, "check": 1.0, "chevron_left": 1.0, "chevron_right": 1.0, "keyboard_arrow_down": 1.0, "lock": 1.005, "monitor": 0.968, "neurology": 1.0, "public": 0.92, "signal_wifi_0_bar": 0.998, "signal_wifi_bad": 0.988, "visibility": 1.03, "visibility_off": 0.93, "volume_down": 1.0, "volume_off": 0.961, "volume_up": 1.068, "wifi": 0.986, "wifi_off": 0.931}
 
     // Type
     readonly property string fontSans: "Inter"

@@ -552,6 +552,32 @@ APPEARANCE_COLOURS = {
 }
 
 
+ICONS = REPO / "theme" / "icons.json"
+
+
+def icon_optics() -> dict[str, float]:
+    """The measured optical factor per glyph, from theme/icons.json.
+
+    Material draws every system icon on a 24 dp grid with a 20 dp live area and
+    fits it to one of four keylines (18 square, 20 circle, 16x20, 20x16), so the
+    ink differs by design. The factor brings a glyph to the same inked area as its
+    neighbours; `scripts/icon_metrics.py` measures it and this file only reads it.
+    """
+    if not ICONS.exists():
+        return {}
+    data = json.loads(ICONS.read_text())
+    return {name: g["optics"] for name, g in data.get("glyphs", {}).items()}
+
+
+def icon_coverage() -> list[str]:
+    """Glyphs a surface names but the table has never measured."""
+    known = set(icon_optics())
+    used: set[str] = set()
+    for qml in (REPO / "config" / "quickshell").rglob("*.qml"):
+        used |= set(re.findall(r'glyph:\s*"([a-z][a-z0-9_]*)"', qml.read_text()))
+    return sorted(used - known)
+
+
 def font_factor(typo: dict, scale: float | None = None) -> float:
     """How much the type ladder shrinks for a display scale.
 
@@ -718,22 +744,17 @@ def icons_doc(scale: dict, typo: dict) -> str:
     table = [line(header), "|" + "|".join("-" * (w + 2) for w in widths) + "|"]
     table += [line(row) for row in rows]
 
-    optics = scale.get("bar", {}).get("iconOptics", {})
-    ink = {"volume_up": (0.80, 0.71), "volume_down": (0.61, 0.61),
-           "volume_off": (0.84, 0.83), "volume_mute": (0.41, 0.61),
-           "brightness_6": (0.90, 0.90), "wifi": (0.94, 0.71),
-           "wifi_off": (0.94, 0.80), "signal_wifi_bad": (0.91, 0.73),
-           "monitor": (0.88, 0.79), "battery_android_6": (0.96, 0.54),
-           "battery_alert": (0.47, 0.88), "neurology": (0.82, 0.79)}
+    measured = {}
+    if ICONS.exists():
+        measured = json.loads(ICONS.read_text()).get("glyphs", {})
     bar_icon = scale.get("bar", {}).get("icon", 16)
     icons_rendered = max(1, round(bar_icon * font_factor(typo)))
-    eye = ["| glyph | ink (w x h em) | optics | rendered | envelope |",
-           "|---|---|---|---|---|"]
-    for glyph, factor in optics.items():
-        w, h = ink.get(glyph, (0, 0))
-        em = round(icons_rendered * factor)
-        eye.append(f"| `{glyph}` | {w:.2f} x {h:.2f} | {factor} | {em} px | "
-                   f"{w * em:.1f} x {h * em:.1f} |")
+    eye = ["| glyph | ink (w x h em) | kind | optics | rendered | envelope |",
+           "|---|---|---|---|---|---|"]
+    for glyph, g in sorted(measured.items()):
+        em = round(icons_rendered * g["optics"])
+        eye.append(f"| `{glyph}` | {g['w']:.2f} x {g['h']:.2f} | {g['kind']} | "
+                   f"{g['optics']} | {em} px | {g['w'] * em:.1f} x {g['h'] * em:.1f} |")
 
     return "\n".join([
         "# Icons and the display scale",
@@ -758,9 +779,12 @@ def icons_doc(scale: dict, typo: dict) -> str:
         "",
         "## The optical correction (bar tray, at the active scale)",
         "",
-        "Ink boxes measured from `MaterialSymbolsRounded` at weight 600, the weight the",
-        "bar asks for. `optics` is the factor that brings each glyph's larger ink",
-        "dimension to the same envelope.",
+        "Material draws on a 24 dp grid with a 20 dp live area and fits every glyph to",
+        "one of four keylines — 18 square, 20 circle, 16 x 20 portrait, 20 x 16",
+        "landscape — so ink differs by design and one pixel size cannot be even. The",
+        "table is measured from the font at the weight the bar uses; `optics` brings a",
+        "glyph to the same inked area as its neighbours. A `mark` is small by function",
+        "(a chevron, a dropdown arrow) and is deliberately left alone.",
         "",
         *eye,
         "",
@@ -862,6 +886,10 @@ def appearance_qml(p: dict[str, str], scale: dict, motion: dict, typo: dict,
                 # distance stays a whole pixel so the font atlas is not resampled.
                 v = max(1, round(v * font_factor(typo)))
             lines.append(f"    readonly property {kind} {name}: {v}")
+    optics = icon_optics()
+    if optics:
+        lines += ["", "    // Icons: measured optical factor per glyph (equal inked area)"]
+        lines.append(f"    readonly property var iconOptics: {json.dumps(dict(sorted(optics.items())))}")
     lines += ["", "    // Type"]
     lines.append(f'    readonly property string fontSans: "{typo["family"]["sans"]}"')
     lines.append(f'    readonly property string fontMono: "{typo["family"]["mono"]}"')
@@ -1034,6 +1062,13 @@ def main() -> int:
 
     # The scale the type is cut for and the scale the compositor runs at are one
     # decision written in two files; a mismatch ships fonts sized for another screen.
+    uncovered = icon_coverage()
+    if uncovered:
+        print("glyphs with no measured optics in theme/icons.json: "
+              + ", ".join(uncovered), file=sys.stderr)
+        print("  run scripts/icon_metrics.py after adding them to GLYPHS", file=sys.stderr)
+        return 1
+
     mismatch = display_scale_drift()
     if mismatch:
         print(mismatch, file=sys.stderr)

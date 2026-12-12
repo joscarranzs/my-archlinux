@@ -31,21 +31,32 @@ bold.
 
 ## The optical correction (bar tray, at the active scale)
 
-Ink boxes measured from `MaterialSymbolsRounded` at weight 600, the weight the
-bar asks for. `optics` is the factor that brings each glyph's larger ink
-dimension to the same envelope.
+Material draws on a 24 dp grid with a 20 dp live area and fits every glyph to
+one of four keylines — 18 square, 20 circle, 16 x 20 portrait, 20 x 16
+landscape — so ink differs by design and one pixel size cannot be even. The
+table is measured from the font at the weight the bar uses; `optics` brings a
+glyph to the same inked area as its neighbours. A `mark` is small by function
+(a chevron, a dropdown arrow) and is deliberately left alone.
 
-| glyph | ink (w x h em) | optics | rendered | envelope |
-|---|---|---|---|---|
-| `volume_up` | 0.80 x 0.71 | 1.04 | 16 px | 12.8 x 11.4 |
-| `brightness_6` | 0.90 x 0.90 | 0.93 | 14 px | 12.6 x 12.6 |
-| `wifi` | 0.94 x 0.71 | 0.89 | 13 px | 12.2 x 9.2 |
-| `wifi_off` | 0.94 x 0.80 | 0.89 | 13 px | 12.2 x 10.4 |
-| `signal_wifi_bad` | 0.91 x 0.73 | 0.92 | 14 px | 12.7 x 10.2 |
-| `signal_wifi_4_bar` | 0.00 x 0.00 | 0.91 | 14 px | 0.0 x 0.0 |
-| `signal_wifi_0_bar` | 0.00 x 0.00 | 0.91 | 14 px | 0.0 x 0.0 |
-| `wifi_find` | 0.00 x 0.00 | 0.91 | 14 px | 0.0 x 0.0 |
-| `monitor` | 0.88 x 0.79 | 0.95 | 14 px | 12.3 x 11.1 |
-| `neurology` | 0.82 x 0.79 | 1.01 | 15 px | 12.3 x 11.9 |
-| `battery_android_6` | 0.96 x 0.54 | 0.86 | 13 px | 12.5 x 7.0 |
-| `battery_alert` | 0.47 x 0.88 | 0.95 | 14 px | 6.6 x 12.3 |
+| glyph | ink (w x h em) | kind | optics | rendered | envelope |
+|---|---|---|---|---|---|
+| `battery_alert` | 0.47 x 0.88 | mark | 1.0 | 15 px | 7.0 x 13.1 |
+| `battery_android_6` | 0.96 x 0.54 | icon | 1.115 | 17 px | 16.4 x 9.2 |
+| `brightness_6` | 0.90 x 0.90 | icon | 0.894 | 13 px | 11.7 x 11.7 |
+| `check` | 0.67 x 0.49 | mark | 1.0 | 15 px | 10.1 x 7.4 |
+| `chevron_left` | 0.30 x 0.49 | mark | 1.0 | 15 px | 4.5 x 7.3 |
+| `chevron_right` | 0.30 x 0.49 | mark | 1.0 | 15 px | 4.5 x 7.3 |
+| `keyboard_arrow_down` | 0.49 x 0.30 | mark | 1.0 | 15 px | 7.3 x 4.5 |
+| `lock` | 0.70 x 0.91 | icon | 1.005 | 15 px | 10.6 x 13.7 |
+| `monitor` | 0.88 x 0.79 | icon | 0.968 | 15 px | 13.1 x 11.9 |
+| `neurology` | 0.82 x 0.79 | icon | 1.0 | 15 px | 12.4 x 11.8 |
+| `public` | 0.88 x 0.88 | icon | 0.92 | 14 px | 12.2 x 12.2 |
+| `signal_wifi_0_bar` | 0.92 x 0.71 | icon | 0.998 | 15 px | 13.7 x 10.6 |
+| `signal_wifi_bad` | 0.91 x 0.73 | icon | 0.988 | 15 px | 13.7 x 10.9 |
+| `visibility` | 0.93 x 0.66 | icon | 1.03 | 15 px | 13.9 x 9.9 |
+| `visibility_off` | 0.93 x 0.81 | icon | 0.93 | 14 px | 13.0 x 11.3 |
+| `volume_down` | 0.61 x 0.61 | mark | 1.0 | 15 px | 9.2 x 9.2 |
+| `volume_off` | 0.84 x 0.83 | icon | 0.961 | 14 px | 11.8 x 11.6 |
+| `volume_up` | 0.80 x 0.71 | icon | 1.068 | 16 px | 12.8 x 11.4 |
+| `wifi` | 0.94 x 0.71 | icon | 0.986 | 15 px | 14.1 x 10.6 |
+| `wifi_off` | 0.94 x 0.80 | icon | 0.931 | 14 px | 13.2 x 11.1 |
