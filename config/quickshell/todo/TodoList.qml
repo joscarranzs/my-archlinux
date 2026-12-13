@@ -23,6 +23,10 @@ Item {
     // The action in flight is the one CLEAR starts: the list is what changes, so the
     // word itself is the only place the wait can show.
     property bool clearing: false
+    // The last failure in one line. The sheet has no error state; an empty board and an
+    // unreadable board looked identical, which is what made a failure look like "my tasks
+    // are gone".
+    property string error: ""
 
     signal toggled(string id)
     signal tabRequested(string view)
@@ -107,8 +111,12 @@ Item {
         y: panel.pad
         height: a.todoHeaderHeight
         verticalAlignment: Text.AlignVCenter
-        text: "TODO"
-        color: a.textMuted
+        // The panel's name, or what failed: the header is the one line that is always on
+        // screen, so the reason goes there rather than a bare "ERROR".
+        text: panel.error !== "" ? panel.error : "TODO"
+        width: panel.error !== "" ? panel.contentWidth - 64 : implicitWidth
+        elide: Text.ElideRight
+        color: panel.error !== "" ? a.danger : a.textMuted
         font.family: a.fontSans
         font.pixelSize: a.sizeLabel
         font.weight: Font.Medium
@@ -389,9 +397,12 @@ Item {
         x: panel.pad + panel.a.todoRowInset
         y: panel.rowsY
         visible: panel.rows.length === 0
-        text: panel.view === "open" ? "Nothing open" : "Nothing done"
-        color: a.textMuted
-        font.family: a.fontSans
-        font.pixelSize: a.sizeCaption
+        width: panel.contentWidth - panel.a.todoRowInset
+        text: panel.error !== "" ? panel.error
+            : (panel.view === "open" ? "Nothing open" : "Nothing done")
+        color: panel.error !== "" ? panel.a.danger : panel.a.textMuted
+        elide: Text.ElideRight
+        font.family: panel.a.fontSans
+        font.pixelSize: panel.a.sizeCaption
     }
 }

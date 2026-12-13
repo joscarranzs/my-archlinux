@@ -288,6 +288,22 @@ def do_act(args: list[str]) -> dict:
     return {"ok": True, "error": None, "output": out.strip()}
 
 
+def human_error(error: object) -> str:
+    """The one line a panel can draw, for a failure the CLI explains in a paragraph.
+
+    The CLI's own words are kept when they are short; the two shapes it repeats most get a
+    phrase a person can act on. Anything longer is capped, because a card has one line.
+    """
+    text = " ".join(str(error or "").split())
+    if "not writable" in text or "read-only" in text:
+        return "the board is not writable"
+    if "unknown id or terminal state" in text:
+        return "that card already changed"
+    if "lacks a result" in text or "no result" in text:
+        return "the card needs a result to close"
+    return text if len(text) <= 64 else text[:61].rstrip() + "..."
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "act":
         blob = do_act(argv[1:])
@@ -295,6 +311,12 @@ def main(argv: list[str]) -> int:
         blob = do_list()
     pretty = "--pretty" in argv
     print(json.dumps(blob, indent=2 if pretty else None, ensure_ascii=False))
+    # Two channels, two jobs: stdout carries the payload, stderr carries the reason. The
+    # exit code says whether it worked, so a surface can show the reason without parsing
+    # the JSON it was already handed — and the surface has one line, so the reason is
+    # translated here instead of being pasted at 200 characters.
+    if blob.get("ok", True) is False and blob.get("error"):
+        print(human_error(blob["error"]), file=sys.stderr)
     # The exit code is the answer to "did it work": a surface that has to parse this JSON
     # to notice a refusal is one formatting change away from reporting success on failure.
     return 0 if blob.get("ok", True) else 1

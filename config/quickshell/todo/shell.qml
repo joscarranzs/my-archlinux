@@ -37,6 +37,15 @@ ShellRoot {
     property bool clearing: false
     // A card that exists on screen only until the board answers with its real id.
     readonly property string pendingPrefix: "pending-"
+    // The ids with a write in flight. A read that lands while one is in the air is older
+    // than the press, so those cards keep their optimistic face until the write answers.
+    property var writing: []
+    // Two failures with two lifetimes: a read that failed is cleared by the next read that
+    // works, an action the board refused has no such luck — its own successful re-read
+    // would wipe it the same second, which is exactly how the message disappeared.
+    property string readError: ""
+    property string actionError: ""
+    readonly property string error: actionError !== "" ? actionError : readError
     // When the oldest write in the air started: a shim that hangs must not leave a row
     // saying "saving" for ever.
     property real actionStarted: 0
@@ -48,15 +57,39 @@ ShellRoot {
     readonly property var visibleTasks: view === "open" ? openTasks : doneTasks
 
     function ingest(line) {
+        let blob
         try {
-            const blob = JSON.parse(line)
-            tasks = Array.isArray(blob.tasks) ? blob.tasks : []
-            if (blob.error)
-                console.log("todo: " + blob.error)
+            blob = JSON.parse(line)
         } catch (e) {
             console.log("todo: the helper printed something that is not JSON")
+            return
         }
+        // A read that failed is not an empty board: keep the list and say so.
+        if (blob.error) {
+            readError = String(blob.error)
+            console.log("todo: " + blob.error)
+            return
+        }
+        const incoming = Array.isArray(blob.tasks) ? blob.tasks : []
+        // Cards still being written keep the local version: the board's copy is older than
+        // the press. A card that exists only on screen (no id yet) is not in `incoming` at
+        // all, so it is appended — dropping it is the vanish-and-reappear flicker this
+        // merge exists to prevent.
+        const local = {}
+        tasks.forEach(t => local[t.id] = t)
+        const merged = incoming.map(t => (writing.indexOf(t.id) >= 0 && local[t.id]) ? local[t.id] : t)
+        const extra = tasks.filter(t => writing.indexOf(t.id) >= 0
+            && !incoming.some(i => i.id === t.id))
+        tasks = merged.concat(extra)
+        readError = ""
         clampCursor()
+    }
+
+    // One line, ten seconds: long enough to be read, short enough not to become furniture.
+    function fail(message) {
+        actionError = String(message || "the board did not answer")
+        errorTimer.restart()
+        console.log("todo: " + message)
     }
 
     function clampCursor() {
@@ -75,14 +108,18 @@ ShellRoot {
     // One process per action, so three quick ticks are three writes instead of one and
     // two dropped presses. Built from the constant, never read back off the listing
     // process: that half is a binding target.
-    function run(args) {
+    function run(args, ids) {
         if (inflight === 0)
             actionStarted = Date.now()
+        const owned = ids || []
+        writing = writing.concat(owned.filter(id => writing.indexOf(id) < 0))
         const proc = actionTemplate.createObject(shell, {
-            command: helperCommand.concat(["act"], args)
+            command: helperCommand.concat(["act"], args),
+            writingIds: owned
         })
         if (!proc) {
-            console.log("todo: could not start an action")
+            writing = writing.filter(id => owned.indexOf(id) < 0)
+            fail("could not start the change")
             return
         }
         inflight++
@@ -91,6 +128,15 @@ ShellRoot {
 
     // The last one out refreshes: an early read would not see a write still in the air.
     function finish(proc) {
+        const ids = proc ? (proc.writingIds || []) : []
+        const live = ids.filter(id => writing.indexOf(id) >= 0)
+        if (ids.length > 0 && live.length === 0) {
+            // The watchdog released this one already: do not count it twice.
+            if (proc)
+                proc.destroy()
+            return
+        }
+        writing = writing.filter(id => ids.indexOf(id) < 0)
         if (proc)
             proc.destroy()
         inflight = Math.max(0, inflight - 1)
@@ -136,7 +182,7 @@ ShellRoot {
         tasks = tasks.map(t => t.id === id ? Object.assign({}, t, { status: "done" }) : t)
         clampCursor()
         // `--result` is not decoration: `complete` refuses a card that carries none.
-        run(["complete", id, "--result", "Ticked done in the todo panel"])
+        run(["complete", id, "--result", "Ticked done in the todo panel"], [id])
     }
 
     function clearDone() {
@@ -150,8 +196,9 @@ ShellRoot {
             return
         clearing = true
         tasks = tasks.filter(t => t.status !== "done")
+        clampCursor()
         // Archive, not delete: the card leaves the board and `list --archived` still has it.
-        run(["archive"].concat(ids))
+        run(["archive"].concat(ids), ids)
     }
 
     function startNew() {
@@ -172,10 +219,11 @@ ShellRoot {
         if (title === "")
             return
         const category = draftCategory
+        const placeholder = pendingPrefix + Date.now()
         // The card is on screen before the CLI is asked, and says it has no id yet. The form
         // closes on this frame, so a second press cannot happen — nor make a second card.
         tasks = tasks.concat([{
-            id: pendingPrefix + Date.now(),
+            id: placeholder,
             title: title,
             body: null,
             status: "ready",
@@ -185,7 +233,7 @@ ShellRoot {
         draftTitle = ""
         draftCategory = 0
         backToList()
-        run(["create", title, "--json", "--category", "C" + category])
+        run(["create", title, "--json", "--category", "C" + category], [placeholder])
     }
 
     Process {
@@ -212,6 +260,8 @@ ShellRoot {
         Process {
             id: one
             command: []
+            // The cards this write owns, so `finish()` can release exactly those.
+            property var writingIds: []
 
             stderr: StdioCollector {
                 id: err
@@ -223,8 +273,10 @@ ShellRoot {
             // twice). A refusal is logged, and the refresh that follows puts the true list
             // back, which is what undoes the optimistic guess.
             onExited: (code) => {
+                // The helper puts the reason on stderr, the exit code on the outcome: a
+                // refused change has to be visible, not just written to a log nobody reads.
                 if (code !== 0)
-                    console.log("todo: " + err.text.trim())
+                    shell.fail(err.text.trim() || "the board refused the change")
                 shell.finish(one)
             }
 
@@ -238,11 +290,20 @@ ShellRoot {
         onTriggered: {
             if (Date.now() - shell.actionStarted < 30000)
                 return
-            console.log("todo: an action never answered")
+            // Release the optimistic state; the process keeps running and its own exit
+            // will find nothing left to release.
+            shell.fail("the board did not answer")
+            shell.writing = []
             shell.inflight = 0
             shell.clearing = false
             shell.refresh()
         }
+    }
+
+    Timer {
+        id: errorTimer
+        interval: 10000
+        onTriggered: shell.actionError = ""
     }
 
     Timer {
@@ -292,7 +353,11 @@ ShellRoot {
                 draftTitle: shell.draftTitle,
                 draftCategory: shell.draftCategory,
                 busy: shell.busy,
-                inflight: shell.inflight
+                inflight: shell.inflight,
+                error: shell.error,
+                readError: shell.readError,
+                actionError: shell.actionError,
+                writing: shell.writing
             })
         }
 
@@ -424,6 +489,7 @@ ShellRoot {
                 cursor: shell.cursor
                 busy: shell.busy
                 clearing: shell.clearing
+                error: shell.error
                 onToggled: (id) => shell.toggle(id)
                 onTabRequested: (name) => {
                     shell.view = name
