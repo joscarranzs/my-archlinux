@@ -2,27 +2,28 @@
 
 Personal Arch Linux dotfiles for Hyprland + Quickshell.
 
-> **Branch `ui/rewrite`:** the old visual layer is gone. The Quickshell bar,
-> panels, launcher, lock screen and OSD, the SDDM greeter theme, the previous
-> theme tokens and generator, the generated colours (kitty, GTK, herdr) and the
-> panel tests were removed on purpose: the UI is rebuilt from the Figma file, not
-> ported. What exists here is the new colour layer (`theme/palette.json` +
-> `scripts/theme/apply.py`) and, so far, one surface: the wallpaper. Everything
-> below about the old panels and `apply-theme.py` describes `development`.
+> **This branch (`development`) is the live desktop.** `ui/rewrite` was squash-merged
+> into `master` through PR #25 and that work merged back here; the branch no longer
+> exists. Every surface is rebuilt from the Figma file: wallpaper layer, launcher,
+> bar, calendar, volume and its OSD, AI spend, brightness and its OSD, wifi, monitor,
+> battery and the session/power panel. Generated files come from `theme/*.json`
+> through `scripts/theme/apply.py` — never edited in place.
 
 ## Branches
 
 - `development` — the live desktop tree (this branch).
-- `ui/rewrite` — `development` minus every visual surface; the UI/UX rebuild.
-- `skills` — orphan branch holding only the Hermes user skills.
-- `master` — the initial commit, kept untouched.
+- `master` — release history; squash-merged PRs, one squash commit ahead of
+  `development` by design.
+- `skills` — orphan branch holding only the Hermes user skills, checked out at
+  `~/.local/share/hermes/skills`.
 
 ## Structure
 
 - `config/` — application configuration (symlinked to `~/.config/`)
 - `scripts/` — helper scripts
-- `theme/` — theme tokens (colors, look, animations) — absent on `ui/rewrite`
-- `wallpapers/` — wallpaper assets — absent on `ui/rewrite`
+- `theme/` — theme tokens (palette, look, motion, scale, typography, icons) and the
+  templates `apply.py` renders from
+- `wallpapers/` — wallpaper assets
 - `etc/` — system configs (copied to `/etc/` by install scripts)
 - `hosts/` — host-specific overrides
 - `docs/` — notes and guides
@@ -49,11 +50,12 @@ ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: no local plugins are versioned here yet. When one is written,
+# Hermes plugin (reopen) is versioned at config/hermes/plugins/reopen;
 # symlink it into ~/.hermes/plugins/ (not copy) so it stays editable in this tree.
 
-# apply theme
-./scripts/theme/apply-theme.py
+# apply theme (the generator is a script, not an executable)
+python3 scripts/theme/apply.py --check
+python3 scripts/theme/apply.py
 ```
 
 ## Skills
@@ -114,14 +116,15 @@ git clone git@github.com:joscarranzs/neovim-config.git ~/.config/nvim
 
 The editor keeps its own colourscheme (`~/.config/nvim/theme.lua`, hand-owned):
 the desktop palette is pitched for large surfaces, and its muted accents do not
-survive as running text. `apply-theme.py` does not touch that file.
+survive as running text. `apply.py` does not touch that file.
 
 ## Theme
 
-Colors, look, and animations are defined in `theme/`. Edit any JSON and run:
+Colors, look, motion, scale, type and icons are defined in `theme/`. Edit any JSON and run:
 
 ```bash
-./scripts/theme/apply-theme.py
+python3 scripts/theme/apply.py --check   # what drifted
+python3 scripts/theme/apply.py           # render
 ```
 
 ## Hyprland
