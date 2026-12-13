@@ -26,6 +26,12 @@ Item {
         : level < a.volumeLowLevel ? "volume_down"
         : "volume_up"
 
+    // The three variants do not carry the same ink at one pixel size: `volume_off`
+    // fills 17 % more than `volume_up` and `volume_down` about a third less, so a
+    // fixed size made the icon jump at mute and again at the low threshold. The
+    // measured factor per glyph is the same table the bar's tray draws with.
+    readonly property real glyphOptics: (a.iconOptics || {})[glyph] || 1
+
     implicitWidth: a.osdWidth
     implicitHeight: a.osdHeight
 
@@ -47,7 +53,7 @@ Item {
         text: osd.glyph
         color: a.textInk
         font.family: a.fontIcons
-        font.pixelSize: a.osdGlyph
+        font.pixelSize: Math.round(a.osdGlyph * osd.glyphOptics)
         font.weight: Font.DemiBold
     }
 

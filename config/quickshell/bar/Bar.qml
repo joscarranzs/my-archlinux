@@ -55,7 +55,11 @@ Rectangle {
     // 107 of inked area after the optical factor, well outside the ±15 % the icon run
     // tolerates. So the bar says "sound is on" or "sound is off", and the level itself is
     // the OSD and the panel's job.
-    readonly property string volumeGlyph: volumeMuted || volume === 0 ? "volume_off" : "volume_up"
+    // The `-1` sentinel means "the feed has not spoken yet", so it has to read as
+    // off in the glyph *and* in `dim` (which tests `<= 0`): while the two used
+    // different thresholds, the first ~100 ms after the bar started drew the loud
+    // speaker in the muted colour.
+    readonly property string volumeGlyph: volumeMuted || volume <= 0 ? "volume_off" : "volume_up"
 
     // The wifi glyph is three states, not one. An access point that is associated
     // but has no route looks exactly like a working one otherwise — the case when

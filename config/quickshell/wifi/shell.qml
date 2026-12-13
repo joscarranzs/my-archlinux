@@ -57,8 +57,13 @@ ShellRoot {
 
     function back() {
         view = "list"
-        target = ""
-        password = ""
+        // An attempt in the air keeps its target and password: `finishAttempt`
+        // needs the name to delete the profile it created when the attempt fails,
+        // and a wiped target made that cleanup address an empty profile.
+        if (!link.running) {
+            target = ""
+            password = ""
+        }
         failure = ""
         withField = true
     }
@@ -128,17 +133,20 @@ ShellRoot {
     // after nmcli exits non-zero and can end up connected. The machine's state is
     // the verdict, so the panel asks again before calling the attempt failed.
     function finishAttempt() {
-        if (view !== "connecting")
-            return
         const network = networkAt(target)
         if (network !== null && network.active === true) {
             close()
             return
         }
-        if (wasNew)
+        // The cleanup runs before the view guard: a user who closed the panel during
+        // the attempt still leaves behind no profile with a secret that does not
+        // work and `autoconnect yes` pointing at it.
+        if (wasNew && target !== "") {
             cleanup.command = ["nmcli", "connection", "delete", target]
-        if (wasNew)
             cleanup.running = true
+        }
+        if (view !== "connecting")
+            return
         failure = classify(lastError, attemptPsk !== "")
         // A profile can exist without a usable secret: the attempt then fails asking
         // for one, and the field has to appear so the answer is possible.
@@ -476,7 +484,7 @@ ShellRoot {
             onTriggered: {
                 // The field is the thing that types; everything else answers to the
                 // shell's key handler. Whoever the state needs gets the focus.
-                if (shell.view === "password")
+                if (shell.view === "password" || shell.view === "error")
                     panel.focusField()
                 else
                     keys.forceActiveFocus()

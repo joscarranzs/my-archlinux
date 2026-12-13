@@ -6,6 +6,11 @@ import QtQuick
 Item {
     id: chevron
 
+    // The month title carries a click-to-reset MouseArea across the whole header and
+    // is declared after this chevron, so it stacked on top of it and "previous month"
+    // ran "back to today". The right chevron is declared after the title and worked.
+    z: 1
+
     property string glyph: "chevron_left"
 
     signal triggered()

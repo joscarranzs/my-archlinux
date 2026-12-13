@@ -176,7 +176,7 @@ ShellRoot {
             left: true
         }
         margins {
-            top: Math.round((win.screen.height - 402) / 2)
+            top: Math.round((win.screen.height - win.implicitHeight) / 2)
             left: Math.round((win.screen.width - win.panelWidth) / 2) - win.slack
         }
 
@@ -193,7 +193,7 @@ ShellRoot {
         VolumePanel {
             id: panel
             x: win.slack
-            y: Math.round((402 - height) / 2)
+            y: Math.round((win.implicitHeight - height) / 2)
             width: win.panelWidth
             height: panel.implicitHeight
             shown: shell.opened

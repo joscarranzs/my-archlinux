@@ -8,7 +8,11 @@ import QtQuick
 //
 // It is shared by the surfaces that open over the desktop — the launcher, the
 // calendar, and the panels after them — so the behaviour is written once.
-PanelWindow {
+//
+// One window per output: a PanelWindow maps to exactly one screen, so a single
+// one left every other monitor with no surface to catch the click and the panel
+// stayed open until Esc. The bar spans outputs the same way.
+Item {
     id: away
 
     // Mapped exactly as long as the panel is: no fade of its own, nothing to
@@ -17,25 +21,34 @@ PanelWindow {
 
     signal dismissed()
 
-    visible: active
-    color: "transparent"
+    Variants {
+        model: Quickshell.screens
 
-    anchors {
-        top: true
-        left: true
-        right: true
-        bottom: true
-    }
-    exclusiveZone: -1
+        PanelWindow {
+            required property var modelData
 
-    // One layer under the panels, which sit on Overlay: by level, not by the order
-    // the two surfaces happen to be created in.
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "quickshell:click-away"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            screen: modelData
+            visible: away.active
+            color: "transparent"
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: away.dismissed()
+            anchors {
+                top: true
+                left: true
+                right: true
+                bottom: true
+            }
+            exclusiveZone: -1
+
+            // One layer under the panels, which sit on Overlay: by level, not by the
+            // order the two surfaces happen to be created in.
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "quickshell:click-away"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: away.dismissed()
+            }
+        }
     }
 }

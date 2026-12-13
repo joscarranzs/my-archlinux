@@ -67,6 +67,11 @@ def snapshot() -> dict:
 
 
 def stream() -> None:
+    # The helper itself needs the death signal, not only its `nmcli` child: with the
+    # bar gone it keeps polling every five seconds forever, because `emit()` dedupes
+    # and never writes again to a pipe it no longer has a reader for.
+    _die_with_parent()
+
     changed = threading.Event()
 
     def watcher() -> None:

@@ -22,16 +22,22 @@ ShellRoot {
         hide.restart()
     }
 
+    // One detached write per press, not one reused Process: `running = true` on a
+    // process that is still running only queues a single trailing run, so a press
+    // that lands during the previous `wpctl` was collapsed — and the write is
+    // relative, so the skipped step was never made up. Held keys moved less than
+    // the presses said. Same reason the todo panel keeps one process per action.
     function step(dir) {
         const sign = dir === "down" ? "-" : "+"
-        move.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
-                        Appearance.osdStep + "%" + sign]
-        move.running = true
+        Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
+                                 Appearance.osdStep + "%" + sign])
         flash()
     }
 
+    // The toggle has the same shape as the step: two quick presses must be two
+    // toggles, and a reused Process drops the middle one.
     function mute() {
-        muteProcess.running = true
+        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
         flash()
     }
 
@@ -67,16 +73,6 @@ ShellRoot {
         id: hide
         interval: Appearance.osdHideMs
         onTriggered: shell.opened = false
-    }
-
-    Process {
-        id: move
-        command: []
-    }
-
-    Process {
-        id: muteProcess
-        command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
     }
 
     IpcHandler {

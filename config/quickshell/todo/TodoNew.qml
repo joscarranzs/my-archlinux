@@ -142,6 +142,23 @@ Item {
             onTextChanged: if (text !== panel.title) panel.titleEdited(text)
             onAccepted: if (panel.ready && !panel.busy) panel.saved()
 
+            // The key handlers live on the item that has the focus: the shell's `keys`
+            // item is a *sibling* of the Loader, and QML propagates keys up the parent
+            // chain, so Escape and ↑/↓ never reached it while this field was focused —
+            // the form had no way back except SAVE or clicking outside.
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) {
+                    panel.cancelled()
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Down) {
+                    panel.categoryPicked(Math.min(4, panel.category + 1))
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Up) {
+                    panel.categoryPicked(Math.max(0, panel.category - 1))
+                    event.accepted = true
+                }
+            }
+
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: field.text === "" && !field.activeFocus

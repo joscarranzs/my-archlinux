@@ -53,6 +53,15 @@ Item {
         field.forceActiveFocus()
     }
 
+    // The launcher was the one keyboard surface without the retry the others carry:
+    // a layer surface is mapped a frame after `opened` flips, so a single
+    // `forceActiveFocus()` in the same frame could miss and leave the panel deaf.
+    readonly property bool fieldActive: field.activeFocus
+
+    function focusField() {
+        field.forceActiveFocus()
+    }
+
     function refilter() {
         const q = query.trim().toLowerCase()
         const matched = (q === "" ? apps : apps.filter(a =>

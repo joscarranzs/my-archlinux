@@ -301,21 +301,33 @@ Item {
                     readonly property int category: modelData.category || 0
                     readonly property string tag: panel.categoryNames[row.category] || ""
 
+                    // The cursor, drawn. `selected` was computed and never painted, so
+                    // ↑/↓ moved a cursor nobody could see and Enter completed whatever
+                    // card it happened to sit on. Same band the monitor and wifi rows
+                    // use, and the ink flips under it.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: panel.a.radiusLg
+                        color: row.selected ? panel.a.accent : "transparent"
+                    }
+
                     Rectangle {
                         id: box
                         x: panel.a.todoRowInset
                         width: panel.a.todoBox
                         height: panel.a.todoBox
                         radius: panel.a.todoBoxRadius
-                        color: row.done ? panel.a.textInk : "transparent"
+                        color: row.done ? (row.selected ? panel.a.inkOnAccent : panel.a.textInk)
+                            : "transparent"
                         border.width: panel.a.todoBoxStroke
-                        border.color: row.pending ? panel.a.textMuted : panel.a.textInk
+                        border.color: row.selected ? panel.a.inkOnAccent
+                            : (row.pending ? panel.a.textMuted : panel.a.textInk)
 
                         Text {
                             anchors.centerIn: parent
                             visible: row.done
                             text: "check"
-                            color: panel.a.surfaceRaised
+                            color: row.selected ? panel.a.accent : panel.a.surfaceRaised
                             font.family: panel.a.fontIcons
                             font.pixelSize: panel.a.todoBox - 6
                             font.weight: Font.DemiBold
@@ -332,7 +344,8 @@ Item {
                             - 2 * panel.a.todoTextGap - panel.a.todoRowInset)
                         text: row.modelData.title
                         elide: Text.ElideRight
-                        color: row.pending || row.done ? panel.a.textMuted : panel.a.textInk
+                        color: row.selected ? panel.a.inkOnAccent
+                            : (row.pending || row.done ? panel.a.textMuted : panel.a.textInk)
                         font.family: panel.a.fontSans
                         font.pixelSize: panel.a.sizeCaption
                     }
@@ -344,7 +357,7 @@ Item {
                             : panel.a.todoRowInset
                         anchors.verticalCenter: box.verticalCenter
                         text: row.pending ? "saving" : row.shortId
-                        color: panel.a.textMuted
+                        color: row.selected ? panel.a.inkOnAccent : panel.a.textMuted
                         font.family: row.pending ? panel.a.fontSans : panel.a.fontMono
                         font.pixelSize: panel.a.sizeHint
                         font.letterSpacing: panel.a.trackingValue
@@ -360,16 +373,17 @@ Item {
                         width: pillLabel.implicitWidth + 2 * panel.a.todoTagPad
                         height: panel.a.todoTagHeight
                         radius: panel.a.radiusFull
-                        color: row.done ? "transparent" : panel.toneWash(row.category)
+                        color: row.selected || row.done ? "transparent" : panel.toneWash(row.category)
                         border.width: panel.a.hairline
-                        border.color: row.done ? panel.a.surfaceRaisedHigh
-                            : panel.categoryTone(row.category)
+                        border.color: row.selected ? panel.a.inkOnAccent
+                            : (row.done ? panel.a.surfaceRaisedHigh : panel.categoryTone(row.category))
 
                         Text {
                             id: pillLabel
                             anchors.centerIn: parent
                             text: row.tag
-                            color: row.done ? panel.a.textMuted : panel.categoryInk(row.category)
+                            color: row.selected ? panel.a.inkOnAccent
+                                : (row.done ? panel.a.textMuted : panel.categoryInk(row.category))
                             font.family: panel.a.fontSans
                             font.pixelSize: panel.a.sizeHint
                             font.weight: Font.Medium

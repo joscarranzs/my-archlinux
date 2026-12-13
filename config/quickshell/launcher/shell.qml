@@ -14,6 +14,7 @@ ShellRoot {
 
     property bool opened: false
     property var index: []
+    property int focusTries: 0
 
     readonly property string indexer: Quickshell.env("HOME") + "/.scripts/session/launcher-index.py"
 
@@ -24,6 +25,8 @@ ShellRoot {
     function show() {
         opened = true
         scan.running = true
+        focusTries = 0
+        focusRetry.running = true
     }
 
     function close() {
@@ -132,6 +135,7 @@ ShellRoot {
         WlrLayershell.keyboardFocus: shell.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         LauncherPanel {
+            id: panel
             x: win.slack
             y: win.slack
             width: win.panelWidth
@@ -140,6 +144,22 @@ ShellRoot {
             apps: shell.index
             onLaunchRequested: (app) => shell.launch(app)
             onCloseRequested: shell.close()
+        }
+    }
+
+    // Same retry as the other keyboard surfaces: the surface is mapped a frame after
+    // `opened` flips, and a field that misses its focus makes the launcher deaf until
+    // a click lands on it.
+    Timer {
+        id: focusRetry
+        interval: Appearance.panelFocusRetryMs
+        repeat: true
+        running: false
+
+        onTriggered: {
+            panel.focusField()
+            if (panel.fieldActive || ++shell.focusTries > Appearance.panelFocusTries)
+                running = false
         }
     }
 }

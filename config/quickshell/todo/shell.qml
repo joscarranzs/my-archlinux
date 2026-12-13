@@ -80,7 +80,16 @@ ShellRoot {
         const merged = incoming.map(t => (writing.indexOf(t.id) >= 0 && local[t.id]) ? local[t.id] : t)
         const extra = tasks.filter(t => writing.indexOf(t.id) >= 0
             && !incoming.some(i => i.id === t.id))
-        tasks = merged.concat(extra)
+        const next = merged.concat(extra)
+        // A board that has not changed must not produce a new array: the identity
+        // change cascaded through four derived arrays into a full Repeater reset and
+        // a localeCompare sort, once per poll and once per action. Same content, same
+        // array, nothing rebuilt.
+        if (tasks.length === next.length && JSON.stringify(next) === JSON.stringify(tasks)) {
+            readError = ""
+            return
+        }
+        tasks = next
         readError = ""
         clampCursor()
     }
@@ -507,7 +516,6 @@ ShellRoot {
                 height: implicitHeight
                 title: shell.draftTitle
                 category: shell.draftCategory
-                busy: shell.busy
                 onTitleEdited: (text) => shell.draftTitle = text
                 onCategoryPicked: (value) => shell.draftCategory = value
                 onSaved: shell.save()

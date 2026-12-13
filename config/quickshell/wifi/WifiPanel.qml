@@ -359,18 +359,19 @@ Item {
         border.width: panel.view === "password" && input.activeFocus ? a.border : a.hairline
         border.color: panel.view === "error" ? a.danger : a.textInk
 
-        // Editing: a real field, with the theme's caret.
+        // Editing: a real field, with the theme's caret. It stays editable in the
+        // error view too — a rejected password on a *known* network has no other way
+        // in, since choosing the network again takes the same path.
         TextInput {
             id: input
-            visible: panel.view === "password"
+            visible: panel.view === "password" || panel.view === "error"
             x: a.wifiFieldPad
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 2 * a.wifiFieldPad
             text: panel.password
             echoMode: TextInput.Password
             passwordCharacter: "•"
-            readOnly: panel.view !== "password"
-            focus: panel.view === "password"
+            focus: panel.view === "password" || panel.view === "error"
             color: a.textInk
             selectionColor: a.accent
             selectedTextColor: a.inkOnAccent
@@ -391,10 +392,10 @@ Item {
             }
         }
 
-        // Connecting and error keep the field's drawing but not its input: the
-        // attempt is running, and retyping into it would be a second one.
+        // Connecting keeps the field's drawing but not its input: the attempt is
+        // running, and retyping into it would be a second one.
         Text {
-            visible: panel.view !== "password"
+            visible: panel.view === "connecting"
             x: a.wifiFieldPad
             anchors.verticalCenter: parent.verticalCenter
             text: "•".repeat(panel.password.length)
