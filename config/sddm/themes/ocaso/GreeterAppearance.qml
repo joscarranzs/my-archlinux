@@ -99,7 +99,7 @@ QtObject {
     // Launcher metrics
     readonly property int launcherWidth: 728
     readonly property int launcherHeight: 400
-    readonly property int launcherIcon: 42
+    readonly property int launcherIcon: 41
 
     // Volume metrics
     readonly property int volumeWidth: 312
@@ -121,7 +121,7 @@ QtObject {
     readonly property int osdWidth: 340
     readonly property int osdHeight: 64
     readonly property int osdPad: 20
-    readonly property int osdGlyph: 21
+    readonly property int osdGlyph: 20
     readonly property int osdGlyphGap: 14
     readonly property int osdTrackWidth: 216
     readonly property int osdTrackHeight: 6
@@ -129,7 +129,7 @@ QtObject {
     readonly property int osdHideMs: 1600
 
     // AI panel metrics
-    readonly property int aiWidth: 340
+    readonly property int aiWidth: 312
     readonly property int aiHeight: 376
     readonly property int aiPad: 24
     readonly property int aiHeaderY: 24
@@ -288,29 +288,29 @@ QtObject {
     readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
     readonly property string fontIcons: "Material Symbols Rounded"
-    readonly property real displayScale: 1.25
-    readonly property real fontScale: 0.956
-    readonly property int sizeTerminal: 10
+    readonly property real displayScale: 1.5
+    readonly property real fontScale: 0.922
+    readonly property int sizeTerminal: 9
     readonly property int sizeOverline: 9
-    readonly property int sizeHint: 10
-    readonly property int sizeMicro: 11
-    readonly property int sizeLabel: 11
+    readonly property int sizeHint: 9
+    readonly property int sizeMicro: 10
+    readonly property int sizeLabel: 10
     readonly property int sizeSmall: 11
     readonly property int sizeCaption: 12
     readonly property int sizeRow: 13
     readonly property int sizeBody: 14
     readonly property int sizeTitle: 17
-    readonly property int sizeHeadline: 19
-    readonly property int sizeDisplay: 23
-    readonly property int sizeHero: 29
-    readonly property int sizeAmount: 31
-    readonly property int sizeClock: 69
-    readonly property int sizeMasthead: 199
-    readonly property int lockClockSize: 191
-    readonly property int lockInitialsSize: 25
+    readonly property int sizeHeadline: 18
+    readonly property int sizeDisplay: 22
+    readonly property int sizeHero: 28
+    readonly property int sizeAmount: 30
+    readonly property int sizeClock: 66
+    readonly property int sizeMasthead: 192
+    readonly property int lockClockSize: 184
+    readonly property int lockInitialsSize: 24
     readonly property int lockNameSize: 16
     readonly property int barClockSize: 13
-    readonly property int barWorkspaceSize: 10
+    readonly property int barWorkspaceSize: 9
     readonly property int barLabelSize: 9
     readonly property real trackingValue: 0.6
     readonly property real trackingHint: 0.8

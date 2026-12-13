@@ -9,9 +9,9 @@ hl.env("GDK_SCALE", "1")
 -- This 1920x1080 panel reports ~157 DPI. The value is explicit to two places that
 -- have to agree: this rule, and theme/typography.json's display.scale, which cuts
 -- the type ladder for it (apply.py refuses to render when they disagree). At 150 %
--- the desktop works in 1536x864 logical pixels and type is drawn at 0.956 of the
--- ladder, so text grows 19 % while every box grows 25 %.
-hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.25 })
+-- the desktop works in 1280x720 logical pixels and type is drawn at 0.922 of the
+-- ladder, so text grows 38 % while every box grows 50 %.
+hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "auto", scale = 1.5 })
 
 -- Configure a specific monitor.
 -- hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "0x0", scale = 1 })

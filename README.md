@@ -423,15 +423,16 @@ ladder for the row under the cursor.
 - **The scale is written through the Lua API.** This Hyprland parses `keyword`
   arguments as Lua (`hyprctl keyword monitor …` answers "unknown request"), so a
   rung sends only the output and the scale —
-  `hyprctl eval 'hl.monitor({ output = "eDP-1", scale = 1.25 })'` — and the mode and
+  `hyprctl eval 'hl.monitor({ output = "eDP-1", scale = 1.5 })'` — and the mode and
   position the config chose are left alone. A row click focuses that output with
   `hl.dsp.focus({monitor = …})`.
 - **After a write the panel refreshes the model itself.** The compositor does not
   push a scale change into the module, so without `Hyprland.refreshMonitors()` the
   ladder kept drawing the old rung until something else moved.
-- **The five rungs are the sheet's, 100 to 200.** This panel runs at 133.3 %, which
-  is not one of them, so nothing lights until a rung is chosen; marking the nearest
-  one would be a lie about what the output is doing.
+- **The five rungs are the sheet's, 100 to 200.** This panel runs at 150 %, the
+  third rung, so it lights on open. A live scale off the list — 133.3 %, say —
+  lights nothing until a rung is chosen; marking the nearest one would be a lie
+  about what the output is doing.
 - **The header's monitor mark is not a switch** — unlike the wifi and bluetooth
   glyphs — because an output has nothing to search for.
 
@@ -444,7 +445,7 @@ Keyboard: `↑` `↓` select, `↵` focus that output, `Esc` closes.
 ```bash
 ~/.scripts/session/monitor.sh              # open the panel (also a toggle)
 qs ipc -c monitor call monitor list        # name:WxH:scale:focused
-qs ipc -c monitor call monitor scale 1.25   # same path a segment takes
+qs ipc -c monitor call monitor scale 1.5    # same path a segment takes
 ```
 
 ## Captive portal (networks with a login page)
@@ -707,8 +708,8 @@ a density choice, geometric between 1:1 and physical parity on this 157 PPI pane
   outweigh it.
 - **The scale is written twice and must agree.** `typography.json` (`display.scale`)
   and the active `hl.monitor` rule in `config/hypr/monitors.lua`;
-  `apply.py --check` fails when they disagree. The default is **1.25** — 1536×864
-  logical on this panel — with type at 0.956 of the ladder.
+  `apply.py --check` fails when they disagree. The default is **1.5** — 1280×720
+  logical on this panel — with type at 0.922 of the ladder.
 - `docs/typography.md` is generated with the whole table — the size of every role
   at every rung — so a question about "what does a caption render at 175 %" is
   read, not recomputed.
