@@ -28,6 +28,7 @@ bold.
 | `wifi.glyph`       | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
 | `monitor.glyph`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
 | `battery.glyph`    | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
+| `power.glyph`      | 16   | 16 | 15    | **15** | 14      | 14    | 14 |
 | `osd.glyph`        | 22   | 22 | 21    | **20** | 20      | 20    | 19 |
 
 ## The optical correction (bar tray, at the active scale)
@@ -52,15 +53,19 @@ glyph to the same inked area as its neighbours. A `mark` is small by function
 | `battery_android_bolt` | 0.94 x 0.54 | icon | 1.135 | 17 px | 15.9 x 9.2 |
 | `battery_android_full` | 0.96 x 0.54 | icon | 1.117 | 17 px | 16.4 x 9.2 |
 | `battery_unknown` | 0.55 x 0.88 | icon | 1.167 | 18 px | 9.8 x 15.8 |
+| `bedtime` | 0.83 x 0.83 | icon | 0.966 | 14 px | 11.7 x 11.7 |
 | `brightness_6` | 0.90 x 0.90 | icon | 0.896 | 13 px | 11.7 x 11.7 |
 | `check` | 0.67 x 0.49 | mark | 1.0 | 15 px | 10.1 x 7.4 |
 | `chevron_left` | 0.30 x 0.49 | mark | 1.0 | 15 px | 4.5 x 7.3 |
 | `chevron_right` | 0.30 x 0.49 | mark | 1.0 | 15 px | 4.5 x 7.3 |
 | `keyboard_arrow_down` | 0.49 x 0.30 | mark | 1.0 | 15 px | 7.3 x 4.5 |
 | `lock` | 0.70 x 0.91 | icon | 1.006 | 15 px | 10.6 x 13.7 |
+| `logout` | 0.77 x 0.79 | icon | 1.034 | 16 px | 12.3 x 12.6 |
 | `monitor` | 0.88 x 0.79 | icon | 0.97 | 15 px | 13.1 x 11.9 |
 | `neurology` | 0.82 x 0.79 | icon | 1.002 | 15 px | 12.4 x 11.8 |
+| `power_settings_new` | 0.87 x 0.87 | icon | 0.927 | 14 px | 12.2 x 12.2 |
 | `public` | 0.88 x 0.88 | icon | 0.921 | 14 px | 12.2 x 12.2 |
+| `restart_alt` | 0.70 x 0.80 | icon | 1.074 | 16 px | 11.3 x 12.8 |
 | `signal_wifi_0_bar` | 0.92 x 0.71 | icon | 1.0 | 15 px | 13.7 x 10.6 |
 | `signal_wifi_1_bar` | 1.88 x 0.74 | mark | 1.0 | 15 px | 28.1 x 11.1 |
 | `signal_wifi_2_bar` | 1.88 x 0.74 | mark | 1.0 | 15 px | 28.1 x 11.1 |

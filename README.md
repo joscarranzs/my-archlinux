@@ -565,120 +565,45 @@ upower -i /org/freedesktop/UPower/devices/battery_BAT1   # the raw reading
 82 % discharging, 46 % charging and no pack at all, rendered from fixtures by the
 same card the panel runs.
 
-## Todo panel
+## Session and power panel
 
-`SUPER + T` opens the board as a list (`config/quickshell/todo`, 312 wide): the open
-and done tabs with their counts, one row per card with its category pill, and the
-new-task form one keystroke away.
+`SUPER + ESC` opens the session menu (`config/quickshell/power`, 320 wide): lock,
+log out, suspend, restart and shut down as five rows, each with the fact that says
+what it costs on its right rail.
 
-- **The backend is `scripts/session/kanban-feed.py`, not a second store.** It lists
-  `hermes kanban` as `{tasks, error}` and takes every mutation through the CLI, so the
-  panel never reimplements a board rule. The one exception is the `category` column,
-  which the CLI has no `--category` for: the helper owns it and maps C1…C4 to
-  URGENT / IMPORTANT / NECESSARY / OPTIONAL. A card with category 0 draws no pill.
-- **A tick carries a result.** `hermes kanban complete` refuses a card with no result
-  ("completion blocked"), so the checkbox sends `--result "Ticked done in the todo
-  panel"`. `CLEAR` archives the done cards — reversible — and never purges.
-- **Done rows are read-only.** There is no done → todo transition in the CLI (`edit`
-  has no `--status`; `reopen-review` is review-only), so the Done tab has no un-tick.
-- **The read is a SELECT, not the CLI.** `hermes kanban list --json` costs 4.2 s on
-  this box — almost all of it Python startup, measured against a 124 KB board — so
-  `kanban-feed.py` reads the tasks table directly (0.12 s) and keeps the CLI for
-  mutations, which own the transitions. It polls only while the panel is up, every
-  ten seconds, and re-reads after every action; a read asked for while the previous
-  one is still in flight is remembered and run when it ends.
-- **A press is instant, because the card does not wait for the CLI.** `hermes kanban`
-  is an installer shim that verifies its update manifest and then boots Python: 4.3 s
-  per call, measured, and not something to fix from here. So the card paints the
-  change on the frame of the press — a tick moves the row to Done, a create inserts a
-  row that says `saving` where its id goes, CLEAR drops the done rows — and each
-  mutation runs in its own process; the board's own read (0.12 s) replaces the guess
-  when the last write in the air answers. One process per action is also why three
-  quick ticks are three writes and not one write and two dropped presses.
-- **CLEAR says what it is doing, and says when it cannot.** It only archives cards
-  that are done: with none, the word fades to `textFaint` and takes no click, instead
-  of doing nothing in silence. While it works it goes ink and reads `CLEARING` — the
-  tab counts are the only other thing that moves, four seconds later.
-- **Every row carries the tail of its id**, four characters in mono and muted, because
-  the board allows two cards with the same title and `Test #1` twice is otherwise
-  indistinguishable.
-- **A refusal is logged, not drawn.** The helper's exit code is the outcome:
-  `kanban-feed.py` returns 1 when the board refuses an action, and the panel logs the
-  refusal instead of drawing an error state the sheet does not have.
-- **312 × 308 in the sheet is 297 in the build.** The list is 121 + (n−1)×44 + 20 +
-  24, which is 297 for the four rows drawn; the new-task frame agrees on 297, so the
-  list frame's extra 11 px are slack. The profile-row-style deviation does not exist
-  here: the rows keep the sheet's 10 px inset (box at 34, pills ending at 278) while
-  the header and CLEAR close on 288, exactly as drawn.
-- **Beyond four rows the card scrolls**, keeping its height: the cursor moves the
-  window, so the fourth row is always the last one drawn.
-- **Two frames, one surface.** `TodoList.qml` and `TodoNew.qml` are the card's two
-  states; the shell swaps them in one window box, so the compositor slides the same
-  way for both.
+- **The tag states the consequence, not the action.** `SCREEN OFF`, `N WINDOWS`,
+  `BAT 82 %`, `KERNEL 7.3`, `N APPS`: repeating the label in 9 px would be ink spent
+  on nothing. A field the machine cannot answer leaves the row untagged instead of
+  printing a zero.
+- **The header carries the boot's age** (`UP 3 D 14 H`), the same boot the last row
+  would end, and `SESSION` closes on the 24 pad while the uptime closes on the right
+  one.
+- **Shut down sits below a rule of its own**, in `signal/red` with its icon and its
+  tag in the same red: the four rows above cost a session, this one costs the machine.
+- **320 × 364 closed by the stack**: 24 + 16 + 16 + 1 + 18 + 3×44 + 22 + 23 + 1 + 18 +
+  22 + 22 + 1 + 11 + 22 + 15. The 44 pitch is the frame's, and the fifth row starts
+  19 px under the group rule.
+- **One helper, run twice** — at load and on every open. `power-state.py` prints a
+  single JSON line (uptime, windows, distinct app classes, battery, kernel) and
+  exits: all five change on the scale of hours, so a stream would be a process for
+  nothing.
+- **Nothing runs until a row is confirmed.** The shell only builds the argv, and the
+  mapping is proven by reading it back — `dryRun(name)` exists for that. Log out goes
+  through `hl.dsp.exit()`, the form this Lua-configured Hyprland accepts; `systemctl`
+  takes the other three, and lock goes through `lock.sh` so the surface that already
+  exists is the one that engages.
+- **The cursor is painted**, as on the other lists: the row under the keyboard is an
+  accent band with `inkOnAccent` text, and the pointer gets an 8 % ink wash.
 
-Keyboard, list: `↑↓` walk the rows, `↵` / `Space` ticks one, `Tab` swaps the tab, `n`
-opens the new-task form, `c` clears the done list, `Esc` closes. New task: type the
-title, `↑↓` pick the category, `↵` or `SAVE` creates it, `Esc` goes back.
+Keyboard: `↑↓` select, `↵` run, `Esc` closes. The menu opens on Lock — the harmless
+row — so a stray `↵` cannot end the session.
 
 ```bash
-~/.scripts/session/todo.sh                        # start it, or toggle it
-qs ipc -c todo call todo open                     # open
-qs ipc -c todo call todo state                    # what the card is showing
-qs ipc -c todo call todo toggleCurrent            # the same path `↵` takes
-qs ipc -c todo call todo setTitle "Ship it"       # the new-task form, by IPC
-quickshell -p ~/.config/quickshell/todo/test.qml  # five states from fixtures
-python3 ~/.scripts/session/kanban-feed.py --pretty   # the board, as the panel sees it
-```
-
-## Monitor panel
-
-`SUPER + SHIFT + M` opens the monitor plaque: the laptop panel as a locked
-readout, then one card per external monitor with a RESOLUTION and a SCALE
-dropdown and an APPLY button. `SHIFT` keeps the bind clear of `SUPER + M`
-(exit).
-
-- **External monitors only, hot-only.** `services/MonitorState.qml` refuses any
-  `eDP-*` / `LVDS-*` / `DSI-*` output before it builds a command, so the eDP-1
-  rule in `monitors.lua` cannot be changed from this surface. Applies go through
-  `hyprctl eval 'hl.monitor({...})'` — `hyprctl keyword monitor ...` answers
-  "unknown request" on a Lua config. Nothing is written to any config file; a
-  session restart falls back to `monitors.lua`.
-- **The read-back is the proof.** `ok` from `eval` only means the Lua ran; the
-  next poll compares the live mode and scale against what was asked. Hyprland
-  can snap a scale to its own value (measured on a headless output: asked 1.75,
-  got 1.6666666), so the status reports the applied value and adds
-  `(asked 1.75×)` when the compositor adjusted it.
-- **Menus float, they never stretch the plaque.** `ChoiceMenu` is drawn over the
-  plaque content (z 100) anchored under its field, flipping above it when there
-  is no room below. The first version expanded the list inline and the plaque
-  grew with it — that read as a visual bug. A click outside the menu dismisses
-  it; `Esc` closes the menu first, the panel second.
-- **A poll that changed nothing must not notify.** Reassigning the model arrays
-  rebuilds every card and destroys any open menu or pending pick, so `parse()`
-  compares a JSON snapshot and only assigns on a real change (hotplug, mode or
-  scale change, layout reflow).
-- **Position is preserved.** An apply keeps the output's current `x`/`y`
-  (`auto` for a disabled one), so changing a scale does not rearrange the
-  desktop on purpose — the compositor may still reflow neighbours when a
-  logical size changes.
-- Resolution options are the advertised modes deduped to the best refresh rate
-  per resolution, biggest first; a live mode outside the advertised list
-  (custom modeline) joins at its sorted position. Scale options are
-  1 / 1.25 / 1.5 / 1.6667 / 2 plus the live scale when it is off-list. 1.75 is
-  not offered: Hyprland derives the logical size and rounds it, so 1920 ÷ 1.75
-  lands on 1152 px — the compositor reports 1.6667 and the ladder would light
-  nothing. `monitor scale 1.6667` applies exactly.
-
-Keyboard: `↑↓` pick a monitor, `Tab` / `←→` pick a control, `↵` opens a menu or
-applies, `Esc` closes. APPLY stays disabled until a pick differs from the live
-value; the card shows MODIFIED while it does.
-
-```bash
-~/.scripts/session/monitor.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/monitor/test.qml  # preview, no layer-shell
-hyprctl -j monitors all                              # the raw state the panel polls
-hyprctl output create headless                       # fake external for testing
-hyprctl output remove HEADLESS-1                     # …and remove it afterwards
+~/.scripts/session/power.sh                        # start it, or toggle it
+qs ipc -c power call power state                   # what the helper answered
+qs ipc -c power call power dryRun shutdown         # the argv that row would run
+qs ipc -c power call power cursorIndex             # the row the keyboard is on
+quickshell -p ~/.config/quickshell/power/test.qml  # three states from fixtures
 ```
 
 ## Type, icons and the display scale

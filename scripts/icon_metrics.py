@@ -44,6 +44,8 @@ GLYPHS = [
     "battery_android_full", "battery_android_bolt", "battery_unknown",
     "check", "lock", "visibility", "visibility_off", "public",
     "keyboard_arrow_down", "chevron_left", "chevron_right",
+    # The session menu's five: four of them new with the power panel.
+    "logout", "bedtime", "restart_alt", "power_settings_new",
 ]
 
 # Measured, but not part of the reference that sizes every other glyph: see

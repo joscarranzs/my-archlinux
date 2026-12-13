@@ -228,6 +228,34 @@
       "area": 0.147,
       "optics": 1.0,
       "kind": "mark"
+    },
+    "logout": {
+      "w": 0.77,
+      "h": 0.79,
+      "area": 0.608,
+      "optics": 1.034,
+      "kind": "icon"
+    },
+    "bedtime": {
+      "w": 0.835,
+      "h": 0.835,
+      "area": 0.697,
+      "optics": 0.966,
+      "kind": "icon"
+    },
+    "restart_alt": {
+      "w": 0.705,
+      "h": 0.8,
+      "area": 0.564,
+      "optics": 1.074,
+      "kind": "icon"
+    },
+    "power_settings_new": {
+      "w": 0.87,
+      "h": 0.87,
+      "area": 0.757,
+      "optics": 0.927,
+      "kind": "icon"
     }
   }
 }

@@ -250,40 +250,28 @@ QtObject {
     readonly property int batteryRowHeight: 17
     readonly property int batteryPadBottom: 23
 
-    // Todo metrics
-    readonly property int todoWidth: 312
-    readonly property int todoPad: 24
-    readonly property int todoHeaderHeight: 16
-    readonly property int todoHeaderGap: 16
-    readonly property int todoTabGap: 17
-    readonly property int todoTabHeight: 15
-    readonly property int todoTabPitch: 32
-    readonly property int todoUnderlineGap: 20
-    readonly property int todoUnderlineHeight: 2
-    readonly property int todoRuleGap: 6
-    readonly property int todoRowGap: 18
-    readonly property int todoRowPitch: 44
-    readonly property int todoRowInset: 10
-    readonly property int todoBox: 20
-    readonly property int todoBoxRadius: 4
-    readonly property real todoBoxStroke: 1.5
-    readonly property int todoTextGap: 8
-    readonly property int todoTagHeight: 20
-    readonly property int todoTagPad: 7
-    readonly property int todoMaxRows: 4
-    readonly property int todoPadBottom: 24
-    readonly property int todoLabelGap: 11
-    readonly property int todoInputHeight: 42
-    readonly property int todoInputPad: 18
-    readonly property int todoInputGap: 16
-    readonly property int todoTagRowPitch: 28
-    readonly property int todoTagGap: 8
-    readonly property int todoSaveHeight: 35
-    readonly property int todoFieldGap: 8
-    readonly property int todoSaveGap: 16
+    // Session and power metrics
+    readonly property int powerWidth: 320
+    readonly property int powerPad: 24
+    readonly property int powerHeaderHeight: 16
+    readonly property int powerRuleGap: 16
+    readonly property int powerRowsGap: 18
+    readonly property int powerGlyph: 15
+    readonly property int powerTextGap: 10
+    readonly property int powerRowHeight: 22
+    readonly property int powerRowPitch: 44
+    readonly property int powerGroupRuleGap: 23
+    readonly property int powerGroupGap: 18
+    readonly property int powerFooterRuleGap: 22
+    readonly property int powerKeyHeight: 22
+    readonly property int powerKeyPad: 10
+    readonly property int powerKeyGap: 8
+    readonly property int powerLegendGap: 16
+    readonly property int powerFooterGap: 11
+    readonly property int powerPadBottom: 15
 
     // Icons: measured optical factor per glyph (equal inked area)
-    readonly property var iconOptics: {"battery_alert": 1.0, "battery_android_0": 1.117, "battery_android_1": 1.117, "battery_android_2": 1.117, "battery_android_3": 1.117, "battery_android_4": 1.117, "battery_android_5": 1.117, "battery_android_6": 1.117, "battery_android_bolt": 1.135, "battery_android_full": 1.117, "battery_unknown": 1.167, "brightness_6": 0.896, "check": 1.0, "chevron_left": 1.0, "chevron_right": 1.0, "keyboard_arrow_down": 1.0, "lock": 1.006, "monitor": 0.97, "neurology": 1.002, "public": 0.921, "signal_wifi_0_bar": 1.0, "signal_wifi_1_bar": 1.0, "signal_wifi_2_bar": 1.0, "signal_wifi_bad": 0.989, "visibility": 1.031, "visibility_off": 0.932, "volume_down": 1.0, "volume_off": 0.963, "volume_up": 1.07, "wifi": 0.987, "wifi_find": 0.98, "wifi_off": 0.933}
+    readonly property var iconOptics: {"battery_alert": 1.0, "battery_android_0": 1.117, "battery_android_1": 1.117, "battery_android_2": 1.117, "battery_android_3": 1.117, "battery_android_4": 1.117, "battery_android_5": 1.117, "battery_android_6": 1.117, "battery_android_bolt": 1.135, "battery_android_full": 1.117, "battery_unknown": 1.167, "bedtime": 0.966, "brightness_6": 0.896, "check": 1.0, "chevron_left": 1.0, "chevron_right": 1.0, "keyboard_arrow_down": 1.0, "lock": 1.006, "logout": 1.034, "monitor": 0.97, "neurology": 1.002, "power_settings_new": 0.927, "public": 0.921, "restart_alt": 1.074, "signal_wifi_0_bar": 1.0, "signal_wifi_1_bar": 1.0, "signal_wifi_2_bar": 1.0, "signal_wifi_bad": 0.989, "visibility": 1.031, "visibility_off": 0.932, "volume_down": 1.0, "volume_off": 0.963, "volume_up": 1.07, "wifi": 0.987, "wifi_find": 0.98, "wifi_off": 0.933}
 
     // Type
     readonly property string fontSans: "Inter"
