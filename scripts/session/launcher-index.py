@@ -77,6 +77,64 @@ DESKTOP_DIRS = [
     *[Path(p) / "applications" for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")],
 ]
 
+# Icon lookup happens here, not in QML, on purpose: Qt caches the icon theme
+# index per process, so a launcher that started before `pacman -U` brought a new
+# app keeps drawing the fallback glyph until it restarts. Resolving the file on
+# every `list` — the launcher already reruns it on each open — makes a new icon
+# appear on the next open, and keeps that true for apps installed later.
+ICON_DIRS = [
+    Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "icons",
+    *[Path(p) / "icons" for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")],
+]
+PIXMAP_DIRS = [
+    Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "pixmaps",
+    *[Path(p) / "pixmaps" for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")],
+]
+# Big rasters first, then the vector, then the small ones: a 512 px PNG is what
+# the panel wants to draw, and an SVG is only better than a 16 px icon.
+ICON_SIZES = ["512x512", "256x256", "128x128", "96x96", "64x64", "scalable", "48x48", "32x32", "24x24", "22x22", "16x16"]
+ICON_EXTS = ["png", "svg", "xpm"]
+
+
+def icon_file(icon: str) -> str:
+    """Absolute path of an entry's icon file, or "" when nothing matches.
+
+    hicolor first — it is the theme every package installs into — then the other
+    themes in the search path, largest raster before the vector, because a
+    downscaled 256 beats an SVG the panel would have to rasterise on open.
+    """
+    if not icon:
+        return ""
+    candidate = Path(icon)
+    if candidate.is_absolute():
+        return str(candidate) if candidate.is_file() else ""
+    name, _, ext = icon.rpartition(".")
+    stems = [icon] if ext in ICON_EXTS else [f"{icon}.{e}" for e in ICON_EXTS]
+    themes = []
+    for base in ICON_DIRS:
+        if base.is_dir():
+            hicolor = base / "hicolor"
+            if hicolor.is_dir():
+                themes.append(hicolor)
+            themes += [d for d in sorted(base.iterdir()) if d.is_dir() and d.name != "hicolor"]
+    for theme in themes:
+        for size in ICON_SIZES:
+            for stem in stems:
+                path = theme / size / "apps" / stem
+                if path.is_file():
+                    return str(path)
+        # Some themes keep the app icons flat instead of one directory per size.
+        for stem in stems:
+            path = theme / "apps" / stem
+            if path.is_file():
+                return str(path)
+    for stem in stems:
+        for base in PIXMAP_DIRS:
+            path = base / stem
+            if path.is_file():
+                return str(path)
+    return ""
+
 
 def tag_for(categories: str, name: str) -> str:
     words = {c.strip() for c in categories.split(";") if c.strip()}
@@ -127,6 +185,7 @@ def parse_entry(path: Path) -> dict | None:
         "name": name,
         "argv": argv,
         "icon": icon,
+        "iconFile": icon_file(icon),
         "tag": tag_for(entry.get("Categories", ""), name),
         "comment": entry.get("Comment", ""),
     }

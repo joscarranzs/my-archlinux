@@ -302,7 +302,9 @@ Item {
     }
 
     // The app's own icon when the theme has it, the sheet's glyph otherwise, so
-    // the slot never collapses to an empty square.
+    // the slot never collapses to an empty square. The file path wins: the index
+    // resolves it on every open, while Quickshell.iconPath goes through a theme
+    // index Qt caches per process and would miss an app installed mid-session.
     Item {
         id: iconSlot
         x: panel.detailX + (panel.detailW - Appearance.launcherIcon) / 2
@@ -310,13 +312,24 @@ Item {
         width: Appearance.launcherIcon
         height: Appearance.launcherIcon
 
-        readonly property string iconSource: panel.current && panel.current.icon
-            ? Quickshell.iconPath(panel.current.icon, true) : ""
+        readonly property string iconSource: {
+            if (!panel.current)
+                return ""
+            if (panel.current.iconFile)
+                return "file://" + panel.current.iconFile
+            return panel.current.icon ? Quickshell.iconPath(panel.current.icon, true) : ""
+        }
 
-        IconImage {
+        // Image, not IconImage: the source is a resolved file path (or the
+        // image:// provider), and Quickshell's IconImage reports Ready for a
+        // file:// URL while drawing nothing, which read as a missing icon.
+        Image {
             id: appIcon
             anchors.fill: parent
             source: iconSlot.iconSource
+            sourceSize.width: Appearance.launcherIcon
+            sourceSize.height: Appearance.launcherIcon
+            fillMode: Image.PreserveAspectFit
             visible: status === Image.Ready
         }
 
