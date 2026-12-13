@@ -28,7 +28,8 @@ Derived: pad 24 both sides (content 264 = 312 − 48); panel bottom padding 24
 (last hairline at 324 in a 348 frame). Header → hairline gap 16. Level block
 38 tall starting 12 below the rule. Progress box 26 with the track 16 inside
 (5 px padding). `PROFILE` sits 14 below the progress box. Option pitch: 88 and
-88 between the three labels, underline 19 below their top. Rows are a 36 pitch
+88 between the three labels (see the type note: the build justifies them), and a
+2 px underline 19 below their top. Rows are a 36 pitch
 with a hairline 26 below each label's top (label 17 tall, rule 10 below it).
 
 ## Type
@@ -44,6 +45,10 @@ loose overrides, so these are the sizes the sheet actually asks for:
   frame had it.
 - `Balanced` / `Saver` / `Performance`: 12, `Inter Medium`; the active one in ink
   with a 2 px underline as wide as its own label, the others muted, no underline.
+  The sheet starts them at 24 / 112 / 200 (a 264/3 = 88 pitch); the built surface
+  justifies them instead — equal gaps, first flush left, last flush right — because
+  the pitch leaves 43 px after `Balanced` and 60 px after `Saver` and stops
+  `Performance` at 275 while every rule and value in the card closes on 288.
 - Row labels and values: 14, `Inter Regular` — the `row` step, and regular weight
   rather than the medium the profile row uses. Values right-aligned to 288.
 

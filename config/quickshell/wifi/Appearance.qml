@@ -242,7 +242,6 @@ QtObject {
     readonly property int batteryOptionGap: 14
     readonly property int batteryOptionHeight: 15
     readonly property int batteryOptionPitch: 88
-    readonly property int batteryOptionColumns: 3
     readonly property int batteryUnderlineGap: 19
     readonly property int batteryUnderlineHeight: 2
     readonly property int batteryRowGap: 38

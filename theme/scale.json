@@ -189,7 +189,6 @@
     "optionGap": 14,
     "optionHeight": 15,
     "optionPitch": 88,
-    "optionColumns": 3,
     "underlineGap": 19,
     "underlineHeight": 2,
     "rowGap": 38,
@@ -235,6 +234,6 @@
     "calendar": "Panel 04: 312 × 290 = 7×36 + 6×2 + 2×24 wide and 2×24 + 19 + 13 + 12 + 10 + 188 tall; the 6 rows a 31-day month starting on Sunday needs are not in the frame, so the height follows the grid instead of the drawing",
     "brightness": "Panel 04 frame 73:12: 312 × 199 = 2 × 24 + 16 + 20 + 3 + 17 + 1 + 8 + 2 × 42 + 2, the frame's two-display case; the height follows the display count, so this laptop's single backlight draws 155. min 5 keeps the panel from writing a level that turns the screen black: no brightness keybind exists yet to bring it back, and the frame's 0 would be a one-way door",
     "wifi": "Panels 04 frames 78:2, 81:2, 84:10, 84:22: the list is 24 + 16 + 15 + 1 + 8 + n×42 + (n−1)×2 + 24, so the frame's four rows give 262 (its card reads 263); password 149 + 35 + 24 = 208, connecting 193 + 4 + 24 = 221, error 168 + 35 + 24 = 227, each one short of its frame by the same 1 px of border. barHeights are the four drawn signal steps (the font only publishes three wifi glyphs); maxRows 5 is where the card stops growing and the list scrolls",
-    "battery": "Panel 04 frames 100:2 (light), 100:25 (dark): 312 × 348 = 2×24 + 16 + 16 + 1 + 11 + 38 + 12 + 26 + 14 + 16 + 14 + 15 + 19 (profile) + 38 + 2×36 + 26 + 1 + 23, every step one gap the frame draws. optionPitch 88 is 264 / 3: the three profile labels start on a three-column grid instead of equal spacing between them, so the underline moves with the label and no option reflows when the active one changes. padBottom is 23 and not 24 because the frame draws its 1 px border inside the card: the last rule sits at 324 and 324 + 1 + 23 = 348"
+    "battery": "Panel 04 frames 100:2 (light), 100:25 (dark): 312 × 348 = 2×24 + 16 + 16 + 1 + 11 + 38 + 12 + 26 + 14 + 16 + 14 + 15 + 19 (profile) + 38 + 2×36 + 26 + 1 + 23, every step one gap the frame draws. padBottom is 23 and not 24 because the frame draws its 1 px border inside the card: the last rule sits at 324 and 324 + 1 + 23 = 348. The profile row is the one place the card departs from the frame: the sheet puts the three labels on a 264/3 = 88 pitch, which leaves 43 px after `Balanced` and 60 px after `Saver` and stops `Performance` 20 px short of the 288 every rule and value closes on, so the surface justifies the row instead — equal gaps, first label flush left, last flush right, measured from the labels as drawn. optionPitch survives only as the fallback for a daemon that publishes more than the three profiles the row has metrics for"
   }
 }

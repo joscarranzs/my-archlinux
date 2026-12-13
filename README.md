@@ -538,12 +538,16 @@ readouts — time left or time to full, health, cycles.
 - **The profile row has two marks, because it answers two questions.** The ink is
   the profile `powerprofilesctl get` reports; the 2 px underline is what `↵` would
   apply. A click or `↵` settles both on one option (`powerprofilesctl set <name>`,
-  then the daemon's answer is read back rather than assumed).
+  then the daemon's answer is read back rather than assumed). The row is justified —
+  equal gaps, first label flush left at 24, last flush right at 288 — not on the
+  sheet's 88 px pitch, which leaves 43 px after `Balanced`, 60 px after `Saver` and
+  stops `Performance` 20 px short of the edge everything else in the card closes on.
+  The gaps come from the labels as drawn (`TextMetrics`), so the row re-justifies
+  when the type ladder changes.
 - **312 × 348 is solved, not picked.** 2×24 pad + 16 header + 16 + 1 + 11 + 38
   level + 12 + 26 track + 14 + 16 + 14 + 15 + 19 profile + 38 + 2×36 rows + 26 +
-  1 + 23; the three profile labels start on a 264/3 = 88 grid so the underline
-  travels with its label. Every step is a token in `theme/scale.json` (`battery`),
-  emitted into `Appearance`.
+  1 + 23; every step is a token in `theme/scale.json` (`battery`), emitted into
+  `Appearance`.
 
 Keyboard: `←→` move the profile selection, `↵` applies it, `Esc` closes.
 

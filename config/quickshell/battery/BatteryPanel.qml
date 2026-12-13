@@ -180,6 +180,49 @@ Item {
     }
 
     // ── the power profiles ──────────────────────────────────────────────────
+    // The row is justified, not laid on the sheet's 88 px pitch: at 88 the labels
+    // start at 24 / 112 / 200, which leaves 43 px after `Balanced` and 60 px after
+    // `Saver`, and `Performance` stops 20 px short of the 288 every rule and every
+    // right-aligned value in the card closes on. Equal gaps, first label flush left
+    // and last flush right, so the row is a row and not a grid with slack in it.
+    // The metrics are the widths the labels are actually drawn at, so the row
+    // re-justifies when the type ladder changes.
+    readonly property font optionFont: Qt.font({
+        family: a.fontSans,
+        pixelSize: a.sizeSmall,
+        weight: Font.Medium
+    })
+
+    readonly property var optionTexts: profiles.map(function (name) {
+        return name === "power-saver" ? "Saver" : name === "balanced" ? "Balanced" : "Performance"
+    })
+
+    TextMetrics { id: optionMetric0; font: panel.optionFont; text: panel.optionTexts.length > 0 ? panel.optionTexts[0] : "" }
+    TextMetrics { id: optionMetric1; font: panel.optionFont; text: panel.optionTexts.length > 1 ? panel.optionTexts[1] : "" }
+    TextMetrics { id: optionMetric2; font: panel.optionFont; text: panel.optionTexts.length > 2 ? panel.optionTexts[2] : "" }
+
+    readonly property var optionWidths: [
+        optionMetric0.advanceWidth,
+        optionMetric1.advanceWidth,
+        optionMetric2.advanceWidth
+    ]
+
+    readonly property real optionGap: profiles.length > 1
+        ? (contentWidth - (optionWidths[0] + optionWidths[1] + optionWidths[2])) / (profiles.length - 1)
+        : 0
+
+    // `powerprofilesctl` publishes exactly three, so the metrics above are the three.
+    // A daemon that ever answered more falls back to the sheet's grid rather than
+    // stacking labels on top of each other.
+    function optionX(index) {
+        if (profiles.length !== 3)
+            return index * a.batteryOptionPitch
+        let x = 0
+        for (let k = 0; k < index; k++)
+            x += optionWidths[k] + optionGap
+        return x
+    }
+
     Text {
         x: panel.pad
         y: panel.labelY
@@ -201,11 +244,11 @@ Item {
             required property string modelData
             required property int index
 
-            // 264 / 3: the labels start on a three-column grid, so the underline
-            // travels with its label and no option reflows when the cursor moves.
-            x: panel.pad + index * a.batteryOptionPitch
+            x: panel.pad + panel.optionX(index)
             y: panel.optionY
-            width: a.batteryOptionPitch
+            // As wide as its own label, so the click target and the underline are the
+            // word and not a column with empty space in it.
+            width: panel.optionWidths[Math.min(index, 2)]
             height: panel.underlineY + a.batteryUnderlineHeight - panel.optionY
 
             readonly property bool applied: panel.profile !== "" && panel.profile === modelData
@@ -213,21 +256,17 @@ Item {
 
             Text {
                 id: optionLabel
-                width: parent.width
-                text: option.modelData === "power-saver" ? "Saver"
-                    : option.modelData === "balanced" ? "Balanced" : "Performance"
+                text: panel.optionTexts[option.index] || ""
                 // A profile the daemon is not running is muted; the selected one is
                 // ink even before it is applied, because that is the one `↵` takes.
                 color: option.applied || option.selected ? panel.a.textInk : panel.a.textMuted
-                font.family: panel.a.fontSans
-                font.pixelSize: panel.a.sizeSmall
-                font.weight: Font.Medium
+                font: panel.optionFont
             }
 
             Rectangle {
                 x: 0
                 y: panel.underlineY - panel.optionY
-                width: optionLabel.implicitWidth
+                width: parent.width
                 height: panel.a.batteryUnderlineHeight
                 visible: option.selected
                 color: panel.a.textInk
