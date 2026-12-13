@@ -34,6 +34,8 @@ ShellRoot {
     // The card the action is about, so the row it belongs to can show it is the one in
     // flight instead of the whole list dimming.
     property string pendingId: ""
+    // The action in flight is a CLEAR: only the label can show that one.
+    property bool clearing: false
     // The mutation succeeded but the list on screen is still the old one: the form closes
     // on the data, not on the exit code, so nothing appears "two seconds later".
     property bool awaitingList: false
@@ -58,6 +60,7 @@ ShellRoot {
             awaitingList = false
             busy = false
             pendingId = ""
+            clearing = false
             if (mode === "new")
                 backToList()
         }
@@ -125,6 +128,7 @@ ShellRoot {
         const ids = doneTasks.map(t => t.id)
         if (ids.length === 0)
             return
+        clearing = true
         // Archive, not delete: the card leaves the board and `list --archived` still
         // has it. The CLI treats an id list as its default mode.
         act(["archive"].concat(ids))
@@ -186,6 +190,7 @@ ShellRoot {
                 console.log("todo: " + actionError.text.trim())
                 shell.busy = false
                 shell.pendingId = ""
+                shell.clearing = false
                 shell.awaitingList = false
                 shell.refresh()
                 return
@@ -206,6 +211,7 @@ ShellRoot {
             console.log("todo: the action never answered; clearing the pending state")
             shell.busy = false
             shell.pendingId = ""
+            shell.clearing = false
             shell.awaitingList = false
             shell.refresh()
         }
@@ -375,6 +381,7 @@ ShellRoot {
                 cursor: shell.cursor
                 busy: shell.busy
                 pendingId: shell.pendingId
+                clearing: shell.clearing
                 onToggled: (id) => shell.toggle(id)
                 onTabRequested: (name) => {
                     shell.view = name

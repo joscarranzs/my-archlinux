@@ -591,6 +591,10 @@ new-task form one keystroke away.
   (that is how two identical cards got made), the row being acted on shows its box
   and title muted with `saving` in place of its id, and the form closes only when the
   list that includes the change has arrived — never on the exit code.
+- **CLEAR says what it is doing, and says when it cannot.** It only archives cards
+  that are done: with none, the word fades to `textFaint` and takes no click, instead
+  of doing nothing in silence. While it works it goes ink and reads `CLEARING` — the
+  tab counts are the only other thing that moves, four seconds later.
 - **Every row carries the tail of its id**, four characters in mono and muted, because
   the board allows two cards with the same title and `Test #1` twice is otherwise
   indistinguishable.

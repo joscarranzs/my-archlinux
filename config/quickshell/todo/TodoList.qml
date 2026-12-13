@@ -22,6 +22,9 @@ Item {
     property bool busy: false
     // The card being acted on, so its own row can say so.
     property string pendingId: ""
+    // The action in flight is the one CLEAR starts: the list is what changes, so the
+    // word itself is the only place the wait can show.
+    property bool clearing: false
 
     signal toggled(string id)
     signal tabRequested(string view)
@@ -193,8 +196,12 @@ Item {
         y: panel.tabY
         height: a.todoTabHeight
         verticalAlignment: Text.AlignVCenter
-        text: "CLEAR"
-        color: a.textMuted
+        text: panel.clearing ? "CLEARING" : "CLEAR"
+        // Nothing done, nothing to clear: the word fades rather than doing nothing in
+        // silence, which is what made it look broken. While it works it goes ink, the
+        // only place the four-second wait can show on this tab.
+        color: panel.doneTasks.length === 0 ? a.textFaint
+            : (panel.clearing ? a.textInk : a.textMuted)
         font.family: a.fontSans
         font.pixelSize: a.sizeLabel
         font.weight: Font.Medium
@@ -202,9 +209,14 @@ Item {
     }
 
     MouseArea {
-        anchors.fill: clearLabel
-        enabled: !panel.busy
-        cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
+        // The word is 15 px tall; the target is the row it sits in, so a click near it
+        // lands instead of needing the exact glyph height.
+        x: clearLabel.x - panel.a.todoTextGap
+        y: clearLabel.y - 5
+        width: clearLabel.width + 2 * panel.a.todoTextGap
+        height: clearLabel.height + 10
+        enabled: !panel.busy && panel.doneTasks.length > 0
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: panel.clearRequested()
     }
 
