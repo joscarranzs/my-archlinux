@@ -1,56 +1,67 @@
 import Quickshell
+import Quickshell.Wayland
 import QtQuick
-import "components"
-import "."
 
-// Preview the power menu in a floating window (no compositor layer-shell).
+// Probe: the panel at every cursor position, and with no data at all.
 //
-// The rows only record the intent here instead of executing it: a preview that
-// ran the shell's handlers would shut the machine down on a stray click.
+//   quickshell -p config/quickshell/power/test.qml
+//
+// The card draws what it is handed, so these three are the same code the real
+// panel runs: the sheet's own numbers on the first row, the cursor on the
+// destructive row, and the state before the helper has answered.
 ShellRoot {
-    id: root
+    id: probe
 
-    Appearance { id: appearance }
+    readonly property var fixtures: [
+        {
+            state: ({ uptime: "UP 3 D 14 H", windows: "12 WINDOWS", apps: "12 APPS",
+                      battery: "BAT 82 %", kernel: "KERNEL 6.12" }),
+            cursor: 0
+        },
+        {
+            state: ({ uptime: "UP 3 D 14 H", windows: "12 WINDOWS", apps: "12 APPS",
+                      battery: "BAT 82 %", kernel: "KERNEL 6.12" }),
+            cursor: 4
+        },
+        {
+            state: ({}),
+            cursor: 2
+        }
+    ]
 
-    property string lastAction: "none"
+    PanelWindow {
+        anchors {
+            top: true
+            left: true
+        }
+        margins {
+            top: 100
+            left: 100
+        }
 
-    FloatingWindow {
-        implicitWidth: panel.width + appearance.spacingMedium * 2
-        implicitHeight: panel.height + appearance.spacingMedium * 2
-        title: "Power panel preview"
+        implicitWidth: 3 * Appearance.powerWidth + 2 * 40
+        implicitHeight: 440
+        color: Appearance.surface
+        exclusiveZone: -1
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell:power-probe"
 
-        Rectangle {
-            anchors.fill: parent
-            color: appearance.surface
+        Row {
+            x: 20
+            y: 20
+            spacing: 40
 
-            PowerPanel {
-                id: panel
+            Repeater {
+                model: probe.fixtures
 
-                anchors.centerIn: parent
-                appearance: appearance
-
-                onSuspendRequested: root.lastAction = "suspend"
-                onRebootRequested: root.lastAction = "reboot"
-                onPowerOffRequested: root.lastAction = "poweroff"
-                onDismissRequested: Qt.quit()
-
-                Component.onCompleted: requestFocus()
-            }
-
-            Text {
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                anchors.margins: appearance.spacingSmall
-                text: "last: " + root.lastAction
-                color: appearance.textMuted
-                font.family: appearance.uiFont
-                font.pixelSize: appearance.fontSizeSmall
+                PowerPanel {
+                    required property var modelData
+                    width: Appearance.powerWidth
+                    height: implicitHeight
+                    state: modelData.state
+                    cursor: modelData.cursor
+                }
             }
         }
-    }
-
-    Connections {
-        target: Quickshell
-        function onLastWindowClosed() { Qt.quit() }
     }
 }

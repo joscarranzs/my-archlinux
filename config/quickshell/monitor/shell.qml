@@ -1,64 +1,242 @@
 import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-import "services"
-import "components"
-import "."
 
-// On-demand monitor overlay (Quickshell).
+// The monitor panel: the outputs the compositor reports, and the scale ladder for
+// the row under the cursor.
 //
-// Opened by scripts/session/monitor.sh; closes on Esc or a scrim click.
-// External monitors only: resolution and scale apply hot through
-// `hyprctl eval hl.monitor(...)`. The laptop panel is a locked readout and no
-// config file is ever written.
+// Reads `Quickshell.Hyprland`, which streams the compositor's own state — no
+// process, no polling: a scale change comes back as an event and the panel redraws
+// itself with the new value.
+//
+// Writes go through the Lua API, because this Hyprland parses `keyword` arguments as
+// Lua (`hyprctl keyword monitor …` answers "unknown request"): a scale is
+// `hyprctl eval 'hl.monitor({ output = "eDP-1", scale = 1.25 })'`, and focusing an
+// output is `hyprctl dispatch 'hl.dsp.focus({monitor = "eDP-1"})'`. Only the scale is
+// sent, so the mode and the position the config chose are left alone.
 ShellRoot {
-    id: root
+    id: shell
 
-    Appearance { id: appearance }
+    property bool opened: false
+    property int cursor: 0
+
+    readonly property var monitors: {
+        const list = Hyprland.monitors.values || []
+        const focused = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+        return list.map(m => ({
+            "name": m.name,
+            "width": m.width,
+            "height": m.height,
+            "scale": m.scale,
+            "focused": m.name === focused
+        }))
+    }
+
+    readonly property var target: monitors.length > 0
+        ? monitors[Math.max(0, Math.min(monitors.length - 1, cursor))] : ({})
+
+    function show() {
+        opened = true
+        keys.tries = 0
+        focusRetry.running = true
+        // The cursor starts on the output the user is looking at.
+        for (let i = 0; i < monitors.length; i++)
+            if (monitors[i].focused) {
+                cursor = i
+                break
+            }
+    }
+
+    function close() {
+        if (opened)
+            opened = false
+    }
+
+    function move(delta) {
+        if (monitors.length === 0)
+            return
+        cursor = Math.max(0, Math.min(monitors.length - 1, cursor + delta))
+    }
+
+    function focusOutput(name) {
+        focus.command = ["hyprctl", "dispatch",
+                         "hl.dsp.focus({monitor = \"" + name + "\"})"]
+        focus.running = true
+    }
+
+    function applyScale(name, scale) {
+        if (!name)
+            return
+        scaleProcess.command = ["hyprctl", "eval",
+                                "hl.monitor({ output = \"" + name + "\", scale = " + scale + " })"]
+        scaleProcess.running = true
+    }
+
+    Process {
+        id: focus
+        command: []
+    }
+
+    Process {
+        id: scaleProcess
+        command: []
+
+        stderr: StdioCollector {
+            id: scaleError
+        }
+
+        onExited: (code) => {
+            if (code !== 0) {
+                console.log("monitor: scale failed: " + scaleError.text)
+                return
+            }
+            // The compositor does not push a scale change into the module's model, so
+            // the panel would keep drawing the old rung until something else moved.
+            // The module's own refresh re-reads `hyprctl monitors` and the binding
+            // follows.
+            Hyprland.refreshMonitors()
+        }
+    }
+
+    IpcHandler {
+        target: "monitor"
+
+        function toggle(): void {
+            if (shell.opened) shell.close()
+            else shell.show()
+        }
+
+        function open(): void {
+            shell.show()
+        }
+
+        function close(): void {
+            shell.close()
+        }
+
+        function status(): string {
+            return shell.opened ? "open" : "closed"
+        }
+
+        // "name:WxH:scale:focused" per output.
+        function list(): string {
+            return shell.monitors.map(m => m.name + ":" + m.width + "x" + m.height
+                + ":" + m.scale + ":" + (m.focused ? "focused" : "-")).join(", ")
+        }
+
+        function cursorIndex(): int {
+            return shell.cursor
+        }
+
+        function down(): void {
+            shell.move(1)
+        }
+
+        function up(): void {
+            shell.move(-1)
+        }
+
+        function select(name: string): void {
+            shell.focusOutput(name)
+        }
+
+        // The same path a segment takes, on the row under the cursor.
+        function scale(value: real): void {
+            shell.applyScale(shell.target.name, value)
+        }
+
+        function size(): string {
+            return panel.implicitWidth + "x" + panel.implicitHeight
+        }
+    }
+
+    ClickAway {
+        active: shell.opened
+        onDismissed: shell.close()
+    }
 
     PanelWindow {
-        id: window
+        id: win
+
+        visible: shell.opened
+
+        readonly property int slack: Appearance.panelSlack
+        readonly property int panelWidth: Appearance.monitorWidth
+        readonly property int panelHeight: panel.implicitHeight
+
+        implicitWidth: panelWidth + 2 * slack
+        // As tall as the launcher's box: the compositor picks a layer's slide
+        // direction from the window, not from the card inside it, so a short
+        // window comes up from the bottom while this one drops in from the top.
+        implicitHeight: Appearance.launcherHeight + 2 * Appearance.panelSlack
+        color: "transparent"
 
         anchors {
             top: true
-            bottom: true
             left: true
-            right: true
         }
-        color: "transparent"
+        margins {
+            top: Math.round((win.screen.height - win.implicitHeight) / 2)
+            left: Math.round((win.screen.width - win.panelWidth) / 2) - win.slack
+        }
 
-        // -1 ignores the bar's reserved strip, so the scrim covers the whole
-        // screen and the plaque centers on the output.
+        // Input only over the card: the bands above and below are padding for
+        // the slide and would otherwise swallow the click that dismisses.
+        mask: Region { item: panel }
+
         exclusiveZone: -1
-        WlrLayershell.namespace: "quickshell:monitor"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, appearance.scrimOpacity)
-            // The scrim rides the plaque's entrance: one driver, so a slow first frame
-            // cannot present the backdrop without the plaque in front of it.
-            opacity: panel.opacity
-            MouseArea {
-                anchors.fill: parent
-                onClicked: Qt.quit()
-            }
-        }
+        WlrLayershell.namespace: "quickshell:monitor"
+        WlrLayershell.keyboardFocus: shell.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         MonitorPanel {
             id: panel
+            x: win.slack
+            y: Math.round((win.implicitHeight - height) / 2)
+            width: win.panelWidth
+            height: panel.implicitHeight
+            monitors: shell.monitors
+            cursor: shell.cursor
+            onFocusRequested: (name) => shell.focusOutput(name)
+            onScaleRequested: (name, scale) => shell.applyScale(name, scale)
+        }
 
-            anchors.centerIn: parent
-            // The frame the plaque may occupy: the surface's own size, which the
-            // compositor scale shrinks. Injected rather than read from `parent`
-            // so the harnesses keep measuring against a size they choose.
-            availableWidth: window.width
-            availableHeight: window.height
-            appearance: appearance
-            onDismissed: Qt.quit()
+        Item {
+            id: keys
+            anchors.fill: parent
+            focus: shell.opened
+            property int tries: 0
 
-            Component.onCompleted: requestFocus()
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) {
+                    shell.close()
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Down) {
+                    shell.move(1)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Up) {
+                    shell.move(-1)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    shell.focusOutput(shell.target.name)
+                    event.accepted = true
+                }
+            }
+        }
+
+        Timer {
+            id: focusRetry
+            interval: Appearance.panelFocusRetryMs
+            repeat: true
+            running: false
+
+            onTriggered: {
+                keys.forceActiveFocus()
+                if (keys.activeFocus || ++keys.tries > Appearance.panelFocusTries)
+                    running = false
+            }
         }
     }
 }

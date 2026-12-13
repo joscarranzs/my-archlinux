@@ -3,14 +3,14 @@
   "sounds": {
     "enabled": true
   },
-  "font_size": 13,
+  "font_size": 12,
   "font_ligatures": true,
   "ui_font": "JetBrainsMono Nerd Font",
   "minimum_contrast": 1,
   "appearance": "dark",
   "theme": {
-    "light": "farline-light",
-    "dark": "farline-dark"
+    "light": "ocaso-light",
+    "dark": "ocaso-dark"
   },
   "font": "JetBrainsMono Nerd Font",
   "layouts": {

@@ -1,36 +1,80 @@
 {
-  "fonts": {
+  "$comment": "Typography: the families, the size ladder and the tracking steps every surface sets type with. Sizes are the Figma text styles (label 11, caption 13, body 15, title 18, display 24, clock 72), the three the launcher sheet draws below and above the label (overline 9, hint 10, headline 20), plus the terminal at 10 that predates the design file. Families are the ones actually installed on this box. The values below are the ladder at 100 %: the render multiplies them by the display factor before a surface sees them.",
+  "display": {
+    "$comment": "How the ladder answers the compositor scale. The standards do not shrink text as density grows — CSS px, Android's sp = dp x fontScale and the GNOME/Windows scale factors all scale type 1:1 with geometry, and keep a separate user knob for text alone. What this desktop wants is a denser type than that, so every rung carries an explicit factor: it sits geometrically between 1:1 (text grows with the boxes) and physical parity on this 157 PPI panel (text keeps the size it has on a 96 DPI screen), i.e. s^-0.2. Rendered size = ladder x factor, rounded, never below `floor`. The rungs are written out so the table in docs/typography.md is read, not derived; `compensation` is the exponent used for a scale that is not one of them. `scale` must match an active hl.monitor rule in config/hypr/monitors.lua — apply.py refuses to render when the two disagree.",
+    "scale": 1.5,
+    "compensation": 0.2,
+    "floor": 9,
+    "ladder": {
+      "1": 1,
+      "1.25": 0.956,
+      "1.5": 0.922,
+      "1.6667": 0.903,
+      "1.75": 0.894,
+      "2": 0.871
+    }
+  },
+  "family": {
+    "sans": "Inter",
     "mono": "JetBrainsMono Nerd Font",
-    "ui": "JetBrainsMono Nerd Font",
     "icons": "Material Symbols Rounded"
   },
-  "weights": {
-    "ui": 600,
-    "display": 600,
-    "text": 600,
-    "icons": 600
-  },
-  "sizes": {
+  "size": {
+    "terminal": 10,
+    "overline": 9,
+    "hint": 10,
     "micro": 11,
+    "label": 11,
     "small": 12,
     "caption": 13,
+    "row": 14,
     "body": 15,
     "title": 18,
+    "headline": 20,
     "display": 24,
-    "clock": 84,
-    "sddm": 24,
-    "terminal": 10,
-    "iconXs": 15,
-    "iconSm": 19,
-    "iconMd": 23,
-    "iconLg": 29,
-    "iconXl": 41,
-    "iconTile": 49
+    "hero": 30,
+    "amount": 32,
+    "clock": 72,
+    "masthead": 208
   },
-  "letterSpacing": {
+  "lock": {
+    "clock": 200,
+    "initials": 26,
+    "name": 17
+  },
+  "bar": {
+    "clock": 14,
+    "workspace": 10,
+    "label": 9
+  },
+  "tracking": {
+    "value": 0.6,
+    "hint": 0.8,
+    "tag": 1.2,
     "label": 1.4,
-    "caption": 0.6,
-    "display": 0,
-    "password": 10
+    "wide": 1.8,
+    "widest": 2.4,
+    "masthead": -11
+  },
+  "provenance": {
+    "display": "Proposed, not extracted: the design file has one scale. Text scales 1:1 with the compositor everywhere else (CSS px, sp = dp x fontScale, GNOME and Windows scaling) and this ladder keeps a factor below 1 as a density choice, geometric between 1:1 and physical parity on this 157 PPI panel: s^-0.2. At 150 % type is drawn at 0.922 (38 % larger on screen than at 100 %) while every box is 50 % larger; at 200 % it is 0.871 (74 % against 100 %). Nothing renders below 9 px, which is the floor Material's label-small (11 sp) and the small end of this ladder already imply",
+    "size.overline": "Launcher sheet: row category and detail tag, 9 px, +1.2 tracking",
+    "size.hint": "Launcher sheet: footer key labels, 10 px, +0.8 tracking",
+    "size.headline": "Launcher sheet: selected app name in the detail column, 20 px",
+    "size.hero": "SDDM sheet: account name on the sign-in column, 30 px",
+    "size.masthead": "SDDM sheet: the clock at full screen, 208 px, -11 tracking",
+    "tracking.masthead": "SDDM sheet: clock tracking, -11 px at 208 px (about -5.3 %)",
+    "tracking.wide": "SDDM sheet: uppercase control label, +1.8",
+    "tracking.widest": "SDDM sheet: wordmark, +2.4",
+    "size.label": "Figma instrument/label 11",
+    "size.caption": "Figma instrument/caption 13",
+    "size.body": "Figma instrument/body 15",
+    "size.title": "Figma instrument/title 32 reduced to 18 for panel use",
+    "size.display": "Figma instrument/display 96 reduced to 24 for panel use",
+    "size.clock": "Figma clock 72 drawn value",
+    "size.terminal": "kitty has run at 10 since before the palette; it is the readable floor on a 1080p laptop",
+    "tracking": "Launcher sheet: panel label +1.4, row tag +1.2, key label +0.8, mono value +0.6",
+    "family.sans": "installed: Inter 4.1 static TTFs under ~/.local/share/fonts/inter (extra/inter-font is the package)",
+    "family.mono": "installed: ttf-jetbrains-mono-nerd"
   }
 }

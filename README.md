@@ -2,18 +2,27 @@
 
 Personal Arch Linux dotfiles for Hyprland + Quickshell.
 
+> **Branch `ui/rewrite`:** the old visual layer is gone. The Quickshell bar,
+> panels, launcher, lock screen and OSD, the SDDM greeter theme, the previous
+> theme tokens and generator, the generated colours (kitty, GTK, herdr) and the
+> panel tests were removed on purpose: the UI is rebuilt from the Figma file, not
+> ported. What exists here is the new colour layer (`theme/palette.json` +
+> `scripts/theme/apply.py`) and, so far, one surface: the wallpaper. Everything
+> below about the old panels and `apply-theme.py` describes `development`.
+
 ## Branches
 
 - `development` — the live desktop tree (this branch).
+- `ui/rewrite` — `development` minus every visual surface; the UI/UX rebuild.
 - `skills` — orphan branch holding only the Hermes user skills.
 - `master` — the initial commit, kept untouched.
 
 ## Structure
 
 - `config/` — application configuration (symlinked to `~/.config/`)
-- `scripts/` — helper scripts and theme generator
-- `theme/` — theme tokens (colors, look, animations)
-- `wallpapers/` — wallpaper assets
+- `scripts/` — helper scripts
+- `theme/` — theme tokens (colors, look, animations) — absent on `ui/rewrite`
+- `wallpapers/` — wallpaper assets — absent on `ui/rewrite`
 - `etc/` — system configs (copied to `/etc/` by install scripts)
 - `hosts/` — host-specific overrides
 - `docs/` — notes and guides
@@ -40,12 +49,8 @@ ln -s ~/.dotfiles/scripts ~/.scripts
 ln -s ~/.dotfiles/theme ~/.theme
 ln -s ~/.dotfiles/wallpapers ~/.wallpapers
 
-# Hermes agent: the three local plugins. Hermes resolves these paths, so the
-# symlinks (not copies) are what keeps them editable here.
-mkdir -p ~/.hermes/plugins
-for p in improve-prompt saver-tokens task-intake; do
-  ln -sfn ~/.dotfiles/config/hermes/plugins/$p ~/.hermes/plugins/$p
-done
+# Hermes agent: no local plugins are versioned here yet. When one is written,
+# symlink it into ~/.hermes/plugins/ (not copy) so it stays editable in this tree.
 
 # apply theme
 ./scripts/theme/apply-theme.py
@@ -53,35 +58,49 @@ done
 
 ## Skills
 
-User skills live on the orphan `skills` branch, not in this tree. They change
-often and are kept out of the desktop configuration history on purpose. Attach
-that branch as a worktree and point Hermes at the skills directory inside it:
+Skills live in `~/.hermes/skills` as a plain directory: the bundled set was dropped
+with `hermes skills opt-out --remove`, which also leaves the marker
+`~/.hermes/.no-bundled-skills` so neither the installer nor `hermes update` seeds
+them again (`hermes skills opt-in` reverses it). The profile starts with the
+hand-written skills plus the one bundled skill the CLI protects (`hermes-agent`),
+and nothing in `~/.hermes/skills` is **versioned anywhere yet**.
+
+The orphan `skills` branch is **empty** (2026-12-09): one root commit, no tree, the
+previous library and its 26 commits dropped. New skills go there under
+`config/hermes/skills/<category>/<name>/`. Attach it as a worktree — the symlink,
+not a copy, is what keeps edits in the branch:
 
 ```bash
-git worktree add ~/.local/share/hermes/skills skills
+git worktree prune && git worktree add ~/.local/share/hermes/skills skills
+mkdir -p ~/.local/share/hermes/skills/config/hermes/skills
+rm -rf ~/.hermes/skills          # a real dir would make ln -sfn nest inside it
 ln -sfn ~/.local/share/hermes/skills/config/hermes/skills ~/.hermes/skills
 python3 scripts/skills/validate-user-skills.py \
   --tree ~/.local/share/hermes/skills/config/hermes/skills
 ```
 
-See `README.md` on the `skills` branch for the editing workflow.
+`rm -rf` first is deliberate: `ln -sfn` onto an existing directory creates the
+link *inside* it instead of replacing it. The dropped library is not gone: it
+lives in the local tag `skills-archive-2026-12-09` (`git show skills-archive-2026-12-09:config/hermes/skills/...`).
 
 ## Session context
 
 `scripts/session/context.py`, exposed as `context` in `~/.local/bin`, stores
-verified session state in `~/.hermes/session-state.db`. The `session-context`
-skill on the `skills` branch defines the start, capture and close workflow.
+verified session state in `~/.hermes/session-state.db` (never committed). The
+subcommands are the workflow: `open`, `capture`, `pending`, `close`, `resume`.
 
-Catalog-installed plugins (`advanced-delegation`) are **not** tracked here: their
-provenance and update records live in `~/.hermes/plugins/.install-metadata.json`.
-Reinstall them with `hermes plugins install advanced-delegation`. The Hermes hub
-index cache (`.hub/`, ~52 MB) is ignored on purpose.
+Catalog-installed plugins are **not** tracked here: their provenance and update
+records live in `~/.hermes/plugins/.install-metadata.json`, which is `{}` on this
+install — nothing from the catalog is installed right now. Reinstall one with
+`hermes plugins install <name>`. The Hermes hub index cache (`.hub/`, ~52 MB) is
+ignored on purpose.
 
 `~/.hermes/config.yaml` is **not** tracked here either, and that is deliberate: the
 agent rewrites it on almost every `hermes config set`, so a symlink into this
 repository would commit a machine-specific, constantly changing file. What is
-versioned is the part a human edits — `config/hermes/plugins/` (symlinked into
-`~/.hermes/plugins/`), `config/hermes/skins/` and `config/hermes/SOUL.md`.
+versioned is the part a human edits — `config/hermes/skins/` and
+`config/hermes/SOUL.md`, the latter symlinked into `~/.hermes/SOUL.md` so an
+install cannot overwrite it.
 Restoring a machine means reinstalling Hermes and re-applying the few settings
 that matter (`hermes config set browser.engine auto`, model and provider), not
 copying a 112 KB file full of paths and comments.
@@ -217,7 +236,7 @@ honoured). To restart it by hand: kill the renderer, or the wrapper and
   bone white, everything else is muted ink behind hairlines.
 - Wired to live state: workspace strip (Hyprland), clock, volume and backlight
   (`AudioOutput`, `Brightness`), wifi (`NetworkState`), token spend (`TokenUsage`)
-  and the pack (`BatteryState`, read from upower). Bluetooth, the monitor glyph and
+  and the pack (`BatteryState`, read from upower). The monitor glyph and
   notifications are still placeholders.
 
 ## Wallpaper
@@ -356,32 +375,77 @@ quickshell -p ~/.config/quickshell/brightness/test.qml  # preview, no layer-shel
 ## Wifi panel
 
 `SUPER + N` (or a click on the wifi glyph in the bar) opens the wireless panel:
-the connection you are on, the networks in range with their signal and security,
-and a passphrase field for a network that is not saved yet.
+the networks in range with their signal and security, and a passphrase field for
+a network that is not saved yet. One 312-wide card, four states: the list, the
+passphrase, connecting, and the failure.
 
-- **Reads through `Quickshell.Networking`**, which is a NetworkManager client.
-  That module was useless while iwd ran standalone; the host now runs
-  NetworkManager as the only owner of `wlan0` with
-  `wifi.backend=wpa_supplicant` (iwd is retired and `disabled`, see
-  `docs/wifi-iwd-to-networkmanager.md`), so the panel gets a reactive model
-  instead of shelling out to `iwctl`.
+- **Reads `nmcli`, not `Quickshell.Networking`.** On 0.3.2 that module's
+  `WifiDevice.networks` holds only the network that is up (one row, `known: true`)
+  and writing `scannerEnabled` changes nothing, so it cannot fill a picker.
+  `scripts/session/wifi-state.py` turns `nmcli` into one JSON line, the same
+  source `captive-portal.sh` already watches. NetworkManager is the only owner of
+  `wlan0` with `wifi.backend=wpa_supplicant` (iwd is retired and `disabled`, see
+  `docs/wifi-iwd-to-networkmanager.md`).
 - **Connects only on an explicit selection.** A saved network connects straight
   away; a new secured one opens the passphrase field first. There is no
   auto-connect, and **no disconnect or forget action anywhere in the panel** --
   on a machine whose only uplink is wifi, "forget" is one click from a locked door.
-- **The connected network is not repeated in the list.** It gets the block above
-  it; showing it twice read as a duplicate and there is nothing to connect to.
+- **The connected network is the first row**, inverted, with `check` for "this is
+  the one that is up" and a lock or lock_open for its security. Clicking it does
+  nothing: there is nothing to connect to.
 - **Signal is four drawn bars**, not a Material glyph: the font only publishes
   three wifi steps, so a 42 % and a 64 % link would look identical.
-- Scanning runs only while the panel is open (`scannerEnabled` on open, off when
-  the process exits), so nothing polls the radio in the background.
+- **The scanner runs only while the panel is open**: a rescan on open and on `R`,
+  and a read every 2 s. Nothing touches the radio while it is closed.
+- **A failed attempt is judged by the machine, not by `nmcli`.** `--wait` is a
+  deadline: an activation can land after nmcli exits non-zero, so the panel reads
+  the state again before calling it a failure. When the attempt did create a
+  profile (a new SSID always does), that profile is removed on failure -- it
+  holds a secret that does not work and would autoconnect forever.
 
 Keyboard: `↑` `↓` select, `↵` connect (or submit the passphrase), `R` rescan,
 `Esc` closes (and cancels the passphrase field first).
 
 ```bash
-~/.scripts/session/wifi.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/wifi/test.qml  # preview, no layer-shell
+~/.scripts/session/wifi.sh                 # open the panel (also a toggle)
+qs ipc -c wifi call wifi list              # ssid:signal:security:known:active
+qs ipc -c wifi call wifi attempt "SSID" "psk"   # the same path a click takes
+```
+
+## Monitor panel
+
+A click on the monitor glyph in the bar opens the outputs (04 · Panels): one row per
+display with its resolution, the focused one inverted and checked, and the scale
+ladder for the row under the cursor.
+
+- **Reads `Quickshell.Hyprland`**, which streams the compositor's own state, so
+  nothing polls: the row's resolution and scale are bindings on the monitor model.
+- **The scale is written through the Lua API.** This Hyprland parses `keyword`
+  arguments as Lua (`hyprctl keyword monitor …` answers "unknown request"), so a
+  rung sends only the output and the scale —
+  `hyprctl eval 'hl.monitor({ output = "eDP-1", scale = 1.5 })'` — and the mode and
+  position the config chose are left alone. A row click focuses that output with
+  `hl.dsp.focus({monitor = …})`.
+- **After a write the panel refreshes the model itself.** The compositor does not
+  push a scale change into the module, so without `Hyprland.refreshMonitors()` the
+  ladder kept drawing the old rung until something else moved.
+- **The five rungs are the sheet's, 100 to 200.** This panel runs at 150 %, the
+  third rung, so it lights on open. A live scale off the list — 133.3 %, say —
+  lights nothing until a rung is chosen; marking the nearest one would be a lie
+  about what the output is doing.
+- **The header's monitor mark is not a switch** — unlike the wifi and bluetooth
+  glyphs — because an output has nothing to search for.
+
+The card is 258 tall with two outputs: the frame draws its hairline one pixel lower
+than wifi and bluetooth do (56 against 55), and the family grid wins, so the panels
+open at the same height.
+
+Keyboard: `↑` `↓` select, `↵` focus that output, `Esc` closes.
+
+```bash
+~/.scripts/session/monitor.sh              # open the panel (also a toggle)
+qs ipc -c monitor call monitor list        # name:WxH:scale:focused
+qs ipc -c monitor call monitor scale 1.5    # same path a segment takes
 ```
 
 ## Captive portal (networks with a login page)
@@ -447,85 +511,177 @@ quickshell -p ~/.config/quickshell/tokens/test.qml  # preview, no layer-shell
 
 ## Battery panel
 
-`SUPER + P` (or a click on the pack glyph in the bar) opens the battery plaque:
-level, state, time left or time to full, drain rate, energy and health.
+The battery glyph in the bar opens the pack's plaque (`config/quickshell/battery`,
+312 × 348): level, the pack's own track, the three power profiles and three ruled
+readouts — time left or time to full, health, cycles.
 
 - **Reads upower over D-Bus, not sysfs.** `/sys/class/power_supply/BAT1` on this
   MSI Modern 14 publishes no `power_now` and no `design_capacity`, so a sysfs
-  reader cannot report the drain rate or the health. `Quickshell.Services.UPower`
-  carries both, plus `timeToEmpty` and `timeToFull` in seconds; a zero means
-  "upower is not estimating" and the panel prints a dash instead of a guess.
-- **The device is the pack, not `UPower.displayDevice`.** The composite reports
-  `healthPercentage` as 0 here while the device behind it reports the measured
-  65.65 % of design capacity, so `services/BatteryState.qml` walks
-  `UPower.devices` and takes the first battery that is present.
-- **It is a component, not a singleton.** Inside a `pragma Singleton` the UPower
-  service was created before the D-Bus side existed and every field stayed at
-  zero for the life of the process, while the same reads from an ordinary object
-  answer within a second and a half.
-- **`battery/services/BatteryState.qml` is a deliberate copy of
-  `bar/services/BatteryState.qml`.** They import their own `Appearance`, and
-  Quickshell does not register a symlinked component in a directory's synthetic
-  qmldir. Change one, copy it over the other.
-- **One set of thresholds.** `theme/look.json` -> `look.battery` feeds both
-  templates, so the bar's glyph turns gold at 20 % and red at 10 % at exactly the
-  same level the plaque's bar does.
-- The glyph bands are the ones the font publishes: `battery_0_bar` ..
-  `battery_6_bar`, `battery_charging_20` .. `_90`, `battery_alert` under the
-  critical threshold, `battery_unknown` when upower has no device yet.
+  reader cannot report the drain rate or the health.
+  `scripts/session/battery-state.py` streams one JSON line per change
+  (`upower --monitor` for the wake-up, `upower -i` for the values) and both the
+  panel and the bar read it. A zero `seconds`/`secondsFull` means upower is not
+  estimating and the row prints a dash — never a guess.
+- **Health is the device's, not the composite's.** `UPower.displayDevice` reports
+  0 here while BAT1 reports 65.4 % of design capacity, so the helper reads the
+  battery device itself.
+- **One glyph table.** `scripts/session/battery_glyphs.py` maps (percent, state,
+  present) to a Material name — `battery_android_0` … `_6` by band,
+  `battery_android_bolt` charging, `battery_android_full` topped up,
+  `battery_alert` under 15 %, `battery_unknown` with no pack — and both `bar-state.py`
+  and `battery-state.py` import it, so the bar's 16 px glyph and the plaque's mark
+  cannot disagree. The level glyphs are one envelope with the fill changing inside
+  it, so they share one optical factor and the icon does not jump when the charge
+  crosses a band. `battery_alert` and `battery_unknown` are the font's vertical
+  drawings: the one shape that does not match the horizontal family.
+- **Cycles falls back to a dash.** This pack answers `charge-cycles: N/A`, so the
+  row prints `—` instead of 0. The sheet's 214 is a placeholder.
+- **The profile row has two marks, because it answers two questions.** The ink is
+  the profile `powerprofilesctl get` reports; the 2 px underline is what `↵` would
+  apply. A click or `↵` settles both on one option (`powerprofilesctl set <name>`,
+  then the daemon's answer is read back rather than assumed). The row is justified —
+  equal gaps, first label flush left at 24, last flush right at 288 — not on the
+  sheet's 88 px pitch, which leaves 43 px after `Balanced`, 60 px after `Saver` and
+  stops `Performance` 20 px short of the edge everything else in the card closes on.
+  The gaps come from the labels as drawn (`TextMetrics`), so the row re-justifies
+  when the type ladder changes.
+- **312 × 348 is solved, not picked.** 2×24 pad + 16 header + 16 + 1 + 11 + 38
+  level + 12 + 26 track + 14 + 16 + 14 + 15 + 19 profile + 38 + 2×36 rows + 26 +
+  1 + 23; every step is a token in `theme/scale.json` (`battery`), emitted into
+  `Appearance`.
 
-Keyboard: `Esc` closes. Nothing here is editable, so there is no second key.
+Keyboard: `←→` move the profile selection, `↵` applies it, `Esc` closes.
 
 ```bash
-~/.scripts/session/battery.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/battery/test.qml  # preview, no layer-shell
+~/.scripts/session/battery.sh                        # start it, or toggle it
+qs ipc -c battery call battery open                  # open
+qs ipc -c battery call battery state                 # the helper's line, as drawn
+qs ipc -c battery call battery set power-saver       # the same path a click takes
+quickshell -p ~/.config/quickshell/battery/test.qml  # three states from fixtures
 upower -i /org/freedesktop/UPower/devices/battery_BAT1   # the raw reading
 ```
 
-## Monitor panel
+`test.qml` is the probe for the states this pack cannot be put into on demand:
+82 % discharging, 46 % charging and no pack at all, rendered from fixtures by the
+same card the panel runs.
 
-`SUPER + SHIFT + M` opens the monitor plaque: the laptop panel as a locked
-readout, then one card per external monitor with a RESOLUTION and a SCALE
-dropdown and an APPLY button. `SHIFT` keeps the bind clear of `SUPER + M`
-(exit).
+## Session and power panel
 
-- **External monitors only, hot-only.** `services/MonitorState.qml` refuses any
-  `eDP-*` / `LVDS-*` / `DSI-*` output before it builds a command, so the eDP-1
-  rule in `monitors.lua` cannot be changed from this surface. Applies go through
-  `hyprctl eval 'hl.monitor({...})'` — `hyprctl keyword monitor ...` answers
-  "unknown request" on a Lua config. Nothing is written to any config file; a
-  session restart falls back to `monitors.lua`.
-- **The read-back is the proof.** `ok` from `eval` only means the Lua ran; the
-  next poll compares the live mode and scale against what was asked. Hyprland
-  can snap a scale to its own value (measured on a headless output: asked 1.75,
-  got 1.6666666), so the status reports the applied value and adds
-  `(asked 1.75×)` when the compositor adjusted it.
-- **Menus float, they never stretch the plaque.** `ChoiceMenu` is drawn over the
-  plaque content (z 100) anchored under its field, flipping above it when there
-  is no room below. The first version expanded the list inline and the plaque
-  grew with it — that read as a visual bug. A click outside the menu dismisses
-  it; `Esc` closes the menu first, the panel second.
-- **A poll that changed nothing must not notify.** Reassigning the model arrays
-  rebuilds every card and destroys any open menu or pending pick, so `parse()`
-  compares a JSON snapshot and only assigns on a real change (hotplug, mode or
-  scale change, layout reflow).
-- **Position is preserved.** An apply keeps the output's current `x`/`y`
-  (`auto` for a disabled one), so changing a scale does not rearrange the
-  desktop on purpose — the compositor may still reflow neighbours when a
-  logical size changes.
-- Resolution options are the advertised modes deduped to the best refresh rate
-  per resolution, biggest first; a live mode outside the advertised list
-  (custom modeline) joins at its sorted position. Scale options are
-  1 / 1.25 / 1.5 / 1.75 / 2 / 2.5 / 3 plus the live scale when it is off-list.
+`SUPER + ESC` opens the session menu (`config/quickshell/power`, 320 wide): lock,
+log out, suspend, restart and shut down as five rows, each with the fact that says
+what it costs on its right rail.
 
-Keyboard: `↑↓` pick a monitor, `Tab` / `←→` pick a control, `↵` opens a menu or
-applies, `Esc` closes. APPLY stays disabled until a pick differs from the live
-value; the card shows MODIFIED while it does.
+- **The tag states the consequence, not the action.** `SCREEN OFF`, `N WINDOWS`,
+  `BAT 82 %`, `KERNEL 7.3`, `N APPS`: repeating the label in 9 px would be ink spent
+  on nothing. A field the machine cannot answer leaves the row untagged instead of
+  printing a zero.
+- **The header carries the boot's age** (`UP 3 D 14 H`), the same boot the last row
+  would end, and `SESSION` closes on the 24 pad while the uptime closes on the right
+  one.
+- **Shut down sits below a rule of its own**, in `signal/red` with its icon and its
+  tag in the same red: the four rows above cost a session, this one costs the machine.
+- **320 × 364 closed by the stack**: 24 + 16 + 16 + 1 + 18 + 3×44 + 22 + 23 + 1 + 18 +
+  22 + 22 + 1 + 11 + 22 + 15. The 44 pitch is the frame's, and the fifth row starts
+  19 px under the group rule.
+- **One helper, run twice** — at load and on every open. `power-state.py` prints a
+  single JSON line (uptime, windows, distinct app classes, battery, kernel) and
+  exits: all five change on the scale of hours, so a stream would be a process for
+  nothing.
+- **Nothing runs until a row is confirmed.** The shell only builds the argv, and the
+  mapping is proven by reading it back — `dryRun(name)` exists for that. Log out goes
+  through `hl.dsp.exit()`, the form this Lua-configured Hyprland accepts; `systemctl`
+  takes the other three, and lock goes through `lock.sh` so the surface that already
+  exists is the one that engages.
+- **The cursor is painted**, as on the other lists: the row under the keyboard is an
+  accent band with `inkOnAccent` text, and the pointer gets an 8 % ink wash.
+
+Keyboard: `↑↓` select, `↵` run, `Esc` closes. The menu opens on Lock — the harmless
+row — so a stray `↵` cannot end the session.
 
 ```bash
-~/.scripts/session/monitor.sh                        # open the panel (also a toggle)
-quickshell -p ~/.config/quickshell/monitor/test.qml  # preview, no layer-shell
-hyprctl -j monitors all                              # the raw state the panel polls
-hyprctl output create headless                       # fake external for testing
-hyprctl output remove HEADLESS-1                     # …and remove it afterwards
+~/.scripts/session/power.sh                        # start it, or toggle it
+qs ipc -c power call power state                   # what the helper answered
+qs ipc -c power call power dryRun shutdown         # the argv that row would run
+qs ipc -c power call power cursorIndex             # the row the keyboard is on
+quickshell -p ~/.config/quickshell/power/test.qml  # three states from fixtures
+```
+
+## Type, icons and the display scale
+
+`theme/typography.json` holds the ladder every surface sets type with; its
+`display` block says how the ladder answers the compositor scale. No standard
+shrinks text as density grows — CSS px, `sp = dp × fontScale` and the GNOME and
+Windows scale factors all multiply type 1:1 with geometry — so the factor here is
+a density choice, geometric between 1:1 and physical parity on this 157 PPI panel
+(`s^-0.2`), floored at 9 px.
+
+| scale | factor | text vs 100 % | boxes vs 100 % | effective density |
+|---|---|---|---|---|
+| 1x | 1 | 100 % | 100 % | 157 DPI |
+| 1.25x | 0.956 | 119 % | 125 % | 126 DPI |
+| 1.5x | 0.922 | 138 % | 150 % | 105 DPI |
+| 1.75x | 0.894 | 156 % | 175 % | 90 DPI |
+| 2x | 0.871 | 174 % | 200 % | 78 DPI |
+
+- **One factor for the whole ladder.** Every role — label, caption, body, clock —
+  is multiplied by the same number, so their ratios survive the rounding instead
+  of drifting apart; that is what keeps a panel from having three sizes a pixel
+  apart that read as accidents.
+- **Icons follow the same factor.** `apply.py` scales the `glyph` and `icon`
+  entries in `scale.json` too: an icon is drawn against type, not against the box
+  it sits in, and an icon that keeps its size while its label shrinks starts to
+  outweigh it.
+- **The scale is written twice and must agree.** `typography.json` (`display.scale`)
+  and the active `hl.monitor` rule in `config/hypr/monitors.lua`;
+  `apply.py --check` fails when they disagree. The default is **1.5** — 1280×720
+  logical on this panel — with type at 0.922 of the ladder.
+- `docs/typography.md` is generated with the whole table — the size of every role
+  at every rung — so a question about "what does a caption render at 175 %" is
+  read, not recomputed.
+
+## Panel motion
+
+Every panel drops in from above and fades out on close: 14 px, 200 ms in and
+160 ms out, both from `layersIn` / `layersOut` in `theme/motion.json`.
+
+- **The offset is drawn in QML, not by the compositor.** A layer surface's slide
+  direction is chosen by Hyprland from where the surface sits, so the OSDs
+  (anchored to the bottom) slid up while the panels slid down — two directions for
+  one gesture. `hyprland.lua` turns the compositor's layer animation off for those
+  namespaces (`quickshell-panels-own-motion`) so the two do not fight.
+- **The window outlives the close.** Each shell keeps its surface mapped while
+  `closing` is set — the exit is an animation, not a pop — and releases it on a
+  timer one frame after the animation ends.
+- **`entered` flips after the map.** An animation that starts while the layer is
+  still unmapped plays out where nobody sees it and the panel looks like it
+  popped; the shell raises `entered` from the window's first visible frame, and
+  again on a reopen that arrived mid-exit.
+
+### The bar's wifi glyph
+
+`scripts/session/wifi-bar.py` streams one JSON line per change from `nmcli
+monitor` — radio, association, route and the active access point's strength —
+and the bar maps it to four different failures on purpose:
+
+| glyph | when |
+|---|---|
+| `wifi_off` | radio off: nothing will connect |
+| `signal_wifi_0_bar` | radio on, not associated: no network in reach |
+| `signal_wifi_bad` | associated, `connectivity` is `none`: the access point is up, the internet behind it is not |
+| `wifi_find` | associated, captive portal |
+| `signal_wifi_1_bar` | associated, below `barWifiWeakSignal` (40 %) |
+| `wifi` | associated, reachable |
+
+`connectivity: limited` is deliberately *not* a failure: NetworkManager reports
+it while its check is still running and it would flash a failure icon on a
+working link right after a reconnect.
+
+The mapping takes its inputs as arguments (`qs ipc -c bar call bar glyphFor
+true connected none 54`), so a state the machine is not in can be asked about
+without breaking the network.
+
+```bash
+~/.scripts/session/wifi-bar.py once        # one snapshot
+qs ipc -c bar call bar wifiState           # what the bar believes
+qs ipc -c bar call bar glyphs              # volume and wifi glyph, live
 ```

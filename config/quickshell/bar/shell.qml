@@ -1,75 +1,139 @@
-import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
-import "services"
-import "components"
-import "."
+import QtQuick
 
+// The bar: one strip per output, four ruled sections, anchored to the bottom of
+// the screen. Its separating rule therefore sits at the top of the strip, not the
+// bottom, so the line faces the windows instead of the screen edge.
+//
+// Two feeds, one per source: the compositor and the battery through bar-state.py,
+// the audio level through volume-state.py. The speaker glyph is the level's
+// variant, so the bar reads it rather than owning a second poller.
 ShellRoot {
-    Appearance {
-        id: appearance
-    }
+    id: shell
 
-    // The daemon belongs to the process, not to the strip: the toast window is a
-    // second surface in this same process and reads the same live notifications.
-    Notifications {
-        id: notifications
-    }
+    property var state: ({})
+    property var audio: ({})
+    property var wifi: ({})
 
-    PanelWindow {
-        id: panel
+    readonly property string helper: Quickshell.env("HOME") + "/.scripts/session/bar-state.py"
+    readonly property string audioHelper: Quickshell.env("HOME") + "/.scripts/session/volume-state.py"
+    readonly property string wifiHelper: Quickshell.env("HOME") + "/.scripts/session/wifi-bar.py"
 
-        anchors.top: true
-        anchors.left: true
-        anchors.right: true
-        margins.top: appearance.margin
-        margins.left: appearance.margin
-        margins.right: appearance.margin
+    Process {
+        id: feed
+        command: ["python3", shell.helper]
 
-        implicitHeight: appearance.height
-        exclusiveZone: appearance.height
-        color: "transparent"
-
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell:bar"
-
-        Bar {
-            anchors.fill: parent
-            appearance: appearance
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (!line || line[0] !== "{")
+                    return
+                try {
+                    shell.state = JSON.parse(line)
+                } catch (e) {
+                    console.log("bar: unreadable state: " + e)
+                }
+            }
         }
+
+        // The helper exits when the compositor socket goes away; a bar that
+        // stays up on a dead feed should try again rather than freeze.
+        onExited: retry.start()
     }
 
-    // Toasts, top right, one offset below the bar that now owns that edge. Sized
-    // to the stack, so with nothing to show the surface is zero-height and draws
-    // nothing. It never takes focus: a notification must not pull the keyboard
-    // out of what the user is typing into.
-    PanelWindow {
-        id: toastWindow
+    Timer {
+        id: retry
+        interval: 2000
+        onTriggered: feed.running = true
+    }
 
-        anchors.top: true
-        anchors.right: true
-        margins.top: appearance.height + appearance.notificationsOffset
-        margins.right: appearance.notificationsOffset
+    // The audio feed: one JSON line per change from PipeWire.
+    Process {
+        id: audioFeed
+        command: ["python3", shell.audioHelper]
 
-        color: "transparent"
-        // -1: ignore the strips other surfaces reserve, so the toasts hug the real
-        // screen corner; Ignore: reserve nothing for a surface that floats.
-        exclusiveZone: -1
-        exclusionMode: ExclusionMode.Ignore
-        focusable: false
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (!line || line[0] !== "{")
+                    return
+                try {
+                    shell.audio = JSON.parse(line)
+                } catch (e) {
+                    console.log("bar: unreadable audio: " + e)
+                }
+            }
+        }
 
-        implicitWidth: appearance.notificationsWidth
-        implicitHeight: stack.implicitHeight
+        onExited: audioRetry.start()
+    }
 
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell:notifications"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // The wifi feed: radio, association and route, one JSON line per change.
+    Process {
+        id: wifiFeed
+        command: ["python3", shell.wifiHelper]
 
-        NotificationPopups {
-            id: stack
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (!line || line[0] !== "{")
+                    return
+                try {
+                    shell.wifi = JSON.parse(line)
+                } catch (e) {
+                    console.log("bar: unreadable wifi: " + e)
+                }
+            }
+        }
 
-            appearance: appearance
-            notifications: notifications
+        onExited: wifiRetry.start()
+    }
+
+    Timer {
+        id: wifiRetry
+        interval: 3000
+        onTriggered: wifiFeed.running = true
+    }
+
+    Timer {
+        id: audioRetry
+        interval: 2000
+        onTriggered: audioFeed.running = true
+    }
+
+    Component.onCompleted: {
+        feed.running = true
+        audioFeed.running = true
+        wifiFeed.running = true
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: win
+            required property var modelData
+
+            screen: modelData
+            implicitHeight: Appearance.barHeight
+            color: "transparent"
+
+            anchors {
+                bottom: true
+                left: true
+                right: true
+            }
+            exclusiveZone: implicitHeight
+
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "quickshell:bar"
+
+            Bar {
+                anchors.fill: parent
+                state: shell.state
+                audio: shell.audio
+                wifi: shell.wifi
+                attachedTop: false
+            }
         }
     }
 }

@@ -1,48 +1,38 @@
-/* Generated from theme/colors.json by scripts/theme/apply-theme.py — do not edit.
+/* Generated from theme/palette.json by scripts/theme/apply.py - do not edit.
  *
  * Adwaita reads its colours from these named colours, so redefining them puts a
  * GTK3 app on this palette without replacing the theme: geometry, widget
- * behaviour and every other style stay Adwaita's, only the ink changes. That is
- * the whole point of the exercise — one art direction across the desktop, not a
- * second theme to maintain.
+ * behaviour and every other style stay Adwaita's, only the ink changes.
  *
  * Only colours are defined here. Geometry belongs to the theme, and a rule that
- * re-draws a widget internals is what breaks a GTK app on the next release.
- *
- * The three rules at the bottom are the exception the dark variant forces:
- * Adwaita ships its dark window, headerbar and view colours as literals, so the
- * named colours above stop reaching them the moment
- * gtk-application-prefer-dark-theme flips on — the widget tree resolves our
- * ink, the paint does not (measured: a probe window painted #353535 while
- * theme_bg_color resolved to #232529). They name surfaces and set nothing but
- * colour: no padding, no min-height, no border width.
+ * re-draws a widget's internals is what breaks a GTK app on the next release.
  */
-@define-color theme_fg_color #d6dcd9;
-@define-color theme_text_color #d6dcd9;
-@define-color theme_bg_color #232529;
-@define-color theme_base_color #2e3035;
-@define-color theme_selected_bg_color #90bcba;
-@define-color theme_selected_fg_color #232529;
-@define-color theme_unfocused_fg_color #a3a7ad;
-@define-color theme_unfocused_text_color #d6dcd9;
-@define-color theme_unfocused_bg_color #232529;
-@define-color theme_unfocused_base_color #2e3035;
-@define-color theme_unfocused_selected_bg_color #90bcba;
-@define-color theme_unfocused_selected_fg_color #232529;
-@define-color insensitive_fg_color #797c80;
-@define-color insensitive_bg_color #2e3035;
-@define-color insensitive_base_color #2e3035;
-@define-color borders #4e5159;
-@define-color unfocused_borders #393c42;
-@define-color content_view_bg #2e3035;
-@define-color text_view_bg #2e3035;
-@define-color warning_color #d9d9c9;
-@define-color error_color #ccb8b8;
-@define-color success_color #c9d3c0;
-@define-color warning_fg_color #232529;
-@define-color warning_bg_color #d9d9c9;
-@define-color error_fg_color #232529;
-@define-color error_bg_color #ccb8b8;
+@define-color theme_fg_color #F1E4C2;
+@define-color theme_text_color #F1E4C2;
+@define-color theme_bg_color #131515;
+@define-color theme_base_color #222222;
+@define-color theme_selected_bg_color #F1E4C2;
+@define-color theme_selected_fg_color #131515;
+@define-color theme_unfocused_fg_color #A89984;
+@define-color theme_unfocused_text_color #F1E4C2;
+@define-color theme_unfocused_bg_color #131515;
+@define-color theme_unfocused_base_color #222222;
+@define-color theme_unfocused_selected_bg_color #A89984;
+@define-color theme_unfocused_selected_fg_color #131515;
+@define-color insensitive_fg_color #524C44;
+@define-color insensitive_bg_color #222222;
+@define-color insensitive_base_color #222222;
+@define-color borders #1D1F1E;
+@define-color unfocused_borders #1D1F1E;
+@define-color content_view_bg #222222;
+@define-color text_view_bg #222222;
+@define-color warning_color #EFBE71;
+@define-color error_color #F16E65;
+@define-color success_color #B6C36F;
+@define-color warning_fg_color #131515;
+@define-color warning_bg_color #EFBE71;
+@define-color error_fg_color #131515;
+@define-color error_bg_color #F16E65;
 
 window, dialog, .background {
   background-color: @theme_bg_color;

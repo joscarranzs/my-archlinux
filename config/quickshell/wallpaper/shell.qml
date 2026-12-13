@@ -1,28 +1,30 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import "."
 
+// The desktop itself. One background layer per output, filled with the palette's
+// wallpaper; it is the only surface that paints before anything else, so it owns
+// the base colour as well (misc:background_color in theme.lua is the fallback for
+// the first frames, before this maps). Every value comes from Appearance.qml.
 ShellRoot {
-    // Tokens live in the generated Appearance next to this file, like every
-    // other surface: the frame colour is not a literal any more.
-    property Appearance appearance: Appearance {}
-
     WlrLayershell {
         layer: WlrLayer.Background
         anchors.top: true
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
-        // -1 ignores every other surface's exclusive zone. Without it the bar's
-        // reserved strip shrinks this surface to 1280x680 at y=40, so the
-        // painting stops under the bar.
+        // -1 ignores every other surface's exclusive zone: without it a bar
+        // reserving height shrinks this layer and the painting stops short.
         exclusiveZone: -1
+        // The paper, repeated here so a missing image still paints the palette.
+        color: Appearance.surface
 
         Image {
             anchors.fill: parent
-            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/current/default-background"
+            // active.png is whichever mode the palette renders as default.
+            source: "file://" + Quickshell.env("HOME") + "/.wallpapers/active.png"
             fillMode: Image.PreserveAspectCrop
+            asynchronous: false
         }
     }
 }

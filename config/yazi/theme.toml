@@ -1,74 +1,73 @@
-# Generated Yazi theme: farline-dark
-# Regenerate with: ./scripts/theme/apply-theme.py
+# Generated from theme/palette.json by scripts/theme/apply.py - do not edit.
 
 [manager]
-cwd = { fg = "#90bcba" }
-hovered = { fg = "#232529", bg = "#90bcba" }
+cwd = { fg = "#F1E4C2" }
+hovered = { fg = "#131515", bg = "#F1E4C2" }
 preview_hovered = { underline = true }
-find_keyword = { fg = "#d9d9c9", italic = true }
-find_position = { fg = "#b1b9c8", bg = "reset", italic = true }
-marker_copied = { fg = "#c9d3c0", bg = "#c9d3c0" }
-marker_cut = { fg = "#ccb8b8", bg = "#ccb8b8" }
-marker_marked = { fg = "#d9d9c9", bg = "#d9d9c9" }
-marker_selected = { fg = "#90bcba", bg = "#90bcba" }
-tab_active = { fg = "#232529", bg = "#90bcba" }
-tab_inactive = { fg = "#d6dcd9", bg = "#2e3035" }
-border_style = { fg = "#393c42" }
+find_keyword = { fg = "#EFBE71", italic = true }
+find_position = { fg = "#a5cab8", bg = "reset", italic = true }
+marker_copied = { fg = "#B6C36F", bg = "#B6C36F" }
+marker_cut = { fg = "#F16E65", bg = "#F16E65" }
+marker_marked = { fg = "#EFBE71", bg = "#EFBE71" }
+marker_selected = { fg = "#F1E4C2", bg = "#F1E4C2" }
+tab_active = { fg = "#131515", bg = "#F1E4C2" }
+tab_inactive = { fg = "#F1E4C2", bg = "#222222" }
+border_style = { fg = "#1D1F1E" }
 
 [status]
 separator_open = ""
 separator_close = ""
-mode_normal = { fg = "#232529", bg = "#90bcba", bold = true }
-mode_select = { fg = "#232529", bg = "#c9d3c0", bold = true }
-mode_unset = { fg = "#232529", bg = "#ccb8b8", bold = true }
-progress_label = { fg = "#d6dcd9", bold = true }
-progress_normal = { fg = "#90bcba", bg = "#2e3035" }
-progress_error = { fg = "#ccb8b8", bg = "#2e3035" }
-perm_type = { fg = "#90bcba" }
-perm_read = { fg = "#c9d3c0" }
-perm_write = { fg = "#d9d9c9" }
-perm_exec = { fg = "#ccb8b8" }
-perm_sep = { fg = "#393c42" }
+mode_normal = { fg = "#131515", bg = "#F1E4C2", bold = true }
+mode_select = { fg = "#131515", bg = "#B6C36F", bold = true }
+mode_unset = { fg = "#131515", bg = "#F16E65", bold = true }
+progress_label = { fg = "#F1E4C2", bold = true }
+progress_normal = { fg = "#F1E4C2", bg = "#222222" }
+progress_error = { fg = "#F16E65", bg = "#222222" }
+perm_type = { fg = "#F1E4C2" }
+perm_read = { fg = "#B6C36F" }
+perm_write = { fg = "#EFBE71" }
+perm_exec = { fg = "#F16E65" }
+perm_sep = { fg = "#1D1F1E" }
 
 [input]
-border = { fg = "#90bcba" }
-title = { fg = "#90bcba" }
-value = { fg = "#d6dcd9" }
+border = { fg = "#F1E4C2" }
+title = { fg = "#F1E4C2" }
+value = { fg = "#F1E4C2" }
 selected = { reversed = true }
 
 [select]
-border = { fg = "#90bcba" }
-active = { fg = "#b1b9c8" }
-inactive = { fg = "#d6dcd9" }
+border = { fg = "#F1E4C2" }
+active = { fg = "#a5cab8" }
+inactive = { fg = "#F1E4C2" }
 
 [which]
-mask = { bg = "#2e3035" }
-cand = { fg = "#90bcba" }
-rest = { fg = "#393c42" }
-desc = { fg = "#d6dcd9" }
+mask = { bg = "#222222" }
+cand = { fg = "#F1E4C2" }
+rest = { fg = "#1D1F1E" }
+desc = { fg = "#F1E4C2" }
 separator = "  "
-separator_style = { fg = "#393c42" }
+separator_style = { fg = "#1D1F1E" }
 
 [help]
-on = { fg = "#b1b9c8" }
-run = { fg = "#90bcba" }
-desc = { fg = "#d6dcd9" }
-hovered = { bg = "#2e3035", bold = true }
-footer = { fg = "#2e3035", bg = "#d6dcd9" }
+on = { fg = "#a5cab8" }
+run = { fg = "#F1E4C2" }
+desc = { fg = "#F1E4C2" }
+hovered = { bg = "#222222", bold = true }
+footer = { fg = "#131515", bg = "#F1E4C2" }
 
 [filetype]
 rules = [
-  { url = "*/", fg = "#90bcba" },
-  { mime = "image/*", fg = "#d9d9c9" },
-  { mime = "video/*", fg = "#b1b9c8" },
-  { mime = "audio/*", fg = "#c9d3c0" },
-  { mime = "application/zip", fg = "#ccb8b8" },
-  { mime = "application/gzip", fg = "#ccb8b8" },
-  { mime = "application/x-tar", fg = "#ccb8b8" },
-  { mime = "application/x-bzip", fg = "#ccb8b8" },
-  { mime = "application/x-7z-compressed", fg = "#ccb8b8" },
-  { mime = "application/x-rar", fg = "#ccb8b8" },
-  { mime = "application/pdf", fg = "#d1c5bf" },
-  { url = "*", fg = "#d6dcd9" },
-  { url = ".*", fg = "#393c42" },
+  { url = "*/", fg = "#F1E4C2" },
+  { mime = "image/*", fg = "#EFBE71" },
+  { mime = "video/*", fg = "#a5cab8" },
+  { mime = "audio/*", fg = "#B6C36F" },
+  { mime = "application/zip", fg = "#F16E65" },
+  { mime = "application/gzip", fg = "#F16E65" },
+  { mime = "application/x-tar", fg = "#F16E65" },
+  { mime = "application/x-bzip", fg = "#F16E65" },
+  { mime = "application/x-7z-compressed", fg = "#F16E65" },
+  { mime = "application/x-rar", fg = "#F16E65" },
+  { mime = "application/pdf", fg = "#EF944D" },
+  { url = "*", fg = "#F1E4C2" },
+  { url = ".*", fg = "#1D1F1E" },
 ]

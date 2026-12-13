@@ -1,0 +1,8 @@
+name: reopen
+version: 2.0.0
+description: "Reopen a session: /note has the model rewrite the note, every new session starts with it, and hermes reopen opens a fresh chat seeded with it."
+author: "Hermes Agent"
+provides_hooks:
+  - post_llm_call
+capabilities:
+  - llm.side_question

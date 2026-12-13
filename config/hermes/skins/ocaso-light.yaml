@@ -1,0 +1,43 @@
+# Generated from theme/palette.json by scripts/theme/apply.py (light) - do not edit.
+name: ocaso-light
+description: "Ocaso · light — the desktop palette, not a copy of it"
+
+colors:
+  background: "#F1E4C2"
+  ui_accent: "#131515"
+  banner_accent: "#131515"
+  banner_title: "#0A0C0C"
+  banner_text: "#131515"
+  ui_label: "#3B3A34"
+  banner_dim: "#686458"
+  banner_border: "#D6CBAD"
+  ui_ok: "#5E6800"
+  ui_warn: "#875900"
+  ui_error: "#9A453F"
+  prompt: "#131515"
+  input_rule: "#131515"
+  response_border: "#131515"
+  status_bar_bg: "#F7F0DD"
+  status_bar_text: "#3B3A34"
+  status_bar_strong: "#0A0C0C"
+  status_bar_dim: "#686458"
+  status_bar_good: "#5E6800"
+  status_bar_warn: "#875900"
+  status_bar_bad: "#934F0F"
+  status_bar_critical: "#9A453F"
+  session_label: "#3E6E36"
+  session_border: "#D6CBAD"
+  completion_menu_bg: "#F7F0DD"
+  completion_menu_current_bg: "#D0C5A8"
+  completion_menu_meta_bg: "#FBF7ED"
+  completion_menu_meta_current_bg: "#D0C5A8"
+  selection_bg: "#D0C5A8"
+  shell_dollar: "#0D7151"
+  voice_status_bg: "#F7F0DD"
+
+branding:
+  agent_name: Hermes Agent
+  prompt_symbol: "❯"
+  help_header: "(^_^)? Commands"
+
+tool_prefix: "┊"
