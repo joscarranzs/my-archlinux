@@ -14,6 +14,9 @@ Item {
 
     property string title: ""
     property int category: 0
+    // A create takes the CLI about four seconds: the button says so and takes no second
+    // press, which is how two identical cards got made.
+    property bool busy: false
 
     signal titleEdited(string text)
     signal categoryPicked(int category)
@@ -135,8 +138,9 @@ Item {
             font.pixelSize: panel.a.sizeRow
             // The property is the source of truth; the field edits a draft it is handed
             // and reports back, so a refresh does not fight the caret.
+            readOnly: panel.busy
             onTextChanged: if (text !== panel.title) panel.titleEdited(text)
-            onAccepted: if (panel.ready) panel.saved()
+            onAccepted: if (panel.ready && !panel.busy) panel.saved()
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -222,7 +226,8 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                enabled: !panel.busy
+                cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
                 onClicked: panel.categoryPicked(pill.modelData)
             }
         }
@@ -240,23 +245,22 @@ Item {
         radius: a.radiusFull
         color: "transparent"
         border.width: a.hairline
-        border.color: panel.ready ? panel.a.textInk : panel.a.surfaceRaisedHigh
+        border.color: panel.ready && !panel.busy ? panel.a.textInk : panel.a.surfaceRaisedHigh
 
         Text {
             anchors.centerIn: parent
-            text: "SAVE"
-            color: panel.ready ? panel.a.textInk : panel.a.textMuted
+            text: panel.busy ? "SAVING" : "SAVE"
+            color: panel.ready && !panel.busy ? panel.a.textInk : panel.a.textMuted
             font.family: panel.a.fontSans
             font.pixelSize: panel.a.sizeLabel
             font.weight: Font.Medium
             font.letterSpacing: panel.a.trackingTag
         }
 
-
         MouseArea {
             anchors.fill: parent
-            enabled: panel.ready
-            cursorShape: panel.ready ? Qt.PointingHandCursor : Qt.ArrowCursor
+            enabled: panel.ready && !panel.busy
+            cursorShape: panel.ready && !panel.busy ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: panel.saved()
         }
     }

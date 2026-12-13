@@ -154,25 +154,34 @@ def slim(task: dict, categories: dict[str, int]) -> dict:
 
 
 def do_list() -> dict:
-    code, out, err = run_kanban(["list", "--json"])
-    if code != 0:
-        return {"tasks": [], "error": err.strip() or f"kanban list exited {code}"}
-    try:
-        tasks = json.loads(out or "[]")
-    except json.JSONDecodeError:
-        return {"tasks": [], "error": "kanban list printed invalid JSON"}
-    if not isinstance(tasks, list):
-        return {"tasks": [], "error": "kanban list returned an object, not a list"}
-    rows = [t for t in tasks if isinstance(t, dict)]
+    """The board as the panel needs it, read straight from SQLite.
+
+    `hermes kanban list --json` costs 4.2 s on this box and almost all of it is the
+    CLI's Python startup, not the query — measured against a 124 KB board with three
+    rows. A panel that polls it every ten seconds and again after every action spends
+    most of its life waiting, so the read is the half taken over here: one SELECT, no
+    state transitions to get wrong. Mutations stay on the CLI, which owns them.
+
+    Same shape as `slim()`: the surface does not know which half answered.
+    """
     conn = connect()
+    if conn is None:
+        return {"tasks": [], "error": "the board database is not readable"}
     try:
-        categories = read_categories(
-            conn, [t["id"] for t in rows if isinstance(t.get("id"), str)]
-        )
+        rows = conn.execute(
+            "SELECT id, title, body, status, priority, category FROM tasks"
+            " WHERE status != 'archived'"
+            " ORDER BY priority DESC, created_at ASC"
+        ).fetchall()
+    except sqlite3.Error as exc:
+        return {"tasks": [], "error": str(exc)}
     finally:
-        if conn is not None:
-            conn.close()
-    return {"tasks": [slim(t, categories) for t in rows], "error": None}
+        conn.close()
+    return {"tasks": [
+        {"id": row[0], "title": row[1] or "(untitled)", "body": row[2],
+         "status": row[3], "priority": int(row[4] or 0), "category": int(row[5] or 0)}
+        for row in rows
+    ], "error": None}
 
 
 def created_id(raw: str) -> str | None:

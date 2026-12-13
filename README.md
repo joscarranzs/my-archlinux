@@ -580,9 +580,20 @@ new-task form one keystroke away.
   panel"`. `CLEAR` archives the done cards — reversible — and never purges.
 - **Done rows are read-only.** There is no done → todo transition in the CLI (`edit`
   has no `--status`; `reopen-review` is review-only), so the Done tab has no un-tick.
-- **It polls only while it is up**, every ten seconds, and re-reads the board after
-  every action. A refresh asked for while the previous read is still in flight is
-  remembered and run when it ends, so an action is never left showing a stale card.
+- **The read is a SELECT, not the CLI.** `hermes kanban list --json` costs 4.2 s on
+  this box — almost all of it Python startup, measured against a 124 KB board — so
+  `kanban-feed.py` reads the tasks table directly (0.12 s) and keeps the CLI for
+  mutations, which own the transitions. It polls only while the panel is up, every
+  ten seconds, and re-reads after every action; a read asked for while the previous
+  one is still in flight is remembered and run when it ends.
+- **A press says it is working, and makes one card.** A create or a complete costs
+  the CLI four to six seconds, so the button reads SAVING and takes no second press
+  (that is how two identical cards got made), the row being acted on shows its box
+  and title muted with `saving` in place of its id, and the form closes only when the
+  list that includes the change has arrived — never on the exit code.
+- **Every row carries the tail of its id**, four characters in mono and muted, because
+  the board allows two cards with the same title and `Test #1` twice is otherwise
+  indistinguishable.
 - **A refusal is logged, not drawn.** The helper's exit code is the outcome:
   `kanban-feed.py` returns 1 when the board refuses an action, and the panel logs the
   refusal instead of drawing an error state the sheet does not have.

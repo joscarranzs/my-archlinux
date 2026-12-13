@@ -18,6 +18,10 @@ Item {
     // Which tab: "open" or "done".
     property string view: "open"
     property int cursor: 0
+    // A mutation is in flight; the rows do not take clicks while it is.
+    property bool busy: false
+    // The card being acted on, so its own row can say so.
+    property string pendingId: ""
 
     signal toggled(string id)
     signal tabRequested(string view)
@@ -175,7 +179,8 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                enabled: !panel.busy
+                cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
                 onClicked: panel.tabRequested(index === 0 ? "open" : "done")
             }
         }
@@ -198,7 +203,8 @@ Item {
 
     MouseArea {
         anchors.fill: clearLabel
-        cursorShape: Qt.PointingHandCursor
+        enabled: !panel.busy
+        cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
         onClicked: panel.clearRequested()
     }
 
@@ -243,6 +249,11 @@ Item {
 
                     readonly property bool done: modelData.status === "done"
                     readonly property bool selected: index === panel.cursor
+                    readonly property bool pending: modelData.id === panel.pendingId
+                    // Two cards can carry the same title — the board allows it — so the
+                    // row shows the tail of its id the way a log line does. Four hex
+                    // characters, mono, muted: it reads as an identifier, not as a word.
+                    readonly property string shortId: String(modelData.id).replace(/^t_/, "").slice(-4)
                     readonly property int category: modelData.category || 0
                     readonly property string tag: panel.categoryNames[row.category] || ""
 
@@ -254,7 +265,7 @@ Item {
                         radius: panel.a.todoBoxRadius
                         color: row.done ? panel.a.textInk : "transparent"
                         border.width: panel.a.todoBoxStroke
-                        border.color: panel.a.textInk
+                        border.color: row.pending ? panel.a.textMuted : panel.a.textInk
 
                         Text {
                             anchors.centerIn: parent
@@ -272,14 +283,27 @@ Item {
                         anchors.left: box.right
                         anchors.leftMargin: panel.a.todoTextGap
                         anchors.verticalCenter: box.verticalCenter
-                        width: Math.max(0, row.width - x
+                        width: Math.max(0, row.width - x - idLabel.width
                             - (pill.visible ? pill.width + panel.a.todoTextGap : 0)
-                            - panel.a.todoRowInset)
+                            - 2 * panel.a.todoTextGap - panel.a.todoRowInset)
                         text: row.modelData.title
                         elide: Text.ElideRight
-                        color: row.done ? panel.a.textMuted : panel.a.textInk
+                        color: row.pending || row.done ? panel.a.textMuted : panel.a.textInk
                         font.family: panel.a.fontSans
                         font.pixelSize: panel.a.sizeCaption
+                    }
+
+                    Text {
+                        id: idLabel
+                        anchors.right: pill.visible ? pill.left : parent.right
+                        anchors.rightMargin: pill.visible ? panel.a.todoTextGap
+                            : panel.a.todoRowInset
+                        anchors.verticalCenter: box.verticalCenter
+                        text: row.pending ? "saving" : row.shortId
+                        color: panel.a.textMuted
+                        font.family: row.pending ? panel.a.fontSans : panel.a.fontMono
+                        font.pixelSize: panel.a.sizeHint
+                        font.letterSpacing: panel.a.trackingValue
                     }
 
                     // Unclassified cards carry no pill rather than an invented label.
@@ -311,7 +335,8 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
+                        enabled: !panel.busy
+                        cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
                         onClicked: panel.toggled(row.modelData.id)
                     }
                 }

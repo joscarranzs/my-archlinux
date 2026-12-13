@@ -27,6 +27,16 @@ ShellRoot {
     // stops a tick that landed mid-run from being dropped and leaving the card stale
     // until the next ten-second poll.
     property bool pendingRefresh: false
+    // A mutation is in flight: the CLI takes four seconds to answer (its Python startup,
+    // measured), so the card has to say "working" instead of looking dead, and a second
+    // click must not become a second card.
+    property bool busy: false
+    // The card the action is about, so the row it belongs to can show it is the one in
+    // flight instead of the whole list dimming.
+    property string pendingId: ""
+    // The mutation succeeded but the list on screen is still the old one: the form closes
+    // on the data, not on the exit code, so nothing appears "two seconds later".
+    property bool awaitingList: false
 
     readonly property var helperCommand: ["python3",
         Quickshell.env("HOME") + "/.scripts/session/kanban-feed.py"]
@@ -44,6 +54,13 @@ ShellRoot {
             console.log("todo: the helper printed something that is not JSON")
         }
         clampCursor()
+        if (awaitingList) {
+            awaitingList = false
+            busy = false
+            pendingId = ""
+            if (mode === "new")
+                backToList()
+        }
     }
 
     function clampCursor() {
@@ -63,6 +80,7 @@ ShellRoot {
         // Built from the constant, not read back off the listing process: `command` is a
         // binding target, and a mutation that depends on reading it is one restart away
         // from running with an empty argv.
+        busy = true
         action.command = helperCommand.concat(["act"], args)
         action.running = true
     }
@@ -95,12 +113,15 @@ ShellRoot {
     // `--result` is not decoration: `hermes kanban complete` refuses a card that carries
     // no result ("completion blocked"), so the checkbox has to say who closed it.
     function toggle(id) {
-        if (!id)
+        if (!id || busy)
             return
+        pendingId = id
         act(["complete", id, "--result", "Ticked done in the todo panel"])
     }
 
     function clearDone() {
+        if (busy)
+            return
         const ids = doneTasks.map(t => t.id)
         if (ids.length === 0)
             return
@@ -124,7 +145,9 @@ ShellRoot {
 
     function save() {
         const title = draftTitle.trim()
-        if (title === "")
+        // One card per press: a create costs four seconds, and a second click during
+        // those four is the user asking again, not asking for two.
+        if (busy || title === "")
             return
         act(["create", title, "--json", "--category", "C" + draftCategory])
     }
@@ -159,12 +182,32 @@ ShellRoot {
         // an action, so nothing here parses its stdout (a `SplitParser` on a Process whose
         // `command` is assigned after load never delivered — measured twice).
         onExited: (code) => {
-            if (code !== 0)
+            if (code !== 0) {
                 console.log("todo: " + actionError.text.trim())
-            // The board is the truth either way: the new list says what happened.
+                shell.busy = false
+                shell.pendingId = ""
+                shell.awaitingList = false
+                shell.refresh()
+                return
+            }
+            // The board is the truth: the card keeps its "saving" face until the list
+            // that includes the change has arrived, and only then steps back.
+            shell.awaitingList = true
             shell.refresh()
-            if (code === 0 && shell.mode === "new")
-                shell.backToList()
+        }
+    }
+
+    Timer {
+        // A mutation that never answers must not leave the card frozen: the CLI has been
+        // seen to take 6.5 s, so fifteen is the point where waiting is not the story.
+        interval: 15000
+        running: shell.busy
+        onTriggered: {
+            console.log("todo: the action never answered; clearing the pending state")
+            shell.busy = false
+            shell.pendingId = ""
+            shell.awaitingList = false
+            shell.refresh()
         }
     }
 
@@ -213,7 +256,9 @@ ShellRoot {
                 done: shell.doneTasks.length,
                 titles: shell.visibleTasks.map(t => t.title),
                 draftTitle: shell.draftTitle,
-                draftCategory: shell.draftCategory
+                draftCategory: shell.draftCategory,
+                busy: shell.busy,
+                pendingId: shell.pendingId
             })
         }
 
@@ -328,6 +373,8 @@ ShellRoot {
                 tasks: shell.tasks
                 view: shell.view
                 cursor: shell.cursor
+                busy: shell.busy
+                pendingId: shell.pendingId
                 onToggled: (id) => shell.toggle(id)
                 onTabRequested: (name) => {
                     shell.view = name
@@ -345,6 +392,7 @@ ShellRoot {
                 height: implicitHeight
                 title: shell.draftTitle
                 category: shell.draftCategory
+                busy: shell.busy
                 onTitleEdited: (text) => shell.draftTitle = text
                 onCategoryPicked: (value) => shell.draftCategory = value
                 onSaved: shell.save()

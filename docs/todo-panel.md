@@ -61,6 +61,11 @@ with 8 px between them and each as wide as its label plus 2×7.
   others are a 14 % wash of their tone under a 1 px stroke of the same tone, in the
   dark frame — in the light one they are solid fills.
 - Placeholder: 14, `Inter Regular`, muted.
+- The id: the tail of the card's id, four characters, 10 px mono, +0.6 tracking,
+  muted, right of the title and left of the pill. The sheet has no such element; it
+  is there because the board allows two cards with one title, and the first thing
+  that happened on the running surface was two `Test #1` rows that could not be told
+  apart. While an action is in flight the same slot reads `saving` in the sans face.
 
 ## Behaviour the sheet does not draw
 
@@ -80,5 +85,9 @@ with 8 px between them and each as wide as its label plus 2×7.
 - **Beyond four rows the list scrolls under the card.** The card keeps its height and
   the cursor moves the window; the sheet draws exactly four.
 - **The empty state is a line, not a blank card.** `Nothing open` / `Nothing done`.
+- **A press is visible.** The CLI answers in four to six seconds, so the acted row
+  mutes its box and title and says `saving`, the SAVE button reads `SAVING` and takes
+  no second press (one press = one card), and the form closes when the fresh list
+  arrives rather than when the process exits.
 - **A refusal is logged, not drawn.** A mutation that fails leaves the list as it was,
   which is what makes it visible; there is no error state in the sheet to show.
