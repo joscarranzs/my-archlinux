@@ -41,6 +41,10 @@ fi
 # depends on it is an install that fails at the login manager.
 rm -rf "$THEME_DST"
 cp -a "$THEME_SRC" "$THEME_DST"
+# cp -a keeps the repo's ownership, and the repo belongs to the desktop user:
+# a greeter QML writable by that user is a password-capture path into any
+# account, root included. The stock themes are root:root and so is this one.
+chown -R root:root "$THEME_DST"
 chmod -R a+rX "$THEME_DST"
 echo "installed: $THEME_DST ($(ls "$THEME_DST" | tr '\n' ' '))"
 
