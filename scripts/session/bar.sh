@@ -20,4 +20,9 @@ export WAYLAND_DISPLAY
 
 # Detached, not `exec`: started by hand the bar would die with the shell that
 # ran this, and the session's exec line has to outlive its own invocation.
-setsid quickshell -c "$CONFIG" >/dev/null 2>&1 < /dev/null &
+# A surface that fails to load must leave evidence: /dev/null kept the
+# "Not ready to accept queries yet" state undiagnosable after a hot reload.
+LOG="$HOME/.local/state/quickshell-$CONFIG.log"
+mkdir -p "$(dirname "$LOG")"
+[ -f "$LOG" ] && [ "$(stat -c%s "$LOG")" -gt 1048576 ] && : > "$LOG"
+setsid quickshell -c "$CONFIG" >>"$LOG" 2>&1 < /dev/null &

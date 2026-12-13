@@ -24,7 +24,12 @@ running() {
 if ! running; then
     WAYLAND_DISPLAY=$(wait_for_wayland_display)
     export WAYLAND_DISPLAY
-    setsid quickshell -c "$CONFIG" >/dev/null 2>&1 < /dev/null &
+    # A surface that fails to load must leave evidence: /dev/null kept the
+# "Not ready to accept queries yet" state undiagnosable after a hot reload.
+LOG="$HOME/.local/state/quickshell-$CONFIG.log"
+mkdir -p "$(dirname "$LOG")"
+[ -f "$LOG" ] && [ "$(stat -c%s "$LOG")" -gt 1048576 ] && : > "$LOG"
+setsid quickshell -c "$CONFIG" >>"$LOG" 2>&1 < /dev/null &
     for _ in $(seq 1 40); do
         running && break
         sleep 0.05
