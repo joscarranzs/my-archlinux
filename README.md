@@ -642,6 +642,26 @@ a density choice, geometric between 1:1 and physical parity on this 157 PPI pane
   at every rung — so a question about "what does a caption render at 175 %" is
   read, not recomputed.
 
+### Apps outside the tree (the Craft apps)
+
+The Craft apps are Rust/winit and do not read the theme, so each one is told the
+scale in the only way its toolkit listens to. Both answers are per app, in the
+app's own config or desktop entry, not in `theme/` — they are not this repo's to
+render:
+
+- **WordCraft and GridCraft**: `displayServer = "wayland"` and `uiScale = "auto"`
+  in `~/.config/{wordcraft,gridcraft}/config.toml`. Under Wayland they take the
+  compositor's fractional scale and stay native (crisp); left alone they start on
+  XWayland, where the scale is 1 and the UI reads about a third too small.
+- **DeckCraft (0.20.0)**: that build is X11-only — no `displayServer` key, and no
+  `uiScale` value that changes anything, so it is launched with
+  `WINIT_X11_SCALE_FACTOR=1.5` from a desktop-entry override at
+  `~/.local/share/applications/ai.storyteller.deckcraft.desktop`.
+- The override only reaches the launcher if `launcher-index.py` honours XDG
+  precedence: it keeps the **first** entry per desktop id, with
+  `XDG_DATA_HOME` ahead of `/usr/share`. It used to iterate the directories in
+  reverse and take the package's copy.
+
 ## Panel motion
 
 Every panel drops in from above and fades out on close: 14 px, 200 ms in and

@@ -207,9 +207,11 @@ def save_usage(usage: dict) -> None:
 
 def build() -> list[dict]:
     seen: dict[str, dict] = {}
-    # Later dirs win for the same desktop id, which is XDG's precedence rule
-    # (~/.local/share beats /usr/share), so iterate the reverse and keep first.
-    for directory in reversed(DESKTOP_DIRS):
+    # First directory wins, which is XDG's precedence rule: DESKTOP_DIRS is
+    # ordered XDG_DATA_HOME first, so ~/.local/share/applications overrides
+    # /usr/share for the same desktop id. Iterating these in reverse took the
+    # package's entry and silently ignored a user override.
+    for directory in DESKTOP_DIRS:
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.desktop")):
