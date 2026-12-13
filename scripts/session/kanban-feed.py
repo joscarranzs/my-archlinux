@@ -286,7 +286,9 @@ def main(argv: list[str]) -> int:
         blob = do_list()
     pretty = "--pretty" in argv
     print(json.dumps(blob, indent=2 if pretty else None, ensure_ascii=False))
-    return 0
+    # The exit code is the answer to "did it work": a surface that has to parse this JSON
+    # to notice a refusal is one formatting change away from reporting success on failure.
+    return 0 if blob.get("ok", True) else 1
 
 
 if __name__ == "__main__":

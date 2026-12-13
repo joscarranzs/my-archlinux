@@ -564,6 +564,53 @@ upower -i /org/freedesktop/UPower/devices/battery_BAT1   # the raw reading
 82 % discharging, 46 % charging and no pack at all, rendered from fixtures by the
 same card the panel runs.
 
+## Todo panel
+
+`SUPER + T` opens the board as a list (`config/quickshell/todo`, 312 wide): the open
+and done tabs with their counts, one row per card with its category pill, and the
+new-task form one keystroke away.
+
+- **The backend is `scripts/session/kanban-feed.py`, not a second store.** It lists
+  `hermes kanban` as `{tasks, error}` and takes every mutation through the CLI, so the
+  panel never reimplements a board rule. The one exception is the `category` column,
+  which the CLI has no `--category` for: the helper owns it and maps C1…C4 to
+  URGENT / IMPORTANT / NECESSARY / OPTIONAL. A card with category 0 draws no pill.
+- **A tick carries a result.** `hermes kanban complete` refuses a card with no result
+  ("completion blocked"), so the checkbox sends `--result "Ticked done in the todo
+  panel"`. `CLEAR` archives the done cards — reversible — and never purges.
+- **Done rows are read-only.** There is no done → todo transition in the CLI (`edit`
+  has no `--status`; `reopen-review` is review-only), so the Done tab has no un-tick.
+- **It polls only while it is up**, every ten seconds, and re-reads the board after
+  every action. A refresh asked for while the previous read is still in flight is
+  remembered and run when it ends, so an action is never left showing a stale card.
+- **A refusal is logged, not drawn.** The helper's exit code is the outcome:
+  `kanban-feed.py` returns 1 when the board refuses an action, and the panel logs the
+  refusal instead of drawing an error state the sheet does not have.
+- **312 × 308 in the sheet is 297 in the build.** The list is 121 + (n−1)×44 + 20 +
+  24, which is 297 for the four rows drawn; the new-task frame agrees on 297, so the
+  list frame's extra 11 px are slack. The profile-row-style deviation does not exist
+  here: the rows keep the sheet's 10 px inset (box at 34, pills ending at 278) while
+  the header and CLEAR close on 288, exactly as drawn.
+- **Beyond four rows the card scrolls**, keeping its height: the cursor moves the
+  window, so the fourth row is always the last one drawn.
+- **Two frames, one surface.** `TodoList.qml` and `TodoNew.qml` are the card's two
+  states; the shell swaps them in one window box, so the compositor slides the same
+  way for both.
+
+Keyboard, list: `↑↓` walk the rows, `↵` / `Space` ticks one, `Tab` swaps the tab, `n`
+opens the new-task form, `c` clears the done list, `Esc` closes. New task: type the
+title, `↑↓` pick the category, `↵` or `SAVE` creates it, `Esc` goes back.
+
+```bash
+~/.scripts/session/todo.sh                        # start it, or toggle it
+qs ipc -c todo call todo open                     # open
+qs ipc -c todo call todo state                    # what the card is showing
+qs ipc -c todo call todo toggleCurrent            # the same path `↵` takes
+qs ipc -c todo call todo setTitle "Ship it"       # the new-task form, by IPC
+quickshell -p ~/.config/quickshell/todo/test.qml  # five states from fixtures
+python3 ~/.scripts/session/kanban-feed.py --pretty   # the board, as the panel sees it
+```
+
 ## Monitor panel
 
 `SUPER + SHIFT + M` opens the monitor plaque: the laptop panel as a locked

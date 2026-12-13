@@ -56,6 +56,7 @@ hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("chromium"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(home .. "/.scripts/session/launcher.sh toggle"))
 -- The network panel: a click on the bar's wifi glyph takes the same path.
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(home .. "/.scripts/session/wifi.sh toggle"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(home .. "/.scripts/session/todo.sh toggle"))
 hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("qs ipc -c lock call lock lock"))
 hl.bind(mainMod .. " + CTRL + RETURN", hl.dsp.exec_cmd("kitty herdr"))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
@@ -163,6 +164,11 @@ hl.exec_cmd(home .. "/.scripts/session/monitor.sh &")
 -- the pack's readouts. It reads upower through battery-state.py (this pack publishes
 -- no power_now or design_capacity) and writes the profile with powerprofilesctl.
 hl.exec_cmd(home .. "/.scripts/session/battery.sh &")
+
+-- Todo (Quickshell): the `hermes kanban` board as a list. It reads and writes through
+-- scripts/session/kanban-feed.py, so the panel never reimplements a board rule; the
+-- category column is the one thing the CLI cannot store, and the helper owns it.
+hl.exec_cmd(home .. "/.scripts/session/todo.sh &")
 
 -- Top bar (Quickshell): a 28 px strip that reserves its own height, so every
 -- window starts below it. Guarded, because a reload re-runs this line.

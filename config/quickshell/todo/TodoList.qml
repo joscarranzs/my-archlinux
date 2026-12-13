@@ -1,0 +1,337 @@
+import QtQuick
+
+// The todo panel's list state, as 04 · Panels draws it (frame 116:2, dark 116:26):
+// the open/done tabs over the task rows, each with its category pill.
+//
+//   width   312 = 264 of content + 2 × 24
+//   height  121 + n × 44, capped at `maxRows` — four rows are 297, which is what the
+//           sheet's own new-task frame agrees the card is worth. The list frame reads
+//           308: 11 px nothing is drawn in.
+//
+// Rows are the `hermes kanban` cards `kanban-feed.py` returns. The card owns no data:
+// it draws what it is handed and reports the row that was clicked.
+Item {
+    id: panel
+
+    // [{ id, title, status, category, priority }] from kanban-feed.py.
+    property var tasks: []
+    // Which tab: "open" or "done".
+    property string view: "open"
+    property int cursor: 0
+
+    signal toggled(string id)
+    signal tabRequested(string view)
+    signal clearRequested()
+    signal wheeled(int delta)
+
+    readonly property var a: Appearance
+    readonly property int pad: a.todoPad
+    readonly property int contentWidth: width - 2 * pad
+
+    readonly property var openTasks: tasks.filter(t => t.status !== "done")
+    readonly property var doneTasks: tasks.filter(t => t.status === "done")
+    readonly property var visibleTasks: view === "open" ? openTasks : doneTasks
+
+    readonly property int ruleY: pad + a.todoHeaderHeight + a.todoHeaderGap
+    readonly property int tabY: ruleY + a.hairline + a.todoTabGap
+    readonly property int underlineY: tabY + a.todoUnderlineGap
+    readonly property int secondRuleY: underlineY + a.todoUnderlineHeight + a.todoRuleGap
+    readonly property int rowsY: secondRuleY + a.hairline + a.todoRowGap
+    readonly property int rowPitch: a.todoRowPitch
+    readonly property int visibleRows: Math.min(visibleTasks.length, a.todoMaxRows)
+
+    readonly property var tabLabels: ["Todo " + openTasks.length, "Done " + doneTasks.length]
+
+    // Category 1..4 as the sheet draws them: C1 urgent, C2 important, C3 necessary,
+    // C4 optional. Category 0 is "not classified" and draws no pill at all.
+    readonly property var categoryNames: ["", "URGENT", "IMPORTANT", "NECESSARY", "OPTIONAL"]
+
+    function categoryTone(category) {
+        if (category === 1)
+            return a.danger
+        if (category === 2)
+            return a.warning
+        if (category === 3)
+            return a.success
+        return a.surfaceRaisedHigh
+    }
+
+    function categoryInk(category) {
+        return category >= 1 && category <= 3 ? a.textInk : a.textMuted
+    }
+
+    function toneWash(category) {
+        const tone = categoryTone(category)
+        return Qt.rgba(tone.r, tone.g, tone.b, 0.14)
+    }
+
+    // Unclassified cards sort last; inside a category the highest priority wins, and
+    // on a tie the title decides, so the order does not move between polls.
+    function ordered(list) {
+        return list.slice().sort(function (x, y) {
+            const cx = x.category >= 1 && x.category <= 4 ? x.category : 9
+            const cy = y.category >= 1 && y.category <= 4 ? y.category : 9
+            if (cx !== cy)
+                return cx - cy
+            if ((y.priority || 0) !== (x.priority || 0))
+                return (y.priority || 0) - (x.priority || 0)
+            return String(x.title).localeCompare(String(y.title))
+        })
+    }
+
+    readonly property var rows: ordered(visibleTasks)
+
+    implicitWidth: a.todoWidth
+    // The last row contributes its box, not a whole pitch: four rows end at 273 in the
+    // sheet, and 273 + 24 is the 297 the new-task frame also draws.
+    implicitHeight: rowsY + (Math.max(1, visibleRows) - 1) * rowPitch + a.todoBox
+        + a.todoPadBottom
+
+    // ── the card ────────────────────────────────────────────────────────────
+    Rectangle {
+        anchors.fill: parent
+        radius: a.radiusXl
+        color: a.surfaceRaised
+        border.width: a.hairline
+        border.color: a.textInk
+    }
+
+    // ── the header ──────────────────────────────────────────────────────────
+    Text {
+        x: panel.pad
+        y: panel.pad
+        height: a.todoHeaderHeight
+        verticalAlignment: Text.AlignVCenter
+        text: "TODO"
+        color: a.textMuted
+        font.family: a.fontSans
+        font.pixelSize: a.sizeLabel
+        font.weight: Font.Medium
+        font.letterSpacing: a.trackingLabel
+    }
+
+    Text {
+        anchors.right: parent.right
+        anchors.rightMargin: panel.pad
+        y: panel.pad
+        height: a.todoHeaderHeight
+        verticalAlignment: Text.AlignVCenter
+        text: panel.openTasks.length + " OPEN"
+        color: a.textMuted
+        font.family: a.fontSans
+        font.pixelSize: a.sizeLabel
+        font.weight: Font.Medium
+        font.letterSpacing: a.trackingLabel
+    }
+
+    Rectangle {
+        x: panel.pad
+        y: panel.ruleY
+        width: panel.contentWidth
+        height: a.hairline
+        color: a.surfaceRaisedHigh
+    }
+
+    // ── the tabs, and CLEAR on the same line ────────────────────────────────
+    // Two labels of changing width ("Todo 4" today, "Todo 14" tomorrow), so the
+    // second one is placed from the first one's measured width, not from an x.
+    readonly property font tabFont: Qt.font({
+        family: a.fontSans,
+        pixelSize: a.sizeSmall,
+        weight: Font.Medium
+    })
+
+    TextMetrics { id: tabMetric0; font: panel.tabFont; text: panel.tabLabels[0] }
+    TextMetrics { id: tabMetric1; font: panel.tabFont; text: panel.tabLabels[1] }
+
+    Repeater {
+        model: [0, 1]
+
+        Item {
+            id: tab
+            required property int modelData
+            required property int index
+
+            readonly property bool active: (index === 0 ? "open" : "done") === panel.view
+
+            x: panel.pad + (index === 0 ? 0 : tabMetric0.advanceWidth + panel.a.todoTabPitch)
+            y: panel.tabY
+            width: index === 0 ? tabMetric0.advanceWidth : tabMetric1.advanceWidth
+            height: panel.underlineY + panel.a.todoUnderlineHeight - panel.tabY
+
+            Text {
+                text: panel.tabLabels[tab.index]
+                color: tab.active ? panel.a.textInk : panel.a.textMuted
+                font: panel.tabFont
+            }
+
+            Rectangle {
+                y: panel.underlineY - panel.tabY
+                width: parent.width
+                height: panel.a.todoUnderlineHeight
+                visible: tab.active
+                color: panel.a.textInk
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panel.tabRequested(index === 0 ? "open" : "done")
+            }
+        }
+    }
+
+    Text {
+        id: clearLabel
+        anchors.right: parent.right
+        anchors.rightMargin: panel.pad
+        y: panel.tabY
+        height: a.todoTabHeight
+        verticalAlignment: Text.AlignVCenter
+        text: "CLEAR"
+        color: a.textMuted
+        font.family: a.fontSans
+        font.pixelSize: a.sizeLabel
+        font.weight: Font.Medium
+        font.letterSpacing: a.trackingTag
+    }
+
+    MouseArea {
+        anchors.fill: clearLabel
+        cursorShape: Qt.PointingHandCursor
+        onClicked: panel.clearRequested()
+    }
+
+    Rectangle {
+        x: panel.pad
+        y: panel.secondRuleY
+        width: panel.contentWidth
+        height: a.hairline
+        color: a.surfaceRaisedHigh
+    }
+
+    // ── the rows ────────────────────────────────────────────────────────────
+    Item {
+        id: list
+        x: panel.pad
+        y: panel.rowsY
+        width: panel.contentWidth
+        height: (Math.max(1, panel.visibleRows) - 1) * panel.rowPitch + panel.a.todoBox
+        // Without this the fifth row is drawn past the card's bottom border and the
+        // scrolled offset paints a row over the tabs — a plain Item does not clip.
+        clip: true
+
+        // Only the first `maxRows` rows are ever on screen; the offset follows the
+        // cursor, so the keyboard walks the list and the card keeps its height.
+        readonly property int offset: Math.max(0, Math.min(panel.cursor * panel.rowPitch,
+            Math.max(0, panel.rows.length * panel.rowPitch - panel.a.todoBox - height)))
+
+        Column {
+            width: parent.width
+            y: -list.offset
+
+            Repeater {
+                model: panel.rows
+
+                Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+
+                    width: list.width
+                    height: panel.rowPitch
+
+                    readonly property bool done: modelData.status === "done"
+                    readonly property bool selected: index === panel.cursor
+                    readonly property int category: modelData.category || 0
+                    readonly property string tag: panel.categoryNames[row.category] || ""
+
+                    Rectangle {
+                        id: box
+                        x: panel.a.todoRowInset
+                        width: panel.a.todoBox
+                        height: panel.a.todoBox
+                        radius: panel.a.todoBoxRadius
+                        color: row.done ? panel.a.textInk : "transparent"
+                        border.width: panel.a.todoBoxStroke
+                        border.color: panel.a.textInk
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: row.done
+                            text: "check"
+                            color: panel.a.surfaceRaised
+                            font.family: panel.a.fontIcons
+                            font.pixelSize: panel.a.todoBox - 6
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    Text {
+                        id: title
+                        anchors.left: box.right
+                        anchors.leftMargin: panel.a.todoTextGap
+                        anchors.verticalCenter: box.verticalCenter
+                        width: Math.max(0, row.width - x
+                            - (pill.visible ? pill.width + panel.a.todoTextGap : 0)
+                            - panel.a.todoRowInset)
+                        text: row.modelData.title
+                        elide: Text.ElideRight
+                        color: row.done ? panel.a.textMuted : panel.a.textInk
+                        font.family: panel.a.fontSans
+                        font.pixelSize: panel.a.sizeCaption
+                    }
+
+                    // Unclassified cards carry no pill rather than an invented label.
+                    Rectangle {
+                        id: pill
+                        anchors.right: parent.right
+                        anchors.rightMargin: panel.a.todoRowInset
+                        anchors.verticalCenter: box.verticalCenter
+                        visible: row.tag !== ""
+                        width: pillLabel.implicitWidth + 2 * panel.a.todoTagPad
+                        height: panel.a.todoTagHeight
+                        radius: panel.a.radiusFull
+                        color: row.done ? "transparent" : panel.toneWash(row.category)
+                        border.width: panel.a.hairline
+                        border.color: row.done ? panel.a.surfaceRaisedHigh
+                            : panel.categoryTone(row.category)
+
+                        Text {
+                            id: pillLabel
+                            anchors.centerIn: parent
+                            text: row.tag
+                            color: row.done ? panel.a.textMuted : panel.categoryInk(row.category)
+                            font.family: panel.a.fontSans
+                            font.pixelSize: panel.a.sizeHint
+                            font.weight: Font.Medium
+                            font.letterSpacing: panel.a.trackingHint
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: panel.toggled(row.modelData.id)
+                    }
+                }
+            }
+        }
+
+        WheelHandler {
+            onWheel: (event) => panel.wheeled(event.angleDelta.y > 0 ? -1 : 1)
+        }
+    }
+
+    // The sheet draws four tasks and no empty state: a card with nothing in it needs
+    // one line rather than a blank body.
+    Text {
+        x: panel.pad + panel.a.todoRowInset
+        y: panel.rowsY
+        visible: panel.rows.length === 0
+        text: panel.view === "open" ? "Nothing open" : "Nothing done"
+        color: a.textMuted
+        font.family: a.fontSans
+        font.pixelSize: a.sizeCaption
+    }
+}
