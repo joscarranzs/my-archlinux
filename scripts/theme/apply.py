@@ -1030,6 +1030,32 @@ def live_path(rel: str) -> Path | None:
     return Path.home() / ".config" / rel[len("config/"):]
 
 
+def greeter_drift(slug: str) -> list[str]:
+    """Installed greeter files that no longer match the render.
+
+    SDDM runs as its own user and $HOME is 0700, so the theme cannot be a
+    symlink: `scripts/sddm/install-theme.sh` copies it into /usr/share and that
+    copy is a build artifact. It only moves when the script runs, which is
+    exactly how the login screen once sat two days behind its source. Unreadable
+    or absent means "not installed here", not drift.
+    """
+    src = REPO / "config" / "sddm" / "themes" / slug
+    dst = Path("/usr/share/sddm/themes") / slug
+    if not src.is_dir() or not dst.is_dir():
+        return []
+    try:
+        behind = []
+        for path in sorted(src.iterdir()):
+            if not path.is_file():
+                continue
+            other = dst / path.name
+            if not other.is_file() or other.read_bytes() != path.read_bytes():
+                behind.append(str(other))
+        return behind
+    except PermissionError:
+        return []
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--mode", default=None, help="light or dark; overrides the palette default")
@@ -1073,8 +1099,12 @@ def main() -> int:
     if args.check:
         for rel in drift:
             print(f"drift: {rel}")
-        print(f"mode {mode} · {len(files) - len(drift)}/{len(files)} in sync")
-        return 1 if drift else 0
+        behind = greeter_drift(slug)
+        for path in behind:
+            print(f"drift: {path} — sudo scripts/sddm/install-theme.sh")
+        stale = f" · greeter install {len(behind)} file(s) behind" if behind else ""
+        print(f"mode {mode} · {len(files) - len(drift)}/{len(files)} in sync{stale}")
+        return 1 if drift or behind else 0
 
     for rel, body in files.items():
         path = REPO / rel
