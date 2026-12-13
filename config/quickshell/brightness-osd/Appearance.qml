@@ -64,6 +64,12 @@ QtObject {
     readonly property int lockFieldHeight: 54
     readonly property int lockInset: 56
     readonly property int lockGlyph: 17
+    readonly property int lockFrameWidth: 1440
+    readonly property int lockFrameHeight: 810
+    readonly property int lockCursorHeight: 20
+    readonly property int lockEyeInset: 16
+    readonly property int lockTargetInset: 8
+    readonly property int lockTargetWidth: 38
 
     // Bar metrics
     readonly property int barHeight: 28
@@ -101,6 +107,10 @@ QtObject {
     readonly property int launcherWidth: 728
     readonly property int launcherHeight: 400
     readonly property int launcherIcon: 41
+    readonly property int launcherFieldHeight: 18
+    readonly property int launcherFieldReserve: 48
+    readonly property int launcherKeyGap: 18
+    readonly property int launcherKeyPadX: 20
 
     // Volume metrics
     readonly property int volumeWidth: 312

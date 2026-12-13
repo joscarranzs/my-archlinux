@@ -28,7 +28,13 @@
     "fieldWidth": 340,
     "fieldHeight": 54,
     "inset": 56,
-    "glyph": 18
+    "glyph": 18,
+    "frameWidth": 1440,
+    "frameHeight": 810,
+    "cursorHeight": 20,
+    "eyeInset": 16,
+    "targetInset": 8,
+    "targetWidth": 38
   },
   "bar": {
     "height": 28,
@@ -65,7 +71,11 @@
   "launcher": {
     "width": 728,
     "height": 400,
-    "icon": 44
+    "icon": 44,
+    "fieldHeight": 18,
+    "fieldReserve": 48,
+    "keyGap": 18,
+    "keyPadX": 20
   },
   "volume": {
     "width": 312,
@@ -252,10 +262,11 @@
     "stroke.border": "window and panel border: one token, so a Quickshell card and a Hyprland window are the same weight",
     "radius": "Figma Radius",
     "space": "Figma Spacing",
+    "lock": "Lock screen and the greeter: both are authored in the sheet's 1440 × 810 frame and scaled to the surface, so the frame is one token instead of the same two constants in two files. cursorHeight 20 is the caret block; eyeInset 16 is the reveal glyph's inset and targetInset 8 / targetWidth 38 the click target around it, 38 wide because the pill is 54 tall.",
+    "launcher": "Launcher 728 × 400: fieldHeight 18 is the TextInput's own line box, fieldReserve 48 the room the enter glyph keeps on its right, keyGap 18 the footer row's pitch and keyPadX 20 the horizontal padding each key cap takes (keyEnter, keyMove, keyEsc).",
     "calendar": "Panel 04: 312 × 290 = 7×36 + 6×2 + 2×24 wide and 2×24 + 19 + 13 + 12 + 10 + 188 tall; the 6 rows a 31-day month starting on Sunday needs are not in the frame, so the height follows the grid instead of the drawing",
     "brightness": "Panel 04 frame 73:12: 312 × 199 = 2 × 24 + 16 + 20 + 3 + 17 + 1 + 8 + 2 × 42 + 2, the frame's two-display case; the height follows the display count, so this laptop's single backlight draws 155. min 5 keeps the panel from writing a level that turns the screen black: no brightness keybind exists yet to bring it back, and the frame's 0 would be a one-way door",
     "wifi": "Panels 04 frames 78:2, 81:2, 84:10, 84:22: the list is 24 + 16 + 15 + 1 + 8 + n×42 + (n−1)×2 + 24, so the frame's four rows give 262 (its card reads 263); password 149 + 35 + 24 = 208, connecting 193 + 4 + 24 = 221, error 168 + 35 + 24 = 227, each one short of its frame by the same 1 px of border. barHeights are the four drawn signal steps (the font only publishes three wifi glyphs); maxRows 5 is where the card stops growing and the list scrolls",
-    "battery": "Panel 04 frames 100:2 (light), 100:25 (dark): 312 × 348 = 2×24 + 16 + 16 + 1 + 11 + 38 + 12 + 26 + 14 + 16 + 14 + 15 + 19 (profile) + 38 + 2×36 + 26 + 1 + 23, every step one gap the frame draws. padBottom is 23 and not 24 because the frame draws its 1 px border inside the card: the last rule sits at 324 and 324 + 1 + 23 = 348. The profile row is the one place the card departs from the frame: the sheet puts the three labels on a 264/3 = 88 pitch, which leaves 43 px after `Balanced` and 60 px after `Saver` and stops `Performance` 20 px short of the 288 every rule and value closes on, so the surface justifies the row instead — equal gaps, first label flush left, last flush right, measured from the labels as drawn. optionPitch survives only as the fallback for a daemon that publishes more than the three profiles the row has metrics for",
-    "todo": "Panel 04 frames 116:2 (list, 312 × 308), 116:26 (dark), 116:50 (new task, 312 × 297), 116:68 (dark). The list's height is solved, not copied: 121 + n×44 with the first row 19 below the second rule, so four rows are 297 — the sheet's own 308 carries 11 px of slack nothing is drawn in, and the new-task frame agrees on 297 (238 + 35 + 24). tabGap 17 puts the tabs 74 below the first rule (56 + 1 + 17), the underline 20 below the tab top, the second rule 6 below the underline; all five numbers are the frame's own y positions. rowInset 10 is why the checkbox sits at x 34 and the tag pills stop at 278 instead of the 288 the header and CLEAR close on — the row has its own inset and the header does not. tagPad 7 is (60 − 46) / 2 for URGENT at 10 px. The new-task block: TITLE at 68 (56 + 1 + 11), input 92 (label 16 + 8 gap), CATEGORY 150 (input bottom + 16), pills 174, second row 202, SAVE 238, and 238 + 35 + 24 = 297"
+    "battery": "Panel 04 frames 100:2 (light), 100:25 (dark): 312 × 348 = 2×24 + 16 + 16 + 1 + 11 + 38 + 12 + 26 + 14 + 16 + 14 + 15 + 19 (profile) + 38 + 2×36 + 26 + 1 + 23, every step one gap the frame draws. padBottom is 23 and not 24 because the frame draws its 1 px border inside the card: the last rule sits at 324 and 324 + 1 + 23 = 348. The profile row is the one place the card departs from the frame: the sheet puts the three labels on a 264/3 = 88 pitch, which leaves 43 px after `Balanced` and 60 px after `Saver` and stops `Performance` 20 px short of the 288 every rule and value closes on, so the surface justifies the row instead — equal gaps, first label flush left, last flush right, measured from the labels as drawn. optionPitch survives only as the fallback for a daemon that publishes more than the three profiles the row has metrics for"
   }
 }

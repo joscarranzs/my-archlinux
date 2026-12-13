@@ -63,10 +63,10 @@ Rectangle {
 
     Item {
         id: frame
-        width: 1440
-        height: 810
+        width: lock.a.lockFrameWidth
+        height: lock.a.lockFrameHeight
         anchors.centerIn: parent
-        scale: Math.min(lock.width / 1440, lock.height / 810)
+        scale: Math.min(lock.width / width, lock.height / height)
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -157,7 +157,7 @@ Rectangle {
                 cursorDelegate: Component {
                     Rectangle {
                         width: lock.a.hairline
-                        height: 20
+                        height: lock.a.lockCursorHeight
                         color: lock.a.textInk
                         visible: passwordInput.activeFocus
                     }
@@ -179,7 +179,7 @@ Rectangle {
 
             Text {
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: lock.a.lockEyeInset
                 anchors.verticalCenter: parent.verticalCenter
                 text: lock.revealed ? "visibility_off" : "visibility"
                 color: Qt.rgba(lock.a.textInk.r, lock.a.textInk.g, lock.a.textInk.b, 0.4)
@@ -190,8 +190,8 @@ Rectangle {
 
             MouseArea {
                 anchors.right: parent.right
-                anchors.rightMargin: 8
-                width: 38
+                anchors.rightMargin: lock.a.lockTargetInset
+                width: lock.a.lockTargetWidth
                 height: parent.height
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {

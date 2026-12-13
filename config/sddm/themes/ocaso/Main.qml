@@ -21,7 +21,8 @@ Rectangle {
 
   GreeterAppearance { id: appearance }
 
-  readonly property real scale: Math.min(width / 1440, height / 810)
+  readonly property real scale: Math.min(width / appearance.lockFrameWidth,
+                                         height / appearance.lockFrameHeight)
 
   // --- account -------------------------------------------------------------
   property string currentUser: userModel.lastUser
@@ -158,8 +159,8 @@ Rectangle {
   // --- the sheet's frame, scaled -------------------------------------------
   Item {
     id: design
-    width: 1440
-    height: 810
+    width: appearance.lockFrameWidth
+    height: appearance.lockFrameHeight
     anchors.centerIn: parent
     scale: root.scale
 

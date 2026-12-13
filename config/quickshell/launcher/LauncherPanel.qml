@@ -137,8 +137,8 @@ Item {
             id: field
             objectName: "query"
             x: Appearance.spaceLg; y: Math.round((parent.height - height) / 2)
-            width: parent.width - Appearance.spaceLg - 48
-            height: 18
+            width: parent.width - Appearance.spaceLg - Appearance.launcherFieldReserve
+            height: Appearance.launcherFieldHeight
             clip: true
             focus: true
             font.family: Appearance.fontSans
@@ -305,10 +305,10 @@ Item {
     // the slot never collapses to an empty square.
     Item {
         id: iconSlot
-        x: panel.detailX + (panel.detailW - 44) / 2
+        x: panel.detailX + (panel.detailW - Appearance.launcherIcon) / 2
         y: 144
-        width: 44
-        height: 44
+        width: Appearance.launcherIcon
+        height: Appearance.launcherIcon
 
         readonly property string iconSource: panel.current && panel.current.icon
             ? Quickshell.iconPath(panel.current.icon, true) : ""
@@ -415,12 +415,12 @@ Item {
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         y: panel.keyY
-        spacing: 18
+        spacing: Appearance.launcherKeyGap
 
         Row {
             spacing: Appearance.spaceSm
             Rectangle {
-                width: keyEnter.width + 20
+                width: keyEnter.width + Appearance.launcherKeyPadX
                 height: panel.keyH
                 radius: Appearance.radiusSm
                 color: "transparent"
@@ -449,7 +449,7 @@ Item {
         Row {
             spacing: Appearance.spaceSm
             Rectangle {
-                width: keyMove.width + 20
+                width: keyMove.width + Appearance.launcherKeyPadX
                 height: panel.keyH
                 radius: Appearance.radiusSm
                 color: "transparent"
@@ -478,7 +478,7 @@ Item {
         Row {
             spacing: Appearance.spaceSm
             Rectangle {
-                width: keyEsc.width + 20
+                width: keyEsc.width + Appearance.launcherKeyPadX
                 height: panel.keyH
                 radius: Appearance.radiusSm
                 color: "transparent"
