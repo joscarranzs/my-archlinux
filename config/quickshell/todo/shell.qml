@@ -27,18 +27,19 @@ ShellRoot {
     // stops a tick that landed mid-run from being dropped and leaving the card stale
     // until the next ten-second poll.
     property bool pendingRefresh: false
-    // A mutation is in flight: the CLI takes four seconds to answer (its Python startup,
-    // measured), so the card has to say "working" instead of looking dead, and a second
-    // click must not become a second card.
-    property bool busy: false
-    // The card the action is about, so the row it belongs to can show it is the one in
-    // flight instead of the whole list dimming.
-    property string pendingId: ""
+    // Mutations are optimistic: the card paints the change on the frame the press happens
+    // and `hermes kanban` answers four seconds later, in its own process. Nothing on screen
+    // waits for it — `inflight` only feeds the places where honesty needs it (CLEAR cannot
+    // archive a card whose tick has not landed, and a row with no id yet says so).
+    property int inflight: 0
+    readonly property bool busy: inflight > 0
     // The action in flight is a CLEAR: only the label can show that one.
     property bool clearing: false
-    // The mutation succeeded but the list on screen is still the old one: the form closes
-    // on the data, not on the exit code, so nothing appears "two seconds later".
-    property bool awaitingList: false
+    // A card that exists on screen only until the board answers with its real id.
+    readonly property string pendingPrefix: "pending-"
+    // When the oldest write in the air started: a shim that hangs must not leave a row
+    // saying "saving" for ever.
+    property real actionStarted: 0
 
     readonly property var helperCommand: ["python3",
         Quickshell.env("HOME") + "/.scripts/session/kanban-feed.py"]
@@ -56,14 +57,6 @@ ShellRoot {
             console.log("todo: the helper printed something that is not JSON")
         }
         clampCursor()
-        if (awaitingList) {
-            awaitingList = false
-            busy = false
-            pendingId = ""
-            clearing = false
-            if (mode === "new")
-                backToList()
-        }
     }
 
     function clampCursor() {
@@ -79,13 +72,31 @@ ShellRoot {
         feed.running = true
     }
 
-    function act(args) {
-        // Built from the constant, not read back off the listing process: `command` is a
-        // binding target, and a mutation that depends on reading it is one restart away
-        // from running with an empty argv.
-        busy = true
-        action.command = helperCommand.concat(["act"], args)
-        action.running = true
+    // One process per action, so three quick ticks are three writes instead of one and
+    // two dropped presses. Built from the constant, never read back off the listing
+    // process: that half is a binding target.
+    function run(args) {
+        if (inflight === 0)
+            actionStarted = Date.now()
+        const proc = actionTemplate.createObject(shell, {
+            command: helperCommand.concat(["act"], args)
+        })
+        if (!proc) {
+            console.log("todo: could not start an action")
+            return
+        }
+        inflight++
+        proc.running = true
+    }
+
+    // The last one out refreshes: an early read would not see a write still in the air.
+    function finish(proc) {
+        if (proc)
+            proc.destroy()
+        inflight = Math.max(0, inflight - 1)
+        clearing = false
+        if (inflight === 0)
+            refresh()
     }
 
     function show() {
@@ -116,22 +127,31 @@ ShellRoot {
     // `--result` is not decoration: `hermes kanban complete` refuses a card that carries
     // no result ("completion blocked"), so the checkbox has to say who closed it.
     function toggle(id) {
-        if (!id || busy)
+        if (!id || String(id).indexOf(pendingPrefix) === 0)
             return
-        pendingId = id
-        act(["complete", id, "--result", "Ticked done in the todo panel"])
+        const card = tasks.find(t => t.id === id)
+        if (!card || card.status === "done")
+            return
+        // The row moves on this frame; the read replaces the guess when the write lands.
+        tasks = tasks.map(t => t.id === id ? Object.assign({}, t, { status: "done" }) : t)
+        clampCursor()
+        // `--result` is not decoration: `complete` refuses a card that carries none.
+        run(["complete", id, "--result", "Ticked done in the todo panel"])
     }
 
     function clearDone() {
-        if (busy)
+        // Refused while a write is in the air: archiving a card whose tick has not landed
+        // is the one race here that the board would reject.
+        if (inflight > 0)
             return
-        const ids = doneTasks.map(t => t.id)
+        const ids = doneTasks.filter(t => String(t.id).indexOf(pendingPrefix) !== 0)
+            .map(t => t.id)
         if (ids.length === 0)
             return
         clearing = true
-        // Archive, not delete: the card leaves the board and `list --archived` still
-        // has it. The CLI treats an id list as its default mode.
-        act(["archive"].concat(ids))
+        tasks = tasks.filter(t => t.status !== "done")
+        // Archive, not delete: the card leaves the board and `list --archived` still has it.
+        run(["archive"].concat(ids))
     }
 
     function startNew() {
@@ -149,11 +169,23 @@ ShellRoot {
 
     function save() {
         const title = draftTitle.trim()
-        // One card per press: a create costs four seconds, and a second click during
-        // those four is the user asking again, not asking for two.
-        if (busy || title === "")
+        if (title === "")
             return
-        act(["create", title, "--json", "--category", "C" + draftCategory])
+        const category = draftCategory
+        // The card is on screen before the CLI is asked, and says it has no id yet. The form
+        // closes on this frame, so a second press cannot happen — nor make a second card.
+        tasks = tasks.concat([{
+            id: pendingPrefix + Date.now(),
+            title: title,
+            body: null,
+            status: "ready",
+            priority: 0,
+            category: category
+        }])
+        draftTitle = ""
+        draftCategory = 0
+        backToList()
+        run(["create", title, "--json", "--category", "C" + category])
     }
 
     Process {
@@ -174,45 +206,41 @@ ShellRoot {
         }
     }
 
-    Process {
-        id: action
-        command: []
+    Component {
+        id: actionTemplate
 
-        stderr: StdioCollector {
-            id: actionError
-        }
+        Process {
+            id: one
+            command: []
 
-        // The exit code is the outcome: `kanban-feed.py` returns 1 when the board refused
-        // an action, so nothing here parses its stdout (a `SplitParser` on a Process whose
-        // `command` is assigned after load never delivered — measured twice).
-        onExited: (code) => {
-            if (code !== 0) {
-                console.log("todo: " + actionError.text.trim())
-                shell.busy = false
-                shell.pendingId = ""
-                shell.clearing = false
-                shell.awaitingList = false
-                shell.refresh()
-                return
+            stderr: StdioCollector {
+                id: err
             }
-            // The board is the truth: the card keeps its "saving" face until the list
-            // that includes the change has arrived, and only then steps back.
-            shell.awaitingList = true
-            shell.refresh()
+
+            // The exit code is the outcome: `kanban-feed.py` returns 1 when the board
+            // refused an action, so nothing here parses its stdout (a `SplitParser` on a
+            // process whose `command` is assigned after load never delivered — measured
+            // twice). A refusal is logged, and the refresh that follows puts the true list
+            // back, which is what undoes the optimistic guess.
+            onExited: (code) => {
+                if (code !== 0)
+                    console.log("todo: " + err.text.trim())
+                shell.finish(one)
+            }
+
         }
     }
 
     Timer {
-        // A mutation that never answers must not leave the card frozen: the CLI has been
-        // seen to take 6.5 s, so fifteen is the point where waiting is not the story.
-        interval: 15000
-        running: shell.busy
+        interval: 10000
+        repeat: true
+        running: shell.inflight > 0
         onTriggered: {
-            console.log("todo: the action never answered; clearing the pending state")
-            shell.busy = false
-            shell.pendingId = ""
+            if (Date.now() - shell.actionStarted < 30000)
+                return
+            console.log("todo: an action never answered")
+            shell.inflight = 0
             shell.clearing = false
-            shell.awaitingList = false
             shell.refresh()
         }
     }
@@ -264,7 +292,7 @@ ShellRoot {
                 draftTitle: shell.draftTitle,
                 draftCategory: shell.draftCategory,
                 busy: shell.busy,
-                pendingId: shell.pendingId
+                inflight: shell.inflight
             })
         }
 
@@ -395,7 +423,6 @@ ShellRoot {
                 view: shell.view
                 cursor: shell.cursor
                 busy: shell.busy
-                pendingId: shell.pendingId
                 clearing: shell.clearing
                 onToggled: (id) => shell.toggle(id)
                 onTabRequested: (name) => {

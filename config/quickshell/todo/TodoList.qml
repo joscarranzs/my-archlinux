@@ -20,8 +20,6 @@ Item {
     property int cursor: 0
     // A mutation is in flight; the rows do not take clicks while it is.
     property bool busy: false
-    // The card being acted on, so its own row can say so.
-    property string pendingId: ""
     // The action in flight is the one CLEAR starts: the list is what changes, so the
     // word itself is the only place the wait can show.
     property bool clearing: false
@@ -182,8 +180,7 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                enabled: !panel.busy
-                cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
+                cursorShape: Qt.PointingHandCursor
                 onClicked: panel.tabRequested(index === 0 ? "open" : "done")
             }
         }
@@ -286,7 +283,9 @@ Item {
 
                     readonly property bool done: modelData.status === "done"
                     readonly property bool selected: index === panel.cursor
-                    readonly property bool pending: modelData.id === panel.pendingId
+                    // A card that exists on screen but not on the board yet: it has no id,
+                    // so it says so in the id's slot.
+                    readonly property bool pending: String(modelData.id).indexOf("pending-") === 0
                     // Two cards can carry the same title — the board allows it — so the
                     // row shows the tail of its id the way a log line does. Four hex
                     // characters, mono, muted: it reads as an identifier, not as a word.
@@ -372,8 +371,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        enabled: !panel.busy
-                        cursorShape: panel.busy ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: panel.toggled(row.modelData.id)
                     }
                 }

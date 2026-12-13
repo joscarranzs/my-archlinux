@@ -85,10 +85,13 @@ with 8 px between them and each as wide as its label plus 2×7.
 - **Beyond four rows the list scrolls under the card.** The card keeps its height and
   the cursor moves the window; the sheet draws exactly four.
 - **The empty state is a line, not a blank card.** `Nothing open` / `Nothing done`.
-- **A press is visible.** The CLI answers in four to six seconds, so the acted row
-  mutes its box and title and says `saving`, the SAVE button reads `SAVING` and takes
-  no second press (one press = one card), and the form closes when the fresh list
-  arrives rather than when the process exits.
+- **A press is optimistic.** The sheet's card is painted before the board hears about
+  it: a tick moves the row to Done on that frame, a create inserts a card whose id
+  reads `saving`, CLEAR drops the done rows. The mutation runs in its own process
+  (`hermes kanban` costs 4.3 s of installer shim per call) and the board's read
+  replaces the guess when the last write in the air answers, which is also what undoes
+  a guess the board refused. CLEAR is refused while a write is in flight — archiving a
+  card whose tick has not landed is the one race the board rejects.
 - **CLEAR is a ghost pill, not the bare word the sheet draws.** On the running surface the
   word read as an ornament and was pressed as one. It now carries a hairline capsule
   (20 + 2 px, `radiusFull`, no fill, `surfaceHover` under the pointer), the same

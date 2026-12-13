@@ -586,11 +586,14 @@ new-task form one keystroke away.
   mutations, which own the transitions. It polls only while the panel is up, every
   ten seconds, and re-reads after every action; a read asked for while the previous
   one is still in flight is remembered and run when it ends.
-- **A press says it is working, and makes one card.** A create or a complete costs
-  the CLI four to six seconds, so the button reads SAVING and takes no second press
-  (that is how two identical cards got made), the row being acted on shows its box
-  and title muted with `saving` in place of its id, and the form closes only when the
-  list that includes the change has arrived — never on the exit code.
+- **A press is instant, because the card does not wait for the CLI.** `hermes kanban`
+  is an installer shim that verifies its update manifest and then boots Python: 4.3 s
+  per call, measured, and not something to fix from here. So the card paints the
+  change on the frame of the press — a tick moves the row to Done, a create inserts a
+  row that says `saving` where its id goes, CLEAR drops the done rows — and each
+  mutation runs in its own process; the board's own read (0.12 s) replaces the guess
+  when the last write in the air answers. One process per action is also why three
+  quick ticks are three writes and not one write and two dropped presses.
 - **CLEAR says what it is doing, and says when it cannot.** It only archives cards
   that are done: with none, the word fades to `textFaint` and takes no click, instead
   of doing nothing in silence. While it works it goes ink and reads `CLEARING` — the
