@@ -89,8 +89,13 @@ with 8 px between them and each as wide as its label plus 2×7.
   mutes its box and title and says `saving`, the SAVE button reads `SAVING` and takes
   no second press (one press = one card), and the form closes when the fresh list
   arrives rather than when the process exits.
-- **CLEAR is only live when the Done list has something in it.** With nothing done the
-  word is `textFaint` and the hit area is inert; while it runs it reads `CLEARING` in
-  ink. Its target is the whole tab-row height, not the 15 px the word is drawn at.
+- **CLEAR is a ghost pill, not the bare word the sheet draws.** On the running surface the
+  word read as an ornament and was pressed as one. It now carries a hairline capsule
+  (20 + 2 px, `radiusFull`, no fill, `surfaceHover` under the pointer), the same
+  construction as SAVE, and its target is the capsule, not the 15 px of text.
+- **It is live only when the Done list has something in it, and no other action is in
+  flight.** Either way the capsule and label go `textFaint` and the hit area is inert;
+  while it runs it reads `CLEARING` in ink. Being inert *without* looking inert is the
+  other half of "CLEAR does nothing".
 - **A refusal is logged, not drawn.** A mutation that fails leaves the list as it was,
   which is what makes it visible; there is no error state in the sheet to show.

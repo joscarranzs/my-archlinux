@@ -321,6 +321,21 @@ ShellRoot {
             shell.save()
         }
 
+        // What a click at (x, y) inside the card actually lands on: same hit-test the
+        // input dispatch uses, so a control that "does nothing" can be told apart from
+        // one the pointer never reached.
+        function hitTest(x: int, y: int): string {
+            const root = card.item
+            if (!root)
+                return "no card"
+            const hit = root.childAt(x, y)
+            if (!hit)
+                return "nothing"
+            return "hit " + (hit.id || String(hit)) + " @ " + Math.round(hit.x) + ","
+                + Math.round(hit.y) + " " + Math.round(hit.width) + "x" + Math.round(hit.height)
+                + " enabled=" + hit.enabled
+        }
+
         function size(): string {
             return card.item ? card.item.implicitWidth + "x" + card.item.implicitHeight : "0x0"
         }

@@ -189,35 +189,60 @@ Item {
         }
     }
 
-    Text {
-        id: clearLabel
+    // CLEAR is a control, not a word: the sheet draws it as bare text and on the running
+    // surface that read as decoration — it was pressed, nothing happened, and there was no
+    // shape to say it could be pressed. Same construction as SAVE: a hairline pill that
+    // takes the row's height, goes ink while the CLI works, and fades when the Done list
+    // is empty and there is nothing for it to do.
+    Item {
+        id: clear
         anchors.right: parent.right
         anchors.rightMargin: panel.pad
-        y: panel.tabY
-        height: a.todoTabHeight
-        verticalAlignment: Text.AlignVCenter
-        text: panel.clearing ? "CLEARING" : "CLEAR"
-        // Nothing done, nothing to clear: the word fades rather than doing nothing in
-        // silence, which is what made it look broken. While it works it goes ink, the
-        // only place the four-second wait can show on this tab.
-        color: panel.doneTasks.length === 0 ? a.textFaint
-            : (panel.clearing ? a.textInk : a.textMuted)
-        font.family: a.fontSans
-        font.pixelSize: a.sizeLabel
-        font.weight: Font.Medium
-        font.letterSpacing: a.trackingTag
-    }
+        y: panel.tabY - 3
+        width: clearPill.width
+        height: clearPill.height
 
-    MouseArea {
-        // The word is 15 px tall; the target is the row it sits in, so a click near it
-        // lands instead of needing the exact glyph height.
-        x: clearLabel.x - panel.a.todoTextGap
-        y: clearLabel.y - 5
-        width: clearLabel.width + 2 * panel.a.todoTextGap
-        height: clearLabel.height + 10
-        enabled: !panel.busy && panel.doneTasks.length > 0
-        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: panel.clearRequested()
+        readonly property bool live: panel.doneTasks.length > 0 && !panel.busy
+        readonly property bool hot: hover.hovered && live
+        // Inert for two different reasons and the same look: nothing done, or another
+        // action is still in flight. A control that is live-looking while disabled is the
+        // other half of "CLEAR does nothing".
+        readonly property bool dim: panel.doneTasks.length === 0
+            || (panel.busy && !panel.clearing)
+
+        Rectangle {
+            id: clearPill
+            width: clearText.implicitWidth + 2 * panel.a.todoTagPad
+            height: panel.a.todoTagHeight + 2
+            radius: panel.a.radiusFull
+            color: clear.hot ? panel.a.surfaceHover : "transparent"
+            border.width: panel.a.hairline
+            border.color: clear.dim ? panel.a.surfaceLine
+                : (panel.clearing ? panel.a.textInk : panel.a.surfaceRaisedHigh)
+
+            Text {
+                id: clearText
+                anchors.centerIn: parent
+                text: panel.clearing ? "CLEARING" : "CLEAR"
+                color: clear.dim ? panel.a.textFaint
+                    : (panel.clearing ? panel.a.textInk : panel.a.textMuted)
+                font.family: panel.a.fontSans
+                font.pixelSize: panel.a.sizeHint
+                font.weight: Font.Medium
+                font.letterSpacing: panel.a.trackingTag
+            }
+        }
+
+        MouseArea {
+            id: clearHit
+            anchors.fill: parent
+            enabled: clear.live
+            hoverEnabled: true
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: panel.clearRequested()
+
+            HoverHandler { id: hover }
+        }
     }
 
     Rectangle {
