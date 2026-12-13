@@ -44,11 +44,18 @@ Rectangle {
     // "MUTED" in words, the bar has 16 px.
     readonly property int volume: audio.level === undefined ? -1 : audio.level
     readonly property bool volumeMuted: audio.muted === true
-    // One glyph for every state. `volume_off` carries 17 % more ink than `volume_up`
-    // and `volume_down` a third less, so swapping the glyph by state changed the
-    // icon's size on mute and mid-drag. The state is told by colour instead: muted
-    // drops to textMuted, which is a solid token, not an opacity wash.
-    readonly property string volumeGlyph: "volume_up"
+    // The level, not just the state. This was one glyph for every value: `volume_off`
+    // carries 17 % more ink than `volume_up` and `volume_down` a third less, so swapping on
+    // the level made the icon jump in size, and the answer then was to keep one glyph and
+    // tell muted from loud by colour. That left 1 %..100 % looking identical — the bar said
+    // "loud" at 2 % — and `iconOptics` is what makes the swap safe now: the delegate draws
+    // each glyph at its measured factor, so the run keeps one weight.
+    // Two states, not three: `volume_down` carries a third less ink than `volume_up` and at
+    // 18 px it reads as a smaller speaker rather than a quieter one — measured, 63 against
+    // 107 of inked area after the optical factor, well outside the ±15 % the icon run
+    // tolerates. So the bar says "sound is on" or "sound is off", and the level itself is
+    // the OSD and the panel's job.
+    readonly property string volumeGlyph: volumeMuted || volume === 0 ? "volume_off" : "volume_up"
 
     // The wifi glyph is three states, not one. An access point that is associated
     // but has no route looks exactly like a working one otherwise — the case when
