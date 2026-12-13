@@ -113,6 +113,14 @@ Rectangle {
         function glyphFor(radio: bool, state: string, connectivity: string, signal: int): string {
             return wifiGlyphFor(radio, state, connectivity, signal)
         }
+
+        // Which item answers a point, in the bar's own coordinates. The mark is the
+        // one control on this strip that draws no text, so a probe has no other way
+        // to prove the pointer reaches it.
+        function hitTest(x: int, y: int): string {
+            const item = bar.childAt(x, y)
+            return item ? (item.objectName || item.toString()) : "none"
+        }
     }
 
 
@@ -151,6 +159,9 @@ Rectangle {
     // Generated from theme/templates/arch.svg with the palette's ink in its fill:
     // an Image cannot be recoloured, and an effect over the blue system logo
     // antialiases every diagonal into a staircase.
+    //
+    // It is also the way in: the mark opens the session menu, the same script the
+    // keybind and the panel's own IPC take.
     Image {
         anchors.centerIn: markSlot
         width: a.barLogo
@@ -162,10 +173,18 @@ Rectangle {
         smooth: true
     }
 
-    Item {
+    // The mark is also the way in: this slot is the session menu's target, the same
+    // script the keybind and the panel's own IPC take. It is the MouseArea itself so
+    // a probe reading back `barMark` is reading the item that takes the click.
+    MouseArea {
         id: markSlot
+        objectName: "barMark"
         width: a.barLogoSection
         height: parent.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Quickshell.execDetached([
+            Quickshell.env("HOME") + "/.scripts/session/power.sh", "toggle"
+        ])
     }
 
     // ── workspaces ──────────────────────────────────────────────────────────

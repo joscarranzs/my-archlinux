@@ -4,14 +4,16 @@ import QtQuick
 // 320 × 364).
 //
 //   header   SESSION left, the machine's uptime right, both on the 24 pad
-//   320      = 272 of content + 2 × 24, and 364 = 24 + 16 + 16 + 1 + 18
-//              + 3 × 44 + 22 + 23 + 1 + 18 + 22 + 22 + 1 + 11 + 22 + 15
+//   320      = 272 of content + 2 × 24, and 364 = 24 + 16 + 16 + 1 + 8
+//              + (3 × 44 + 42) + 13 + 1 + 8 + 42 + 13 + 1 + 11 + 22 + 14
 //
-// Five rows on a 44 pitch — lock, log out, suspend, restart — then a rule and the
-// shut-down row on its own, then a second rule and the keyboard legend. The tag on
-// each row's right rail states what the row costs, not what it does: the panel
-// already says "Suspend" once, and a row whose tag repeated the label would be ink
-// spent on nothing.
+// Rows are 42 tall on a 44 pitch — one band, two pixels of air — so the active
+// band has the same body as the wifi panel's, and the glyphs land on the
+// drawing's own centres (86, 130, 174, 218, 282). Five rows: lock, log out,
+// suspend, restart — then a rule and the shut-down row on its own, then a second
+// rule and the keyboard legend. The tag on each row's right rail states what the
+// row costs, not what it does: the panel already says "Suspend" once, and a row
+// whose tag repeated the label would be ink spent on nothing.
 //
 // The card takes its data as one property and emits intent as a signal: no
 // service, no process, no timer, so the probe can render it from fixtures.
@@ -59,7 +61,7 @@ Item {
     ]
 
     // Absolute, off the frame: the four session rows share one pitch and the fifth
-    // starts after the group rule, 19 px under it.
+    // starts after the group rule, 8 px under it.
     function rowY(index) {
         return index < 4 ? rowsY + index * a.powerRowPitch
             : groupRuleY + a.hairline + a.powerGroupGap
@@ -130,26 +132,18 @@ Item {
             // one pixel size for five glyphs draws five weights.
             readonly property real optics: (panel.a.iconOptics || {})[modelData.glyph] || 1
 
-            // The band is the cursor and the hover, the same one the monitor and
-            // wifi rows draw: an overlay of 8 % ink under the pointer, the ink fill
-            // under the keyboard.
+            // The active row, built exactly as the wifi panel builds it: the band
+            // fills the row, radiusLg, accent under the keyboard, nothing under the
+            // pointer, and the row's ink flips to inkOnAccent. The content sits inside
+            // the band on one row pad, which is what gives the caps their air.
             Rectangle {
                 anchors.fill: parent
                 radius: panel.a.radiusLg
-                color: row.selected ? panel.a.accent : panel.a.textInk
-                opacity: row.selected ? 1 : (area.containsMouse ? 0.08 : 0)
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: panel.a.motionFast
-                        // A named easing: a bound bezier curve silently animates
-                        // linearly on this build.
-                        easing.type: Easing.OutQuint
-                    }
-                }
+                color: row.selected ? panel.a.accent : "transparent"
             }
 
             Text {
+                x: panel.a.powerRowPad
                 width: panel.a.powerGlyph
                 height: row.height
                 horizontalAlignment: Text.AlignHCenter
@@ -164,9 +158,9 @@ Item {
 
             Text {
                 id: label
-                x: panel.a.powerGlyph + panel.a.powerTextGap
+                x: panel.a.powerRowPad + panel.a.powerGlyph + panel.a.powerTextGap
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, row.width - x
+                width: Math.max(0, row.width - x - panel.a.powerRowPad
                     - (tagRow.visible ? tagRow.width + panel.a.powerTextGap : 0))
                 text: row.modelData.label
                 elide: Text.ElideRight
@@ -180,6 +174,7 @@ Item {
             Text {
                 id: tagRow
                 anchors.right: parent.right
+                anchors.rightMargin: panel.a.powerRowPad
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.tag || ""
                 visible: text !== ""
@@ -194,7 +189,6 @@ Item {
             MouseArea {
                 id: area
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: panel.requested(row.modelData.action)
             }
