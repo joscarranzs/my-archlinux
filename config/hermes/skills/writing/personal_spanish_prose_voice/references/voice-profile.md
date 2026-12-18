@@ -1,6 +1,6 @@
 # Voice profile: user's Spanish personal prose
 
-Built from the user's own sample (December 2026). The sample keeps keyboard typos and missing accents on purpose as a source artifact; delivered text fixes them (see Orthography).
+Built from the user's own sample (December 2026). The sample keeps keyboard typos and missing accents on purpose as a source artifact; the user writes fast on an English keyboard, so delivered text fixes orthography and accents (see Orthography). Imitate the pattern and rhythm only, never the spelling errors.
 
 ## Sample (verbatim)
 

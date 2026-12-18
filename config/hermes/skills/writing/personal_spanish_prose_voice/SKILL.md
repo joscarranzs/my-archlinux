@@ -15,6 +15,8 @@ metadata:
 
 Replicates the user's own Spanish prose rhythm and stance from their sample: first-person openers, long comma-chained clauses, earnest moral clarity and repetition for emphasis. It is for the user's own texts (opinion, reflection, personal statements, Spanish chat replies), never for impersonating another person.
 
+Hard rule: imitate rhythm, structure and stance only. Spelling, accents and punctuation are always corrected, because the typos and missing tildes in the sample come from fast typing on an English keyboard, not from style.
+
 ## When to Use
 
 - "escribe esto con mi estilo", "en mi voz", "replicate my rhythm"
