@@ -51,6 +51,15 @@ The sample, measured profile and rewrite examples live in `references/voice-prof
 8. Fix spelling and accents in anything delivered: missing tildes and forms like "anio" are keyboard artifacts, never style. Keep the colloquial grammar, correct orthography.
 9. Read aloud and run `scripts/voice_check.py`; adjust until it passes.
 
+## Evolving profile
+
+The current profile rests on one 120-word sample and is provisional. Whenever the user shares new Spanish text they wrote, harvest it:
+
+1. Append the raw sample to `references/sample-corpus.md` with date, context and register (keep typos as artifact).
+2. Measure it with `scripts/voice_check.py` and compare against the metrics table in `references/voice-profile.md`.
+3. Promote a trait into the profile only when two or more samples agree; demote or drop rules a new sample contradicts.
+4. Update the profile metrics and revision log, re-run the validator, and push the library (see `hermes_skills_library_maintenance`).
+
 ## Pitfalls
 
 - Never copy typos or missing accents into a deliverable; the voice is rhythm and stance, not spelling errors.

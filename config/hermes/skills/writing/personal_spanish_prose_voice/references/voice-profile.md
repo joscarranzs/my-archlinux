@@ -1,5 +1,7 @@
 # Voice profile: user's Spanish personal prose
 
+Status: provisional, built from one 120-word sample; it grows every session through `references/sample-corpus.md` (promotion rule: two or more samples must agree).
+
 Built from the user's own sample (December 2026). The sample keeps keyboard typos and missing accents on purpose as a source artifact; the user writes fast on an English keyboard, so delivered text fixes orthography and accents (see Orthography). Imitate the pattern and rhythm only, never the spelling errors.
 
 ## Sample (verbatim)
