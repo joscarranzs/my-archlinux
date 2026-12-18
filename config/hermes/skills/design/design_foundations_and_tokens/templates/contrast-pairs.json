@@ -1,0 +1,21 @@
+{
+  "pairs": [
+    { "fg": "color.semantic.light.text.primary", "bg": "color.semantic.light.bg.canvas", "kind": "text", "note": "light body text" },
+    { "fg": "color.semantic.light.text.muted", "bg": "color.semantic.light.bg.canvas", "kind": "text", "note": "light muted text" },
+    { "fg": "color.semantic.light.text.primary", "bg": "color.semantic.light.surface.default", "kind": "text", "note": "light text on surface" },
+    { "fg": "color.semantic.light.border.strong", "bg": "color.semantic.light.bg.canvas", "kind": "non-text", "note": "light input border" },
+    { "fg": "color.semantic.light.accent.on", "bg": "color.semantic.light.accent.default", "kind": "text", "note": "light button label" },
+    { "fg": "color.semantic.light.accent.on", "bg": "color.semantic.light.accent.hover", "kind": "text", "note": "light button label hover" },
+    { "fg": "color.semantic.light.danger.on", "bg": "color.semantic.light.danger.default", "kind": "text", "note": "light danger button" },
+    { "fg": "color.semantic.light.focus.ring", "bg": "color.semantic.light.bg.canvas", "kind": "non-text", "note": "light focus ring" },
+    { "fg": "color.semantic.dark.text.primary", "bg": "color.semantic.dark.bg.canvas", "kind": "text", "note": "dark body text" },
+    { "fg": "color.semantic.dark.text.muted", "bg": "color.semantic.dark.bg.canvas", "kind": "text", "note": "dark muted text" },
+    { "fg": "color.semantic.dark.text.primary", "bg": "color.semantic.dark.surface.default", "kind": "text", "note": "dark text on surface" },
+    { "fg": "color.semantic.dark.border.strong", "bg": "color.semantic.dark.bg.canvas", "kind": "non-text", "note": "dark input border" },
+    { "fg": "color.semantic.dark.accent.on", "bg": "color.semantic.dark.accent.default", "kind": "text", "note": "dark button label" },
+    { "fg": "color.semantic.dark.accent.on", "bg": "color.semantic.dark.accent.hover", "kind": "text", "note": "dark button label hover" },
+    { "fg": "color.semantic.dark.danger.on", "bg": "color.semantic.dark.danger.default", "kind": "text", "note": "dark danger button" },
+    { "fg": "color.semantic.dark.focus.ring", "bg": "color.semantic.dark.bg.canvas", "kind": "non-text", "note": "dark focus ring" },
+    { "fg": "color.semantic.dark.focus.ring", "bg": "color.semantic.dark.surface.default", "kind": "non-text", "note": "dark focus ring on surface" }
+  ]
+}
