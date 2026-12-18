@@ -75,8 +75,33 @@ soon as the session gets a message of its own.
 ## Files
 
 - `~/.hermes/reopen.md` — the note. Editable by hand; `/scribe` overwrites it unless the file
-  starts with `<!-- manual -->`, which makes every rewrite skip it.
+  starts with `<!-- manual -->`, which makes every rewrite skip it (and the command says so
+  instead of reporting a write).
 - `~/.hermes/reopen-state.json` — last session id, cwd, model, turn counter.
+
+## Changes in 2.1
+
+- The ledger is trimmed to fit the side-question lease (4096 chars) instead of being dropped
+  whole when prompt + ledger overflow.
+- Note sections are budgeted (summary 300, done 500, limitations 300; bullets clamped to 157
+  chars with 600/900-char caps for Remaining/References), so `_fit` never cuts a heading.
+- A manual note is reported as untouched; `write_note` returns whether it wrote.
+- Session cwd comes from the public `agent.runtime_cwd.resolve_agent_cwd()` (the gateway's
+  `os.getcwd()` was recorded before), with `os.getcwd()` as fallback.
+- Writes go through unique temp files + `os.replace`; state-write errors inside the turn hook
+  are logged, never raised into the hook chain.
+- The ledger now also lists links (URLs seen in the session) next to files and failures.
+- `/scribe` description is in English; manifest declares `requires_hermes: ">=1.0.0"`.
+
+## Tests
+
+```bash
+uv run --quiet --with pytest python -m pytest config/hermes/plugins/reopen/tests -q
+```
+
+42 unit tests cover section parsing and budgets, manual-note handling, prompt/ledger budget,
+`/scribe` refresh paths, pending-session reuse, `hermes reopen` CLI branches, registration and
+the store helpers (with fake DB, no Hermes runtime needed).
 
 ## Settings
 
@@ -87,8 +112,11 @@ soon as the session gets a message of its own.
 
 - Capability `llm.side_question`, granted: `hermes plugins capabilities reopen` shows the state.
   Without it `/scribe` writes nothing and the previous note keeps riding in the new session's
-  prompt. The grant is stored per plugin name, so a rename from `handoff` starts un-granted:
-  `hermes plugins capabilities reopen --allow llm.side_question`.
+  prompt. The grant is stored per plugin name, so a rename from `handoff` starts un-granted;
+  grant it with `hermes config set plugins.entries.reopen.granted_capabilities '[llm.side_question]'`.
 - Sessions are minted through the running gateway (`session.create`): a row written straight
   into `hermes_state.SessionDB` has no creation receipt and `hermes --resume <id>` answers
   `not_found`. The store keeps every DB call in `store.py`.
+- `hermes plugins validate` warns that `store.py` imports `hermes_cli.gateway_client.connect_gateway`,
+  which is not on the public plugin API list; there is no public session-creation seam yet. The
+  import is isolated in one function so a future public API only touches `store.py`.

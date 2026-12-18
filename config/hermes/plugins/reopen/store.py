@@ -13,27 +13,33 @@ from __future__ import annotations
 
 import asyncio
 import warnings
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 
-def _db(read_only: bool = False):
-    warnings.filterwarnings("ignore", category=DeprecationWarning)
-    from hermes_state import SessionDB
+@contextmanager
+def _session(read_only: bool = False) -> Iterator[Any]:
+    """Open a SessionDB inside a warning scope so deprecation noise stays local."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        from hermes_state import SessionDB
 
-    return SessionDB(read_only=read_only)
+        db = SessionDB(read_only=read_only)
+        try:
+            yield db
+        finally:
+            db.close()
 
 
 def transcript_tail(session_id: str, limit: int = 80) -> list[dict[str, Any]]:
     """The last *limit* rows of a session, oldest first; [] when unreadable."""
     if not session_id:
         return []
-    db = _db(read_only=True)
     try:
-        return db.get_messages(session_id, latest=True, limit=limit) or []
+        with _session(read_only=True) as db:
+            return db.get_messages(session_id, latest=True, limit=limit) or []
     except Exception:
         return []
-    finally:
-        db.close()
 
 
 def transcript(session_id: str, max_rows: int = 3000) -> list[dict[str, Any]]:
@@ -46,19 +52,17 @@ def transcript(session_id: str, max_rows: int = 3000) -> list[dict[str, Any]]:
     """
     if not session_id:
         return []
-    db = _db(read_only=True)
     try:
-        try:
-            # DISPLAY (include_compacted): live rows plus the rows a compaction archived. The
-            # default ACTIVE view hides them, so a compressed session would hand the note a
-            # summary of its early turns instead of the turns themselves.
-            rows = db.get_messages(session_id, limit=None, include_compacted=True) or []
-        except TypeError:  # older store without the flag
-            rows = db.get_messages(session_id, limit=None) or []
+        with _session(read_only=True) as db:
+            try:
+                # DISPLAY (include_compacted): live rows plus the rows a compaction archived. The
+                # default ACTIVE view hides them, so a compressed session would hand the note a
+                # summary of its early turns instead of the turns themselves.
+                rows = db.get_messages(session_id, limit=None, include_compacted=True) or []
+            except TypeError:  # older store without the flag
+                rows = db.get_messages(session_id, limit=None) or []
     except Exception:
         return []
-    finally:
-        db.close()
     if len(rows) > max_rows:
         head = max_rows // 6
         rows = rows[:head] + rows[-(max_rows - head):]
@@ -99,44 +103,34 @@ def create_seeded(summary: str, *, title: str | None = None, cwd: str | None = N
     The title is set by ``session.create``, not here: the owner's row is the one the clients read.
     """
     session_id = create_session(title=title, cwd=cwd, source=source)
-    db = _db()
-    try:
+    with _session() as db:
         db.append_message(session_id, "user", summary)
-    finally:
-        db.close()
     return session_id
 
 
 def end(session_id: str, reason: str = "reopen") -> None:
     if not session_id:
         return
-    db = _db()
-    try:
+    with _session() as db:
         db.end_session(session_id, reason)
-    finally:
-        db.close()
 
 
 def delete(session_id: str) -> bool:
     """Delete a session and its messages; False when it is guarded or already gone."""
     if not session_id:
         return False
-    db = _db()
     try:
-        return bool(db.delete_session(session_id, exclude_active_write_guards=True))
+        with _session() as db:
+            return bool(db.delete_session(session_id, exclude_active_write_guards=True))
     except Exception:
         return False
-    finally:
-        db.close()
 
 
 def exists(session_id: str) -> bool:
     if not session_id:
         return False
-    db = _db(read_only=True)
     try:
-        return db.get_session(session_id) is not None
+        with _session(read_only=True) as db:
+            return db.get_session(session_id) is not None
     except Exception:
         return False
-    finally:
-        db.close()
