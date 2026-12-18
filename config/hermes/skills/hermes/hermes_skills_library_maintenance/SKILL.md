@@ -47,6 +47,20 @@ Subtract templates: a skeleton inside a skill's `templates/` directory (for exam
 
 Git history is not deleted by emptying the tree. Old skills survive in the `skills` branch history, in local-only branches (`skills-pending`), and in archive tags (`skills-archive-*`). Tell the user that; only a fresh orphan root force-pushed removes them from the remote.
 
+## Rewrite history to drop old commits
+
+When the user wants only the new-skill commits kept:
+
+1. Make the wipe commit a new root: `NEWROOT=$(git commit-tree "$WIPE^{tree}" -m "<wipe commit message>")`, with `WIPE` the hash of the commit that emptied the tree.
+2. Replay the new-skill commits on top: `git rebase --onto "$NEWROOT" "$WIPE" skills`. Check with `git log --oneline skills` and `git ls-tree -r --name-only skills~N`.
+3. Force-push with protection: `git push --force-with-lease=skills:<old-head> origin skills`.
+4. Delete every local ref that keeps the old tree alive (`git branch -D skills-pending`, `git tag -d skills-archive-*`), then `git reflog expire --expire=now --all && git gc --prune=now`, then `git fetch --prune origin`.
+5. Verify the old tip is gone locally: `git cat-file -e <old-head>` fails. Remote orphans may linger in GitHub's cache until its own GC — say so.
+
+## Validate the tree
+
+The library gate needs PyYAML and the system `python3` may not have it; run it from the dotfiles repo with `uv run --quiet --with pyyaml python ~/.dotfiles/scripts/skills/validate-user-skills.py --all`. The Hermes advisory linter runs inside `skill_manage` on every write; for a full sweep, import `tools.skill_linter.lint_skill` with the hermes-agent venv python.
+
 ## Seeding new skills
 
 Drop new skills into the worktree under `config/hermes/skills/` (or create them with skill_manage, which lands in the live tree), then sync the live dir and push the branch. The worktree README suggests symlinking `~/.hermes/skills` to the worktree; the user runs it as a real directory, so copy/move files rather than replacing the dir, and keep `.hub`/`.locks` out of git.
