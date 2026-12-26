@@ -85,6 +85,14 @@ Source: `shell/plugins/dock/AppGrid.qml` + `manual/08-navigation.md` (apps grid 
 - Cell: 56×56 tile (unselected fill `surface/base` + 1 px `surface/line`, selected fill `accent/primary`), 2-letter monogram IBM Plex Mono Medium 16 (`text/inkMuted` / `onAccent/primary`); label box 112×38 (Inter Regular 13, wraps to 2 lines, no fill when selected: the user rejected a highlight box behind the label; version caption removed on the user's direction (not needed) so selection is the accent tile alone).
 - Page has 10 frames: base `Launcher · Light/Dark`; variants `Search` (query `te`, filtered list keeps card height), `No Results` (`No apps match “minecraft”` centred in the 560 area), `Menu` (Terminal selected, popup 208 wide with Open / Remove from Dock / — / Uninstall), `Uninstall` (440 wide dialog `Do you want to uninstall Blender?` with CANCEL / UNINSTALL floating over the card, no scrim).
 
+### OSD page (Figma, page id 267:2)
+
+Source: `shell/plugins/osd/Osd.qml` + `OsdModel.js`. Frames are the overlay card only (no desktop background): hug height (60), padding 16, gap 16, fill `surface/raised`, stroke 2 `accent/primary`, radius 0; page grid x-pitch 340, rows 0 / 220 / 440 (base pair, Light variants, Dark variants), mono 22 labels 56 px above.
+
+- Progress form (Volume, Brightness): 24 px glyph `text/ink`, bar 142×6 (`surface/line` track + `accent/tertiaryInk` fill at the value share), value Mono Medium 14 `text/ink` (`50%`, `72%`).
+- Message form (Message, Media): 24 px glyph + message Inter Semi Bold 15 `text/ink`; card hugs the text (`Screenshot saved` 207 wide, `M83 · Midnight City` 219 wide).
+- Variants (Light/Dark): `Brightness` (sun, 72%), `Muted` (crossed speaker, track empty, `MUTED`), `Message` (camera glyph), `Media` (note glyph).
+
 ### Notifications page (Figma, page id 261:2)
 
 Source: `shell/plugins/notifications/Toast.qml` + `DeedButton.qml` + `manual/12-notices.md`. Frames are the toast card ONLY (no desktop background, no scrim); page grid x-pitch 460, y-pitch 320, rows = base pair, Light variants, Dark variants; mono 22 labels 56 px above each card.

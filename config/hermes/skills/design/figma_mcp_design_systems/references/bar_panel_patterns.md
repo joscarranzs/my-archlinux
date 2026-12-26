@@ -100,6 +100,10 @@ Hero: `Bluetooth` Inter Semi Bold 20 + subtitle Mono 10 (`ON / 2 CONNECTED`), ri
 Sections: header (no right value except states) + rows 400×40 padding L/R 12 gap 12, 6 px apart: 24 px device glyph (`headset`, `keyboard`, `speaker`, `phone`) `text/inkMuted`, name Inter 15 ink, spacer, right status Mono Medium 11 (battery `72%` ink, `PAIR` in `accent/primary`, `CONNECTING…` ink). Connected/selected rows use fill `surface/hover`.
 Variants (Light/Dark): `Off` (outlined button + `TURNED OFF`, `DEVICES / OFF` + `Turn Bluetooth on to scan`), `Scanning` (`ON / SCANNING`, CONNECTED 1 row, AVAILABLE 2 rows with `PAIR`), `Connecting` (`ON / CONNECTING`, PAIRED row Pixel 8 highlighted with `CONNECTING…`), `No Adapter` (disabled button, `NO ADAPTER`, `DEVICES / NONE` + `No Bluetooth adapter`).
 
+### Network summary (448×310 base)
+Hero: `ArchNet` Inter Semi Bold 20 + `WLAN0 / CONNECTED` mono 10 ls 1.2, right 36×36 `accent/primary` button with a 24 px Wi-Fi glyph `onAccent/primary`. `SUMMARY` section (no header value): eight detail rows 400×17, label Mono Regular 10 ls 1.2 `text/inkMuted` left, value Mono Medium 12 `text/ink` right, 6 px apart: `PING 12 ms`, `PACKET LOSS 0%`, `RECEIVING 1.2 MB/S`, `SENDING 84 KB/S`, `DOWNLOADED 3.4 GB`, `UPLOADED 412 MB`, `IP ADDRESS 192.168.1.42`, `GATEWAY 192.168.1.1`.
+Variant (Light/Dark): `Offline` — title `Network`, subtitle `WLAN0 / NO CONNECTION`, outlined 1 px `surface/line` button with crossed Wi-Fi glyph `text/inkMuted`, `SUMMARY / N/A` muted and every row `--` in `text/inkMuted`.
+
 ## Variant rules
 
 - Missing data section: omit it and let the card hug content (No Apps). Missing capability: keep the section header with a muted value on the right plus one plain-language line (No Input, No Backlight, External, Unsupported, No Adapter).
