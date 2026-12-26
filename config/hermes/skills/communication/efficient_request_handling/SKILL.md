@@ -24,7 +24,7 @@ Every request; preloaded automatically at session start.
 The skills index in the system prompt carries the full list; load the one that owns the task. Common cues:
 
 - Voice or prose: `personal_spanish_prose_voice`, `natural_human_prose_craft`, `ai_pattern_editing_pass`.
-- Design, UX, motion: the `design_*`, `layout_*`, `ux_*` and `motion_*` skills.
+- Design, UX, motion: the `design_*`, `layout_*`, `ux_*` and `motion_*` skills; Figma work through MCP: `figma_mcp_design_systems`.
 - Architecture and security: `software_architecture_design`, `domain_boundaries_and_contracts`, `secure_*`, `auth_*`, `supply_chain_*`, `threat_*`.
 - System and desktop: `hyprland_config_engineering`, `quickshell_qml_development`, `wayland_desktop_optimization`, `arch_*`, `system_and_dotfiles_functional_audit`, `desktop_visual_and_ui_audit`.
 - Skills, git, debugging, research: `skill-creator`, `hermes_skills_library_maintenance`, `git_and_github_workflow`, `autonomous_root_cause_investigation`, `primary_source_verification`.
@@ -44,6 +44,8 @@ The skills index in the system prompt carries the full list; load the one that o
 - Typos and missing accents are English-keyboard artifacts: never copy them into deliverables or mention them.
 - No chronicles: a failure is cause, fix, pending; do not narrate attempts.
 - Long batch: one status line first. Direct answer when asked if you are still there.
+- Out-of-band "pausa"/"stop": halt tool calls on the spot and reply with the current state and what remains; do not finish the batch or resume until told.
+- Rejected deliverable: delete or undo the superseded artifacts before building the replacement; never layer a new direction over old work.
 - Teaching: idea first, then detail; technical terms in parentheses.
 - Never invent facts, outputs or checks; state what is unverified.
 - Live skills `~/.hermes/skills`; versioned copy worktree `~/.local/share/hermes/skills` (branch `skills`); gate `validate-user-skills.py --all`.

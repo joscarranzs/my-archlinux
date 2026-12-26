@@ -65,6 +65,7 @@ Read the reference for the step at hand and fill `templates/component-checklist.
 - `transition: all` and animated width/height break the reduced-motion branch and cost frames.
 - Icon-only buttons need an accessible name even when a tooltip exists.
 - Hover states that change colour alone fail 1.4.1; add underline, weight or surface change.
+- Cloning an existing product without measuring it reproduces the wrong proportions: read the live app's geometry first (nav width, whether a top bar exists, content column, scroll container, where secondary info sits) and mirror those regions before styling.
 
 ## Verification
 
